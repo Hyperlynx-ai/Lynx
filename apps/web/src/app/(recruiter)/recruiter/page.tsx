@@ -6,11 +6,16 @@ import { Notice } from "@lynx/ui/components/notice"
 import { HomeTile } from "@/components/home-tile"
 import { getSessionUser } from "@/lib/auth/session"
 import { requireCompany } from "@/lib/recruiter/api"
+import { getJobs } from "@/lib/recruiter/jobs"
 
 export const metadata: Metadata = { title: "Recruiter home" }
 
 export default async function RecruiterHome() {
-  const [user, me] = await Promise.all([getSessionUser(), requireCompany()])
+  const [user, me, jobs] = await Promise.all([getSessionUser(), requireCompany(), getJobs()])
+  const live = jobs.data?.jobs.filter((j) => j.status === "published").length ?? 0
+  const drafts = jobs.data?.jobs.filter((j) => j.status === "draft").length ?? 0
+  const plural = (n: number, one: string, many: string) =>
+    new Intl.PluralRules("en-GB").select(n) === "one" ? `1 ${one}` : `${n} ${many}`
   const firstName = user?.fullName?.split(" ")[0]
   const company = me?.company
 
@@ -45,7 +50,21 @@ export default async function RecruiterHome() {
               Update your company details if something was wrong; the team can review it again.
             </Notice>
           ) : null}
-          <ul className="grid gap-4 md:grid-cols-2">
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <HomeTile
+              title="Jobs"
+              status={
+                !jobs.data
+                  ? "Couldn't load your jobs."
+                  : live || drafts
+                    ? `${plural(live, "live job", "live jobs")} · ${plural(drafts, "draft", "drafts")}`
+                    : company.status === "approved"
+                      ? "Post your first job; Lynx can draft the description."
+                      : "Draft jobs now and publish them once you're approved."
+              }
+              href={live || drafts ? "/recruiter/jobs" : "/recruiter/jobs/new"}
+              action={live || drafts ? "See your jobs" : "Post a job"}
+            />
             <HomeTile
               title="Your company"
               status={`${company.name} · ${

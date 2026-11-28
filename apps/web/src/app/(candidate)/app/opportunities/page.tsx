@@ -26,6 +26,7 @@ type Params = {
   field?: string
   remote?: string
   saved?: string
+  affiliated?: string
   page?: string
 }
 
@@ -44,6 +45,7 @@ function clean(params: Params): Record<string, string> {
   if (params.field && params.field in FIELDS_OF_WORK) out.field = params.field
   if (params.remote === "1") out.remote = "1"
   if (params.saved === "1") out.saved = "1"
+  if (params.affiliated === "1") out.affiliated = "1"
   const page = Number(params.page)
   if (Number.isInteger(page) && page > 1 && page <= 100) out.page = String(page)
   return out
@@ -72,7 +74,7 @@ export default async function OpportunitiesPage({
   const page = data?.page ?? 1
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
   const filtered = Boolean(
-    params.q || params.country || params.field || params.remote || params.saved
+    params.q || params.country || params.field || params.remote || params.saved || params.affiliated
   )
 
   return (
@@ -150,6 +152,16 @@ export default async function OpportunitiesPage({
               className="size-4 accent-accent"
             />
             Saved
+          </label>
+          <label className="flex items-center gap-2 text-body text-text-primary">
+            <input
+              type="checkbox"
+              name="affiliated"
+              value="1"
+              defaultChecked={params.affiliated === "1"}
+              className="size-4 accent-accent"
+            />
+            Affiliated only
           </label>
           <Button type="submit" variant="heroSecondary">
             Show

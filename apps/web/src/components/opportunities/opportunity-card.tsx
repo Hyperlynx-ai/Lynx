@@ -1,6 +1,7 @@
 import { COUNTRIES } from "@lynx/shared/candidate"
 import { JOB_TYPES, MATCH_LABELS } from "@lynx/shared/jobs"
 import { ArrowUpRight } from "lucide-react"
+import Link from "next/link"
 
 import { Badge } from "@lynx/ui/components/badge"
 import { Button } from "@lynx/ui/components/button"
@@ -40,7 +41,7 @@ export function place(o: Pick<Opportunity, "city" | "country" | "remote" | "loca
 /** Credit the source as its terms ask; company boards are the company's own site. */
 export function sourceCredit(source: Opportunity["source"]) {
   if (source.kind === "ats") return "the company's careers page"
-  if (source.kind === "curated") return "Hyperlynx"
+  if (source.kind === "curated" || source.kind === "hyperlynx") return "Hyperlynx"
   return source.name
 }
 
@@ -108,17 +109,29 @@ export function OpportunityCard({ item }: { item: Opportunity }) {
 
         <div className="mt-auto flex items-center justify-between gap-gap-sm pt-1">
           <p className="min-w-0 text-small text-text-secondary">via {sourceCredit(item.source)}</p>
-          <Button asChild variant="heroSecondary" className="shrink-0">
-            <a
-              href={item.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Apply for ${item.title} on ${sourceCredit(item.source)} (opens in a new tab)`}
-            >
-              Apply on source
-              <ArrowUpRight aria-hidden="true" className="size-4" />
-            </a>
-          </Button>
+          {item.source.kind === "hyperlynx" ? (
+            // Affiliated jobs are applied to on Hyperlynx (roadmap 4.2, 4.3).
+            <Button asChild variant="heroSecondary" className="shrink-0">
+              <Link
+                href={`/app/opportunities/${item.id}`}
+                aria-label={`View and apply: ${item.title}`}
+              >
+                View and apply
+              </Link>
+            </Button>
+          ) : (
+            <Button asChild variant="heroSecondary" className="shrink-0">
+              <a
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Apply for ${item.title} on ${sourceCredit(item.source)} (opens in a new tab)`}
+              >
+                Apply on source
+                <ArrowUpRight aria-hidden="true" className="size-4" />
+              </a>
+            </Button>
+          )}
         </div>
       </Card>
     </li>
