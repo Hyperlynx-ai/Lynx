@@ -52,8 +52,9 @@ export async function testAuth() {
     SUPABASE_URL,
     createLocalJWKSet({ keys: [jwk] })
   )
-  const bearer = async (sub: string) => ({
-    authorization: `Bearer ${await new SignJWT({ sub })
+  /** A token for `sub`; `claims` adds e.g. the email Supabase puts in real tokens. */
+  const bearer = async (sub: string, claims: Record<string, unknown> = {}) => ({
+    authorization: `Bearer ${await new SignJWT({ ...claims, sub })
       .setProtectedHeader({ alg: "ES256", kid: "test" })
       .setIssuer(`${SUPABASE_URL}/auth/v1`)
       .setAudience("authenticated")
