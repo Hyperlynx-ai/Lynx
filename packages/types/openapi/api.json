@@ -7843,7 +7843,7 @@
         }
       },
       "patch": {
-        "summary": "Edit the company (company admins). The website is fixed once approved.",
+        "summary": "Edit the company (company admins). The website is fixed once approved; a rejected company goes back to review.",
         "tags": [
           "recruiter"
         ],

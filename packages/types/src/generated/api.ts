@@ -3351,7 +3351,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Edit the company (company admins). The website is fixed once approved. */
+        /** Edit the company (company admins). The website is fixed once approved; a rejected company goes back to review. */
         patch: {
             parameters: {
                 query?: never;

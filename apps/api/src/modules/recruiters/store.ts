@@ -80,7 +80,8 @@ export interface RecruiterStore {
   isFreeEmail(email: string): Promise<boolean>
   /** Throws CompanyError("already_member" | "domain_taken"). Returns the company id. */
   createCompany(userId: string, emailDomain: string, fields: CompanyFields): Promise<string>
-  updateCompany(companyId: string, fields: CompanyFields): Promise<CompanyRow>
+  /** `resubmit` sends a rejected company back to the review queue. */
+  updateCompany(companyId: string, fields: CompanyFields, resubmit?: boolean): Promise<CompanyRow>
   members(companyId: string): Promise<MemberRow[]>
   setMemberRole(companyId: string, userId: string, role: CompanyRole): Promise<boolean>
   removeMember(companyId: string, userId: string): Promise<boolean>
@@ -207,10 +208,10 @@ export function createSupabaseRecruiterStore(db: SupabaseClient): RecruiterStore
       if (error) refusal(error)
       return String(data)
     },
-    async updateCompany(companyId, f) {
+    async updateCompany(companyId, f, resubmit = false) {
       const { data, error } = await db
         .from("companies")
-        .update(f)
+        .update(resubmit ? { ...f, status: "pending", review_note: null } : f)
         .eq("id", companyId)
         .select(COMPANY_COLUMNS)
         .single()

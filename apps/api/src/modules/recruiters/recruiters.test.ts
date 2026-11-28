@@ -428,5 +428,12 @@ describe("admin approval queue", () => {
       isAffiliated: false,
       reviewNote: "We couldn't confirm the company.",
     })
+    const edited = await app.inject({
+      method: "PATCH",
+      url: "/recruiter/company",
+      headers: await as(ADA),
+      payload: { ...ACME, about: "Founded in 1999." },
+    })
+    expect(edited.json().company).toMatchObject({ status: "pending", reviewNote: null })
   })
 })

@@ -81,9 +81,10 @@ export function memoryRecruiters(people: Record<string, Person> = {}) {
       members.set(userId, { company_id: company.id, company_role: "admin", created_at: now() })
       return company.id
     },
-    async updateCompany(id, f) {
+    async updateCompany(id, f, resubmit = false) {
       const c = companies.get(id)!
       Object.assign(c, f, { updated_at: now() })
+      if (resubmit) Object.assign(c, { status: "pending", review_note: null })
       return c
     },
     async members(companyId) {

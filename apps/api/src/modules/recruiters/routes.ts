@@ -278,7 +278,8 @@ export const recruiterRoutes: FastifyPluginAsyncZod<RecruiterRoutesOptions> = as
       preHandler,
       schema: {
         ...doc,
-        summary: "Edit the company (company admins). The website is fixed once approved.",
+        summary:
+          "Edit the company (company admins). The website is fixed once approved; a rejected company goes back to review.",
         body: CompanyInput,
         response: {
           200: z.object({ company: Company }),
@@ -299,7 +300,7 @@ export const recruiterRoutes: FastifyPluginAsyncZod<RecruiterRoutesOptions> = as
       if (current.status === "approved" && fields.website_domain !== current.website_domain) {
         return reply.code(409).send({ error: "website_locked" })
       }
-      const row = await s.updateCompany(current.id, fields)
+      const row = await s.updateCompany(current.id, fields, current.status === "rejected")
       return { company: toCompany(row, s.logoUrl) }
     }
   )
