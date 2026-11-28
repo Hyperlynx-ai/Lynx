@@ -61,7 +61,7 @@ test.describe("job posting", () => {
     const jobUrl = candidate.url()
 
     // Closing takes it out of the feed.
-    await page.getByRole("link", { name: title }).click()
+    await page.getByRole("link", { name: title, exact: true }).click()
     await page.getByRole("button", { name: "Close job" }).click()
     await page.getByRole("button", { name: /^Close / }).click()
     await expect(page.getByText("Closed. It left the candidate feed.")).toBeVisible()
