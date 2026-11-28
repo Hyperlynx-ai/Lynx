@@ -132,6 +132,30 @@ phones), then the decision row under a hairline: the outline pill
 confirming "Reject <name>" with "Keep". Long names in button labels are
 shortened (pills don't wrap).
 
+### Job page (4.2)
+
+`JobView` in `apps/web`: breadcrumb, `Headline` (title; lede "Company ·
+place"), the badges (match, Affiliated) and facts as neutral chips (type,
+salary, posted, apply by), then two columns from `lg`: the reading column
+(the Lynx reason box, "About the job" with the description at 70ch, white
+body text, `text-heading` section headings, bulleted lists) and a 22rem
+side column with an "Apply" card (the one primary action) and a company
+card (logo, name, about, "Visit the website" with `ArrowUpRight`). The side
+column is sticky on desktop and follows the description on phones.
+Descriptions are plain text: "- " lines become bullets and a short line
+ending in ":" a heading; nothing is rendered as HTML.
+
+### Job form and the Lynx draft box (4.2)
+
+Panels per group (The role, Where, Pay, Description, Applying), each with a
+`text-heading` title. "Draft with Lynx" sits in a `neutral-tint` box above
+the description: a notes field, an outline pill with the `Sparkles` icon,
+`LoadingState` while it writes, then an info `Notice` that says what Lynx
+left out and offers "Undo" when it replaced the recruiter's own text. The
+actions row ends the form: the white pill for the screen's main action
+("Publish job", or "Save changes" once live), an outline pill for the
+other, and `link` buttons with a naming confirmation for Close and Delete.
+
 ### Tiles (home dashboards)
 
 Home tiles are cards in a uniform grid: `text-heading` title, one status

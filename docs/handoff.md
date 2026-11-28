@@ -60,7 +60,7 @@ Inngest (ADR 0011).
   added, what was checked. End with the Claude Code line. Commits end with
   a `Co-Authored-By:` line for the agent.
 - **Log every limitation** you can't resolve now in
-  `docs/known-limitations.md` (next free number: **KL-31**) in the same PR.
+  `docs/known-limitations.md` (next free number: **KL-33**) in the same PR.
 - Update `docs/roadmap.md` chunk status (In review / Done) in each PR.
 - **Never edit a migration that was applied** (even locally merged ones):
   add a new one. `node scripts/check-migrations.mjs origin/main` checks it.
@@ -187,7 +187,9 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   2026-11-29 (all recommendations, plus up to three screening questions per
   job): [ADR 0012](decisions/0012-recruiters-jobs-applications.md). 4.1
   (companies, approval queue, invite links) is in review on
-  `feat/p4-recruiter-onboarding`; 4.2 and 4.3 stack on it.
+  `feat/p4-recruiter-onboarding`; 4.2 (job posting, "Draft with Lynx",
+  affiliated jobs in the feed) stacks on it on `feat/p4-job-posting`, and
+  4.3 stacks on 4.2.
 - **Phase 4 — recruiter onboarding, jobs and applications**
   (`docs/roadmap.md`): 4.1 recruiter onboarding (company, domain check,
   pending state, admin approval queue, invites), 4.2 job posting (AI help
@@ -213,7 +215,7 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
 
 Every AI task has an eval in `services/ai/evals/` (synthetic data); results
 are committed in `evals/results/`. Current: cv_parse 1.0, facts_extract
-0.979, cv_edit 1.0, job_rerank 1.0. Run one after any prompt or model change
+0.979, cv_edit 1.0, job_rerank 1.0, job_draft 0.958. Run one after any prompt or model change
 and commit the result; quotas are small, so run them one at a time. A new AI
 task (for example Phase 4's job-description drafting) needs its prompt file,
 a `models.yaml` entry (protected area) and an eval.
