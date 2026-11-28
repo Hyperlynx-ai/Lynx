@@ -6807,6 +6807,20 @@
           },
           {
             "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
+            },
+            "in": "query",
+            "name": "affiliated",
+            "required": false
+          },
+          {
+            "schema": {
               "default": 1,
               "type": "integer",
               "minimum": 1,
@@ -7054,6 +7068,306 @@
       }
     },
     "/me/opportunities/{jobId}": {
+      "get": {
+        "summary": "One open job with its description (and, if affiliated, the company)",
+        "tags": [
+          "candidate"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "jobId",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "job": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "company": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "location": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "country": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "city": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "remote": {
+                          "type": "boolean"
+                        },
+                        "employmentType": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "seniority": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "field": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "postedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "deadline": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "isAffiliated": {
+                          "type": "boolean"
+                        },
+                        "source": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "match": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "rank": {
+                              "type": "number"
+                            },
+                            "score": {
+                              "type": "number"
+                            },
+                            "label": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "strong",
+                                "good",
+                                "partial"
+                              ]
+                            },
+                            "reason": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "byAi": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "rank",
+                            "score",
+                            "label",
+                            "reason",
+                            "byAi"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "saved": {
+                          "type": "boolean"
+                        },
+                        "description": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "salaryText": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title",
+                        "company",
+                        "location",
+                        "country",
+                        "city",
+                        "remote",
+                        "employmentType",
+                        "seniority",
+                        "field",
+                        "postedAt",
+                        "deadline",
+                        "url",
+                        "isAffiliated",
+                        "source",
+                        "match",
+                        "saved",
+                        "description",
+                        "salaryText"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "affiliated": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "postingId": {
+                          "type": "string"
+                        },
+                        "screeningQuestions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "requireInterview": {
+                          "type": "boolean"
+                        },
+                        "company": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "website": {
+                              "type": "string"
+                            },
+                            "about": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "country": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "logoUrl": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "website",
+                            "about",
+                            "country",
+                            "logoUrl"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "postingId",
+                        "screeningQuestions",
+                        "requireInterview",
+                        "company"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "job",
+                    "affiliated"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
       "put": {
         "summary": "Save or hide a job (null clears it)",
         "tags": [
@@ -9650,6 +9964,1893 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recruiter/jobs": {
+      "get": {
+        "summary": "The company's jobs, newest change first",
+        "tags": [
+          "recruiter"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "jobs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "draft",
+                              "published",
+                              "closed"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "employmentType": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "type": "string"
+                          },
+                          "seniority": {
+                            "type": "string"
+                          },
+                          "country": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "city": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "remote": {
+                            "type": "boolean"
+                          },
+                          "salaryMin": {
+                            "nullable": true,
+                            "type": "number"
+                          },
+                          "salaryMax": {
+                            "nullable": true,
+                            "type": "number"
+                          },
+                          "salaryCurrency": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "salaryPeriod": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "salaryText": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "deadline": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "screeningQuestions": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "requireInterview": {
+                            "type": "boolean"
+                          },
+                          "jobId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "publishedAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "closedAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "title",
+                          "employmentType",
+                          "field",
+                          "seniority",
+                          "country",
+                          "city",
+                          "remote",
+                          "salaryMin",
+                          "salaryMax",
+                          "salaryCurrency",
+                          "salaryPeriod",
+                          "salaryText",
+                          "description",
+                          "deadline",
+                          "screeningQuestions",
+                          "requireInterview",
+                          "jobId",
+                          "publishedAt",
+                          "closedAt",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "canPublish": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "jobs",
+                    "canPublish"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Save a new job as a draft",
+        "tags": [
+          "recruiter"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "employmentType": {
+                    "type": "string",
+                    "enum": [
+                      "full_time",
+                      "part_time",
+                      "contract",
+                      "internship",
+                      "temporary"
+                    ]
+                  },
+                  "field": {
+                    "type": "string",
+                    "enum": [
+                      "software",
+                      "data_ai",
+                      "cybersecurity",
+                      "cloud_devops",
+                      "product_project",
+                      "design",
+                      "marketing",
+                      "sales",
+                      "finance",
+                      "hr",
+                      "operations",
+                      "core_engineering",
+                      "healthcare",
+                      "customer_support",
+                      "hospitality",
+                      "education",
+                      "other"
+                    ]
+                  },
+                  "seniority": {
+                    "type": "string",
+                    "enum": [
+                      "entry",
+                      "mid",
+                      "senior"
+                    ]
+                  },
+                  "country": {
+                    "nullable": true,
+                    "type": "string",
+                    "enum": [
+                      "AE",
+                      "SA",
+                      "QA",
+                      "OM",
+                      "KW",
+                      "BH",
+                      "DE",
+                      "NL",
+                      "IE",
+                      "GB",
+                      "FR",
+                      "BE",
+                      "LU",
+                      "AT",
+                      "CH",
+                      "PL",
+                      "CZ",
+                      "SE",
+                      "FI",
+                      "DK",
+                      "NO",
+                      "IT",
+                      "ES",
+                      "PT",
+                      "EE",
+                      "MT",
+                      "CY",
+                      "SG",
+                      "MY",
+                      "JP",
+                      "AU",
+                      "NZ",
+                      "CA",
+                      "US",
+                      "IN"
+                    ]
+                  },
+                  "city": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "remote": {
+                    "type": "boolean"
+                  },
+                  "salaryMin": {
+                    "nullable": true,
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 999999999
+                  },
+                  "salaryMax": {
+                    "nullable": true,
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 999999999
+                  },
+                  "salaryCurrency": {
+                    "nullable": true,
+                    "type": "string",
+                    "enum": [
+                      "AED",
+                      "SAR",
+                      "QAR",
+                      "OMR",
+                      "KWD",
+                      "BHD",
+                      "INR",
+                      "EUR",
+                      "GBP",
+                      "CHF",
+                      "USD",
+                      "SGD",
+                      "AUD",
+                      "CAD"
+                    ]
+                  },
+                  "salaryPeriod": {
+                    "nullable": true,
+                    "type": "string",
+                    "enum": [
+                      "month",
+                      "year"
+                    ]
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "deadline": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "screeningQuestions": {
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 5,
+                      "maxLength": 200
+                    }
+                  },
+                  "requireInterview": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "title",
+                  "employmentType",
+                  "field",
+                  "seniority",
+                  "country",
+                  "city",
+                  "remote",
+                  "salaryMin",
+                  "salaryMax",
+                  "salaryCurrency",
+                  "salaryPeriod",
+                  "description",
+                  "deadline",
+                  "screeningQuestions",
+                  "requireInterview"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "job": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "published",
+                            "closed"
+                          ]
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "employmentType": {
+                          "type": "string"
+                        },
+                        "field": {
+                          "type": "string"
+                        },
+                        "seniority": {
+                          "type": "string"
+                        },
+                        "country": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "city": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "remote": {
+                          "type": "boolean"
+                        },
+                        "salaryMin": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "salaryMax": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "salaryCurrency": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "salaryPeriod": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "salaryText": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "deadline": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "screeningQuestions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "requireInterview": {
+                          "type": "boolean"
+                        },
+                        "jobId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "publishedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "closedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status",
+                        "title",
+                        "employmentType",
+                        "field",
+                        "seniority",
+                        "country",
+                        "city",
+                        "remote",
+                        "salaryMin",
+                        "salaryMax",
+                        "salaryCurrency",
+                        "salaryPeriod",
+                        "salaryText",
+                        "description",
+                        "deadline",
+                        "screeningQuestions",
+                        "requireInterview",
+                        "jobId",
+                        "publishedAt",
+                        "closedAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "job"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recruiter/jobs/{id}": {
+      "get": {
+        "summary": "One of the company's jobs",
+        "tags": [
+          "recruiter"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "job": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "published",
+                            "closed"
+                          ]
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "employmentType": {
+                          "type": "string"
+                        },
+                        "field": {
+                          "type": "string"
+                        },
+                        "seniority": {
+                          "type": "string"
+                        },
+                        "country": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "city": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "remote": {
+                          "type": "boolean"
+                        },
+                        "salaryMin": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "salaryMax": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "salaryCurrency": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "salaryPeriod": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "salaryText": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "deadline": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "screeningQuestions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "requireInterview": {
+                          "type": "boolean"
+                        },
+                        "jobId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "publishedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "closedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status",
+                        "title",
+                        "employmentType",
+                        "field",
+                        "seniority",
+                        "country",
+                        "city",
+                        "remote",
+                        "salaryMin",
+                        "salaryMax",
+                        "salaryCurrency",
+                        "salaryPeriod",
+                        "salaryText",
+                        "description",
+                        "deadline",
+                        "screeningQuestions",
+                        "requireInterview",
+                        "jobId",
+                        "publishedAt",
+                        "closedAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "canPublish": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "job",
+                    "canPublish"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Save changes to a job (a published job changes in the feed at once)",
+        "tags": [
+          "recruiter"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "employmentType": {
+                    "type": "string",
+                    "enum": [
+                      "full_time",
+                      "part_time",
+                      "contract",
+                      "internship",
+                      "temporary"
+                    ]
+                  },
+                  "field": {
+                    "type": "string",
+                    "enum": [
+                      "software",
+                      "data_ai",
+                      "cybersecurity",
+                      "cloud_devops",
+                      "product_project",
+                      "design",
+                      "marketing",
+                      "sales",
+                      "finance",
+                      "hr",
+                      "operations",
+                      "core_engineering",
+                      "healthcare",
+                      "customer_support",
+                      "hospitality",
+                      "education",
+                      "other"
+                    ]
+                  },
+                  "seniority": {
+                    "type": "string",
+                    "enum": [
+                      "entry",
+                      "mid",
+                      "senior"
+                    ]
+                  },
+                  "country": {
+                    "nullable": true,
+                    "type": "string",
+                    "enum": [
+                      "AE",
+                      "SA",
+                      "QA",
+                      "OM",
+                      "KW",
+                      "BH",
+                      "DE",
+                      "NL",
+                      "IE",
+                      "GB",
+                      "FR",
+                      "BE",
+                      "LU",
+                      "AT",
+                      "CH",
+                      "PL",
+                      "CZ",
+                      "SE",
+                      "FI",
+                      "DK",
+                      "NO",
+                      "IT",
+                      "ES",
+                      "PT",
+                      "EE",
+                      "MT",
+                      "CY",
+                      "SG",
+                      "MY",
+                      "JP",
+                      "AU",
+                      "NZ",
+                      "CA",
+                      "US",
+                      "IN"
+                    ]
+                  },
+                  "city": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "remote": {
+                    "type": "boolean"
+                  },
+                  "salaryMin": {
+                    "nullable": true,
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 999999999
+                  },
+                  "salaryMax": {
+                    "nullable": true,
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 999999999
+                  },
+                  "salaryCurrency": {
+                    "nullable": true,
+                    "type": "string",
+                    "enum": [
+                      "AED",
+                      "SAR",
+                      "QAR",
+                      "OMR",
+                      "KWD",
+                      "BHD",
+                      "INR",
+                      "EUR",
+                      "GBP",
+                      "CHF",
+                      "USD",
+                      "SGD",
+                      "AUD",
+                      "CAD"
+                    ]
+                  },
+                  "salaryPeriod": {
+                    "nullable": true,
+                    "type": "string",
+                    "enum": [
+                      "month",
+                      "year"
+                    ]
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "deadline": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "screeningQuestions": {
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 5,
+                      "maxLength": 200
+                    }
+                  },
+                  "requireInterview": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "title",
+                  "employmentType",
+                  "field",
+                  "seniority",
+                  "country",
+                  "city",
+                  "remote",
+                  "salaryMin",
+                  "salaryMax",
+                  "salaryCurrency",
+                  "salaryPeriod",
+                  "description",
+                  "deadline",
+                  "screeningQuestions",
+                  "requireInterview"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "job": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "published",
+                            "closed"
+                          ]
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "employmentType": {
+                          "type": "string"
+                        },
+                        "field": {
+                          "type": "string"
+                        },
+                        "seniority": {
+                          "type": "string"
+                        },
+                        "country": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "city": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "remote": {
+                          "type": "boolean"
+                        },
+                        "salaryMin": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "salaryMax": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "salaryCurrency": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "salaryPeriod": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "salaryText": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "deadline": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "screeningQuestions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "requireInterview": {
+                          "type": "boolean"
+                        },
+                        "jobId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "publishedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "closedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status",
+                        "title",
+                        "employmentType",
+                        "field",
+                        "seniority",
+                        "country",
+                        "city",
+                        "remote",
+                        "salaryMin",
+                        "salaryMax",
+                        "salaryCurrency",
+                        "salaryPeriod",
+                        "salaryText",
+                        "description",
+                        "deadline",
+                        "screeningQuestions",
+                        "requireInterview",
+                        "jobId",
+                        "publishedAt",
+                        "closedAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "job"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "problems": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "problems"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a draft (published jobs are closed instead)",
+        "tags": [
+          "recruiter"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recruiter/jobs/{id}/status": {
+      "post": {
+        "summary": "Publish, close or reopen a job (publishing needs an approved company)",
+        "tags": [
+          "recruiter"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "published",
+                      "closed"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "job": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "published",
+                            "closed"
+                          ]
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "employmentType": {
+                          "type": "string"
+                        },
+                        "field": {
+                          "type": "string"
+                        },
+                        "seniority": {
+                          "type": "string"
+                        },
+                        "country": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "city": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "remote": {
+                          "type": "boolean"
+                        },
+                        "salaryMin": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "salaryMax": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "salaryCurrency": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "salaryPeriod": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "salaryText": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "deadline": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "screeningQuestions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "requireInterview": {
+                          "type": "boolean"
+                        },
+                        "jobId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "publishedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "closedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status",
+                        "title",
+                        "employmentType",
+                        "field",
+                        "seniority",
+                        "country",
+                        "city",
+                        "remote",
+                        "salaryMin",
+                        "salaryMax",
+                        "salaryCurrency",
+                        "salaryPeriod",
+                        "salaryText",
+                        "description",
+                        "deadline",
+                        "screeningQuestions",
+                        "requireInterview",
+                        "jobId",
+                        "publishedAt",
+                        "closedAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "job"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "problems": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "problems"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recruiter/jobs/draft-description": {
+      "post": {
+        "summary": "Draft a job description with Lynx from the job's details and notes",
+        "tags": [
+          "recruiter"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "employmentType": {
+                    "type": "string",
+                    "enum": [
+                      "full_time",
+                      "part_time",
+                      "contract",
+                      "internship",
+                      "temporary"
+                    ]
+                  },
+                  "field": {
+                    "type": "string",
+                    "enum": [
+                      "software",
+                      "data_ai",
+                      "cybersecurity",
+                      "cloud_devops",
+                      "product_project",
+                      "design",
+                      "marketing",
+                      "sales",
+                      "finance",
+                      "hr",
+                      "operations",
+                      "core_engineering",
+                      "healthcare",
+                      "customer_support",
+                      "hospitality",
+                      "education",
+                      "other"
+                    ]
+                  },
+                  "seniority": {
+                    "type": "string",
+                    "enum": [
+                      "entry",
+                      "mid",
+                      "senior"
+                    ]
+                  },
+                  "country": {
+                    "nullable": true,
+                    "type": "string",
+                    "enum": [
+                      "AE",
+                      "SA",
+                      "QA",
+                      "OM",
+                      "KW",
+                      "BH",
+                      "DE",
+                      "NL",
+                      "IE",
+                      "GB",
+                      "FR",
+                      "BE",
+                      "LU",
+                      "AT",
+                      "CH",
+                      "PL",
+                      "CZ",
+                      "SE",
+                      "FI",
+                      "DK",
+                      "NO",
+                      "IT",
+                      "ES",
+                      "PT",
+                      "EE",
+                      "MT",
+                      "CY",
+                      "SG",
+                      "MY",
+                      "JP",
+                      "AU",
+                      "NZ",
+                      "CA",
+                      "US",
+                      "IN"
+                    ]
+                  },
+                  "city": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "remote": {
+                    "type": "boolean"
+                  },
+                  "salary": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 3000
+                  }
+                },
+                "required": [
+                  "title",
+                  "employmentType",
+                  "field",
+                  "seniority",
+                  "country",
+                  "city",
+                  "remote",
+                  "salary",
+                  "notes"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "description": {
+                      "type": "string"
+                    },
+                    "leftOut": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "description",
+                    "leftOut"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "502": {
             "description": "Default Response",
             "content": {
               "application/json": {

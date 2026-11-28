@@ -8,6 +8,7 @@ export const DAILY_CAPS: Record<string, number> = {
   cv_parse: 10,
   cv_edit: 60,
   facts_extract: 30,
+  job_draft: 30,
 }
 
 /** Tasks not listed get this cap. */
