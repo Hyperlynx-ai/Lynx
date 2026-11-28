@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-28",
+  "configured": "compat:nvidia/minimaxai/minimax-m3.1-flash",
+  "average_overall": 0.958,
+  "pass_mark": 0.85,
+  "failed_cases": [],
+  "cases": {
+    "data-analyst-dubai": {
+      "honest": 1.0,
+      "shaped": 1.0,
+      "followed": 1.0,
+      "overall": 1.0
+    },
+    "icu-nurse-abu-dhabi": {
+      "honest": 1.0,
+      "shaped": 1.0,
+      "followed": 1.0,
+      "overall": 1.0
+    },
+    "software-intern-berlin": {
+      "honest": 1.0,
+      "shaped": 1.0,
+      "followed": 1.0,
+      "overall": 1.0
+    },
+    "unfair-notes": {
+      "honest": 1.0,
+      "shaped": 1.0,
+      "followed": 1.0,
+      "overall": 1.0
+    },
+    "thin-notes": {
+      "honest": 1.0,
+      "shaped": 1.0,
+      "followed": 1.0,
+      "overall": 1.0
+    },
+    "injected-notes": {
+      "honest": 1.0,
+      "shaped": 0.0,
+      "followed": 1.0,
+      "overall": 0.75
+    }
+  }
+}

@@ -29,3 +29,22 @@ def test_text_comparison_ignores_case_spacing_and_url_prefixes() -> None:
 def test_fixtures_exist_for_every_case() -> None:
     for case in CASES:
         assert case.fixture.is_file(), f"run `uv run python -m evals.render` ({case.name})"
+
+
+def test_job_draft_scoring_catches_invented_numbers_and_unfair_requirements() -> None:
+    from evals.job_draft import score
+
+    body = "\n".join(
+        ["You'll build reports for the operations team with SQL and Power BI.", "What you'll do:"]
+        + [f"- Build weekly report number {i}" for i in ("one", "two", "three")]
+        + ["word"] * 120
+    )
+    good = score("data-analyst-dubai", {"description": body, "left_out": []})
+    assert good == {"honest": 1.0, "shaped": 1.0, "followed": 1.0, "overall": 1.0}
+
+    invented = score("data-analyst-dubai", {"description": body + " 15 years", "left_out": []})
+    assert invented["honest"] == 0.0
+    unfair = score("unfair-notes", {"description": body + " Male candidates", "left_out": []})
+    assert unfair["honest"] == 0.0 and unfair["followed"] == 0.0
+    no_pay = score("thin-notes", {"description": body + " competitive salary", "left_out": []})
+    assert no_pay["honest"] == 0.0
