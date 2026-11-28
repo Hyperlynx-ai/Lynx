@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest"
 import { buildApp } from "../../create-app.js"
 import { readEnv } from "../../env.js"
 import { CANDIDATE, fakeAdmin, RECRUITER, ROLES, testAuth } from "../../testing/helpers.js"
+import type { PostingStore, PublicPosting } from "../postings/store.js"
 import type { FeedQuery, FeedRow, MatchState, OpportunityStore } from "./store.js"
 
 const JOB = "7d0f1c4e-8a9b-4c3d-9e2f-1a2b3c4d5e6f"
@@ -47,6 +48,17 @@ function memoryStore(state: MatchState | null) {
       queries.push(query)
       return [{ ...ROW, saved: saves.get(JOB) === "saved" }]
     },
+    async job(jobId) {
+      if (jobId !== JOB) return null
+      const { total: _total, ...row } = ROW
+      return {
+        ...row,
+        is_affiliated: true,
+        source_id: "hyperlynx",
+        description: "Analyse data.",
+        salary_text: null,
+      }
+    },
     matchState: async () => state,
     async setSaved(jobId, value) {
       if (jobId !== JOB) return false
@@ -58,12 +70,32 @@ function memoryStore(state: MatchState | null) {
   return { store, queries, saves }
 }
 
+const POSTING: PublicPosting = {
+  posting: {
+    id: "8e0f1c4e-8a9b-4c3d-9e2f-1a2b3c4d5e6f",
+    status: "published",
+    screening_questions: ["Do you hold a UAE work permit?"],
+    require_interview: true,
+  },
+  company: {
+    id: "c1",
+    name: "Example Co",
+    website: "https://example.test",
+    about: "We move boxes.",
+    country: "AE",
+    logo_path: "c1/logo.png",
+  },
+}
+
 async function setup(state: MatchState | null = null) {
   const db = memoryStore(state)
   const app = await buildApp(readEnv({ NODE_ENV: "test", AI_SERVICE_URL: "http://ai.test" }), {
     verifyToken: auth.verifyToken,
     supabaseAdmin: fakeAdmin(ROLES),
     opportunityStoreFor: () => db.store,
+    postingStore: {
+      publicByJobId: async (jobId: string) => (jobId === JOB ? POSTING : null),
+    } as unknown as PostingStore,
   })
   return { app, ...db }
 }
@@ -96,6 +128,7 @@ describe("opportunities feed", () => {
       field: undefined,
       remote: true,
       saved: false,
+      affiliated: false,
       limit: 20,
       offset: 40,
     })
@@ -143,6 +176,27 @@ describe("opportunities feed", () => {
     expect(saves.has(JOB)).toBe(false)
     expect((await put(crypto.randomUUID(), "saved")).statusCode).toBe(404)
     expect((await put(JOB, "starred")).statusCode).toBe(400)
+    await app.close()
+  })
+
+  it("filters affiliated jobs and opens one with its company", async () => {
+    const { app, queries } = await setup()
+    const headers = await auth.bearer(CANDIDATE)
+    await app.inject({ url: "/me/opportunities?affiliated=1", headers })
+    expect(queries[0]?.affiliated).toBe(true)
+
+    const res = await app.inject({ url: `/me/opportunities/${JOB}`, headers })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({
+      job: { id: JOB, isAffiliated: true, description: "Analyse data." },
+      affiliated: {
+        screeningQuestions: ["Do you hold a UAE work permit?"],
+        requireInterview: true,
+        company: { name: "Example Co", about: "We move boxes.", logoUrl: null },
+      },
+    })
+    const gone = await app.inject({ url: `/me/opportunities/${crypto.randomUUID()}`, headers })
+    expect(gone.statusCode).toBe(404)
     await app.close()
   })
 

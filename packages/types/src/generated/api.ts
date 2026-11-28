@@ -2908,6 +2908,7 @@ export interface paths {
                     field?: "software" | "data_ai" | "cybersecurity" | "cloud_devops" | "product_project" | "design" | "marketing" | "sales" | "finance" | "hr" | "operations" | "core_engineering" | "healthcare" | "customer_support" | "hospitality" | "education" | "other";
                     remote?: "0" | "1" | "true" | "false";
                     saved?: "0" | "1" | "true" | "false";
+                    affiliated?: "0" | "1" | "true" | "false";
                     page?: number;
                 };
                 header?: never;
@@ -3003,7 +3004,107 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** One open job with its description (and, if affiliated, the company) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            job: {
+                                id: string;
+                                title: string;
+                                company: string | null;
+                                location: string | null;
+                                country: string | null;
+                                city: string | null;
+                                remote: boolean;
+                                employmentType: string | null;
+                                seniority: string | null;
+                                field: string | null;
+                                postedAt: string | null;
+                                deadline: string | null;
+                                url: string;
+                                isAffiliated: boolean;
+                                source: {
+                                    id: string;
+                                    name: string;
+                                    kind: string;
+                                };
+                                match: {
+                                    rank: number;
+                                    score: number;
+                                    /** @enum {string|null} */
+                                    label: "strong" | "good" | "partial" | null;
+                                    reason: string | null;
+                                    byAi: boolean;
+                                } | null;
+                                saved: boolean;
+                                description: string | null;
+                                salaryText: string | null;
+                            };
+                            affiliated: {
+                                postingId: string;
+                                screeningQuestions: string[];
+                                requireInterview: boolean;
+                                company: {
+                                    name: string;
+                                    website: string;
+                                    about: string | null;
+                                    country: string | null;
+                                    logoUrl: string | null;
+                                };
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
         /** Save or hide a job (null clears it) */
         put: {
             parameters: {
@@ -4287,6 +4388,723 @@ export interface paths {
                 };
                 /** @description Default Response */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recruiter/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The company's jobs, newest change first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            jobs: {
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "published" | "closed";
+                                title: string;
+                                employmentType: string;
+                                field: string;
+                                seniority: string;
+                                country: string | null;
+                                city: string | null;
+                                remote: boolean;
+                                salaryMin: number | null;
+                                salaryMax: number | null;
+                                salaryCurrency: string | null;
+                                salaryPeriod: string | null;
+                                salaryText: string | null;
+                                description: string;
+                                deadline: string | null;
+                                screeningQuestions: string[];
+                                requireInterview: boolean;
+                                jobId: string | null;
+                                publishedAt: string | null;
+                                closedAt: string | null;
+                                updatedAt: string;
+                            }[];
+                            canPublish: boolean;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Save a new job as a draft */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        /** @enum {string} */
+                        employmentType: "full_time" | "part_time" | "contract" | "internship" | "temporary";
+                        /** @enum {string} */
+                        field: "software" | "data_ai" | "cybersecurity" | "cloud_devops" | "product_project" | "design" | "marketing" | "sales" | "finance" | "hr" | "operations" | "core_engineering" | "healthcare" | "customer_support" | "hospitality" | "education" | "other";
+                        /** @enum {string} */
+                        seniority: "entry" | "mid" | "senior";
+                        /** @enum {string|null} */
+                        country: "AE" | "SA" | "QA" | "OM" | "KW" | "BH" | "DE" | "NL" | "IE" | "GB" | "FR" | "BE" | "LU" | "AT" | "CH" | "PL" | "CZ" | "SE" | "FI" | "DK" | "NO" | "IT" | "ES" | "PT" | "EE" | "MT" | "CY" | "SG" | "MY" | "JP" | "AU" | "NZ" | "CA" | "US" | "IN" | null;
+                        city: string | null;
+                        remote: boolean;
+                        salaryMin: number | null;
+                        salaryMax: number | null;
+                        /** @enum {string|null} */
+                        salaryCurrency: "AED" | "SAR" | "QAR" | "OMR" | "KWD" | "BHD" | "INR" | "EUR" | "GBP" | "CHF" | "USD" | "SGD" | "AUD" | "CAD" | null;
+                        /** @enum {string|null} */
+                        salaryPeriod: "month" | "year" | null;
+                        description: string;
+                        /** Format: date */
+                        deadline: string | null;
+                        screeningQuestions: string[];
+                        requireInterview: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            job: {
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "published" | "closed";
+                                title: string;
+                                employmentType: string;
+                                field: string;
+                                seniority: string;
+                                country: string | null;
+                                city: string | null;
+                                remote: boolean;
+                                salaryMin: number | null;
+                                salaryMax: number | null;
+                                salaryCurrency: string | null;
+                                salaryPeriod: string | null;
+                                salaryText: string | null;
+                                description: string;
+                                deadline: string | null;
+                                screeningQuestions: string[];
+                                requireInterview: boolean;
+                                jobId: string | null;
+                                publishedAt: string | null;
+                                closedAt: string | null;
+                                updatedAt: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recruiter/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of the company's jobs */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            job: {
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "published" | "closed";
+                                title: string;
+                                employmentType: string;
+                                field: string;
+                                seniority: string;
+                                country: string | null;
+                                city: string | null;
+                                remote: boolean;
+                                salaryMin: number | null;
+                                salaryMax: number | null;
+                                salaryCurrency: string | null;
+                                salaryPeriod: string | null;
+                                salaryText: string | null;
+                                description: string;
+                                deadline: string | null;
+                                screeningQuestions: string[];
+                                requireInterview: boolean;
+                                jobId: string | null;
+                                publishedAt: string | null;
+                                closedAt: string | null;
+                                updatedAt: string;
+                            };
+                            canPublish: boolean;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        /** Save changes to a job (a published job changes in the feed at once) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        /** @enum {string} */
+                        employmentType: "full_time" | "part_time" | "contract" | "internship" | "temporary";
+                        /** @enum {string} */
+                        field: "software" | "data_ai" | "cybersecurity" | "cloud_devops" | "product_project" | "design" | "marketing" | "sales" | "finance" | "hr" | "operations" | "core_engineering" | "healthcare" | "customer_support" | "hospitality" | "education" | "other";
+                        /** @enum {string} */
+                        seniority: "entry" | "mid" | "senior";
+                        /** @enum {string|null} */
+                        country: "AE" | "SA" | "QA" | "OM" | "KW" | "BH" | "DE" | "NL" | "IE" | "GB" | "FR" | "BE" | "LU" | "AT" | "CH" | "PL" | "CZ" | "SE" | "FI" | "DK" | "NO" | "IT" | "ES" | "PT" | "EE" | "MT" | "CY" | "SG" | "MY" | "JP" | "AU" | "NZ" | "CA" | "US" | "IN" | null;
+                        city: string | null;
+                        remote: boolean;
+                        salaryMin: number | null;
+                        salaryMax: number | null;
+                        /** @enum {string|null} */
+                        salaryCurrency: "AED" | "SAR" | "QAR" | "OMR" | "KWD" | "BHD" | "INR" | "EUR" | "GBP" | "CHF" | "USD" | "SGD" | "AUD" | "CAD" | null;
+                        /** @enum {string|null} */
+                        salaryPeriod: "month" | "year" | null;
+                        description: string;
+                        /** Format: date */
+                        deadline: string | null;
+                        screeningQuestions: string[];
+                        requireInterview: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            job: {
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "published" | "closed";
+                                title: string;
+                                employmentType: string;
+                                field: string;
+                                seniority: string;
+                                country: string | null;
+                                city: string | null;
+                                remote: boolean;
+                                salaryMin: number | null;
+                                salaryMax: number | null;
+                                salaryCurrency: string | null;
+                                salaryPeriod: string | null;
+                                salaryText: string | null;
+                                description: string;
+                                deadline: string | null;
+                                screeningQuestions: string[];
+                                requireInterview: boolean;
+                                jobId: string | null;
+                                publishedAt: string | null;
+                                closedAt: string | null;
+                                updatedAt: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            problems: string[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Delete a draft (published jobs are closed instead) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recruiter/jobs/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish, close or reopen a job (publishing needs an approved company) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "published" | "closed";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            job: {
+                                id: string;
+                                /** @enum {string} */
+                                status: "draft" | "published" | "closed";
+                                title: string;
+                                employmentType: string;
+                                field: string;
+                                seniority: string;
+                                country: string | null;
+                                city: string | null;
+                                remote: boolean;
+                                salaryMin: number | null;
+                                salaryMax: number | null;
+                                salaryCurrency: string | null;
+                                salaryPeriod: string | null;
+                                salaryText: string | null;
+                                description: string;
+                                deadline: string | null;
+                                screeningQuestions: string[];
+                                requireInterview: boolean;
+                                jobId: string | null;
+                                publishedAt: string | null;
+                                closedAt: string | null;
+                                updatedAt: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            problems: string[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recruiter/jobs/draft-description": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft a job description with Lynx from the job's details and notes */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        /** @enum {string} */
+                        employmentType: "full_time" | "part_time" | "contract" | "internship" | "temporary";
+                        /** @enum {string} */
+                        field: "software" | "data_ai" | "cybersecurity" | "cloud_devops" | "product_project" | "design" | "marketing" | "sales" | "finance" | "hr" | "operations" | "core_engineering" | "healthcare" | "customer_support" | "hospitality" | "education" | "other";
+                        /** @enum {string} */
+                        seniority: "entry" | "mid" | "senior";
+                        /** @enum {string|null} */
+                        country: "AE" | "SA" | "QA" | "OM" | "KW" | "BH" | "DE" | "NL" | "IE" | "GB" | "FR" | "BE" | "LU" | "AT" | "CH" | "PL" | "CZ" | "SE" | "FI" | "DK" | "NO" | "IT" | "ES" | "PT" | "EE" | "MT" | "CY" | "SG" | "MY" | "JP" | "AU" | "NZ" | "CA" | "US" | "IN" | null;
+                        city: string | null;
+                        remote: boolean;
+                        salary: string | null;
+                        notes: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            description: string;
+                            leftOut: string[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                502: {
                     headers: {
                         [name: string]: unknown;
                     };

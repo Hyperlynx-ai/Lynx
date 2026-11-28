@@ -14,3 +14,13 @@ export async function getOpportunities(params: Record<string, string>) {
   if (!res.ok) return { data: null, status: res.status }
   return { data: (await res.json()) as FeedResponse, status: res.status }
 }
+
+export type OpportunityDetails =
+  paths["/me/opportunities/{jobId}"]["get"]["responses"]["200"]["content"]["application/json"]
+
+/** One open job with its description, or null (404: gone or never existed). */
+export async function getOpportunity(jobId: string) {
+  const res = await apiFetchAsUser(`/me/opportunities/${encodeURIComponent(jobId)}`)
+  if (!res.ok) return { data: null, status: res.status }
+  return { data: (await res.json()) as OpportunityDetails, status: res.status }
+}

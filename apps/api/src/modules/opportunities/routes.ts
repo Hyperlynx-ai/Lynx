@@ -4,7 +4,9 @@ import { z } from "zod"
 
 import { CountryCode } from "../../shared/candidate.js"
 import { FeedView, FieldOfWork, MatchLabel, SaveState } from "../../shared/jobs.js"
-import type { FeedRow, MatchState, OpportunityStore } from "./store.js"
+import type { PostingStore } from "../postings/store.js"
+import type { RecruiterStore } from "../recruiters/store.js"
+import type { FeedRow, JobRow, MatchState, OpportunityStore } from "./store.js"
 
 const ErrorResponse = z.object({ error: z.string() })
 
@@ -47,7 +49,7 @@ const Matching = z.object({
   matchedAt: z.string().nullable(),
 })
 
-const toOpportunity = (row: FeedRow): z.infer<typeof Opportunity> => ({
+const toOpportunity = (row: Omit<FeedRow, "total">): z.infer<typeof Opportunity> => ({
   id: row.id,
   title: row.title,
   company: row.company,
@@ -87,16 +89,45 @@ const flag = z
   .optional()
   .transform((v) => v === "true" || v === "1")
 
+const JobDetails = Opportunity.extend({
+  description: z.string().nullable(),
+  salaryText: z.string().nullable(),
+})
+
+/** For affiliated jobs: the company and what applying involves (4.2). */
+const Affiliated = z.object({
+  postingId: z.string(),
+  screeningQuestions: z.array(z.string()),
+  /** Enforced once job interviews exist (roadmap 5.7). */
+  requireInterview: z.boolean(),
+  company: z.object({
+    name: z.string(),
+    website: z.string(),
+    about: z.string().nullable(),
+    country: z.string().nullable(),
+    logoUrl: z.string().nullable(),
+  }),
+})
+
+const toJobDetails = (row: JobRow): z.infer<typeof JobDetails> => ({
+  ...toOpportunity(row),
+  description: row.description,
+  salaryText: row.salary_text,
+})
+
 type OpportunityRoutesOptions = {
   requireUser: preHandlerHookHandler
   requireCandidate: preHandlerHookHandler
   opportunityStoreFor: (request: FastifyRequest) => OpportunityStore | undefined
+  /** Public details of affiliated jobs (service role, public columns only). */
+  postingStore?: PostingStore | undefined
+  recruiterStore?: RecruiterStore | undefined
 }
 
 /** The candidate's opportunities feed: ranked matches, filters, save and hide (chunk 3.8). */
 export const opportunityRoutes: FastifyPluginAsyncZod<OpportunityRoutesOptions> = async (
   app,
-  { requireUser, requireCandidate, opportunityStoreFor }
+  { requireUser, requireCandidate, opportunityStoreFor, postingStore, recruiterStore }
 ) => {
   const preHandler = [requireUser, requireCandidate]
   const doc = { tags: ["candidate"], security: [{ bearer: [] }] }
@@ -116,6 +147,7 @@ export const opportunityRoutes: FastifyPluginAsyncZod<OpportunityRoutesOptions> 
           field: FieldOfWork.optional(),
           remote: flag,
           saved: flag,
+          affiliated: flag,
           page: z.coerce.number().int().min(1).max(100).default(1),
         }),
         response: {
@@ -134,7 +166,7 @@ export const opportunityRoutes: FastifyPluginAsyncZod<OpportunityRoutesOptions> 
     async (request, reply) => {
       const store = opportunityStoreFor(request)
       if (!store) return reply.code(503).send(unavailable)
-      const { view, q, country, field, remote, saved, page } = request.query
+      const { view, q, country, field, remote, saved, affiliated, page } = request.query
       const [rows, state] = await Promise.all([
         store.feed({
           view,
@@ -143,6 +175,7 @@ export const opportunityRoutes: FastifyPluginAsyncZod<OpportunityRoutesOptions> 
           field,
           remote,
           saved,
+          affiliated,
           limit: PAGE_SIZE,
           offset: (page - 1) * PAGE_SIZE,
         }),
@@ -154,6 +187,52 @@ export const opportunityRoutes: FastifyPluginAsyncZod<OpportunityRoutesOptions> 
         page,
         pageSize: PAGE_SIZE,
         matching: toMatching(state),
+      }
+    }
+  )
+
+  app.get(
+    "/me/opportunities/:jobId",
+    {
+      preHandler,
+      schema: {
+        ...doc,
+        summary: "One open job with its description (and, if affiliated, the company)",
+        params: z.object({ jobId: z.uuid() }),
+        response: {
+          200: z.object({ job: JobDetails, affiliated: Affiliated.nullable() }),
+          403: ErrorResponse,
+          404: ErrorResponse,
+          503: ErrorResponse,
+        },
+      },
+    },
+    async (request, reply) => {
+      const store = opportunityStoreFor(request)
+      if (!store) return reply.code(503).send(unavailable)
+      const row = await store.job(request.params.jobId)
+      if (!row) return reply.code(404).send({ error: "not_found" })
+      const posting =
+        row.is_affiliated && postingStore ? await postingStore.publicByJobId(row.id) : null
+      return {
+        job: toJobDetails(row),
+        affiliated: posting
+          ? {
+              postingId: posting.posting.id,
+              screeningQuestions: posting.posting.screening_questions,
+              requireInterview: posting.posting.require_interview,
+              company: {
+                name: posting.company.name,
+                website: posting.company.website,
+                about: posting.company.about,
+                country: posting.company.country,
+                logoUrl:
+                  posting.company.logo_path && recruiterStore
+                    ? recruiterStore.logoUrl(posting.company.logo_path)
+                    : null,
+              },
+            }
+          : null,
       }
     }
   )
