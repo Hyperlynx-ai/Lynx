@@ -19,10 +19,12 @@ import { authErrorMessage, PASSWORD_HINT, WORK_EMAIL_MESSAGE } from "./messages"
 type SignupFormProps = {
   role: "candidate" | "recruiter"
   loginHref: string
+  /** Where to go after signing up (same site only; /auth/continue checks it). */
+  next?: string
 }
 
 /** Sign-up with name, email and password, plus Google. */
-export function SignupForm({ role, loginHref }: SignupFormProps) {
+export function SignupForm({ role, loginHref, next }: SignupFormProps) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   /** Which field the error is about (gets a red border). */
@@ -53,6 +55,7 @@ export function SignupForm({ role, loginHref }: SignupFormProps) {
     setPending(true)
     const callback = new URL("/auth/callback", window.location.origin)
     callback.searchParams.set("expect", role)
+    if (next) callback.searchParams.set("next", next)
     const { data, error: signUpError } = await createClient().auth.signUp({
       email,
       password,
@@ -73,7 +76,9 @@ export function SignupForm({ role, loginHref }: SignupFormProps) {
       setCheckEmail(true)
       return
     }
-    router.replace(`/auth/continue?expect=${role}`)
+    const target = new URLSearchParams({ expect: role })
+    if (next) target.set("next", next)
+    router.replace(`/auth/continue?${target}`)
     router.refresh()
   }
 
@@ -87,7 +92,7 @@ export function SignupForm({ role, loginHref }: SignupFormProps) {
 
   return (
     <div className="flex flex-col gap-gap-md">
-      <GoogleButton expect={role} label="Sign up with Google" onError={setError} />
+      <GoogleButton expect={role} next={next} label="Sign up with Google" onError={setError} />
       <OrDivider />
       <form onSubmit={onSubmit} className="flex flex-col gap-gap-md">
         <Field htmlFor="fullName" label="Full name">

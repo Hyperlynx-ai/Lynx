@@ -179,3 +179,30 @@ export async function seedMatchedJob(email: string, title: string) {
     await admin.from("jobs").delete().eq("id", job.id)
   }
 }
+
+/** A unique company email domain, so tests never share a company. */
+export function testDomain(label: string) {
+  return `${label}-${Date.now()}${Math.floor(Math.random() * 1000)}.example`
+}
+
+/** Signs up a recruiter and creates their company (pending review). */
+export async function recruiterWithCompany(page: Page, name: string, company: string) {
+  const domain = testDomain(company.toLowerCase().replace(/[^a-z0-9]+/g, "-"))
+  const email = testEmail(name.split(" ")[0]!.toLowerCase(), domain)
+  await signUp(page, "/recruiters/signup", { name, email })
+  await expect(page).toHaveURL(/\/recruiter\/onboarding$/)
+  await page.getByLabel("Company name").fill(company)
+  await page.getByRole("button", { name: "Send for review" }).click()
+  await expect(page).toHaveURL(/\/recruiter$/)
+  return { email, domain }
+}
+
+/** Approves a company straight in the local database (the admin queue has its own test). */
+export async function approveCompany(domain: string) {
+  const admin = await localAdminClient()
+  const { error } = await admin
+    .from("companies")
+    .update({ status: "approved", is_affiliated: true, reviewed_at: new Date().toISOString() })
+    .eq("email_domain", domain)
+  if (error) throw error
+}

@@ -42,6 +42,9 @@ import {
   type SourceStore,
 } from "./modules/sources/store.js"
 import { createSupabaseCvStore, type CvStore } from "./modules/cvs/store.js"
+import { adminRecruiterRoutes } from "./modules/recruiters/admin-routes.js"
+import { recruiterRoutes } from "./modules/recruiters/routes.js"
+import { createSupabaseRecruiterStore, type RecruiterStore } from "./modules/recruiters/store.js"
 import { healthRoutes } from "./modules/health/routes.js"
 import { meRoutes } from "./modules/me/routes.js"
 
@@ -80,6 +83,8 @@ export type AppDeps = {
   opportunityStoreFor?: (request: FastifyRequest) => OpportunityStore | undefined
   /** Starts the ingestion workflow for "Run now" (optional). */
   dispatchRun?: DispatchRun
+  /** Recruiter companies, members and invites (admin client; routes check access). */
+  recruiterStore?: RecruiterStore
 }
 
 function defaultDeps(env: Env): AppDeps {
@@ -97,6 +102,7 @@ function defaultDeps(env: Env): AppDeps {
     supabaseAdmin,
     sourceStore: supabaseAdmin ? createSupabaseSourceStore(supabaseAdmin) : undefined,
     companyStore: supabaseAdmin ? createSupabaseCompanyStore(supabaseAdmin) : undefined,
+    recruiterStore: supabaseAdmin ? createSupabaseRecruiterStore(supabaseAdmin) : undefined,
     // Deployed only: production writes to production, PR previews to staging.
     dispatchRun:
       env.GITHUB_DISPATCH_TOKEN && env.VERCEL_ENV && env.VERCEL_ENV !== "development"
@@ -148,6 +154,7 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     sourceStore,
     companyStore,
     dispatchRun,
+    recruiterStore,
   } = deps ?? defaultDeps(env)
 
   app.setValidatorCompiler(validatorCompiler)
@@ -167,6 +174,7 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
   const requireUser = makeRequireUser(verifyToken)
   const requireAdmin = makeRequireRole(supabaseAdmin)("admin")
   const requireCandidate = makeRequireRole(supabaseAdmin)("candidate")
+  const requireRecruiter = makeRequireRole(supabaseAdmin)("recruiter")
 
   await app.register(healthRoutes)
   await app.register(meRoutes, { requireUser, supabaseAdmin })
@@ -207,6 +215,8 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
   })
 
   await app.register(opportunityRoutes, { requireUser, requireCandidate, opportunityStoreFor })
+  await app.register(recruiterRoutes, { requireUser, requireRecruiter, recruiterStore })
+  await app.register(adminRecruiterRoutes, { requireUser, requireAdmin, recruiterStore })
 
   app.get("/openapi.json", { schema: { hide: true } }, async () => app.swagger())
 

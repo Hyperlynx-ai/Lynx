@@ -1,11 +1,10 @@
-import { Card } from "@lynx/ui/components/card"
 import type { Metadata } from "next"
-import Link from "next/link"
 import { redirect } from "next/navigation"
 
 import { COUNTRIES } from "@lynx/shared/candidate"
 import { Headline } from "@lynx/ui/components/headline"
 
+import { HomeTile } from "@/components/home-tile"
 import { getSessionUser } from "@/lib/auth/session"
 import { getCandidate, isOnboarded } from "@/lib/candidate/api"
 import { listCvs } from "@/lib/cv/api"
@@ -37,7 +36,7 @@ export default async function CandidateHome() {
         />
       </div>
       <ul className="grid gap-4 md:grid-cols-3">
-        <Tile
+        <HomeTile
           title="Your CV"
           status={
             cv?.status === "parsed"
@@ -49,7 +48,7 @@ export default async function CandidateHome() {
           href="/app/cv"
           action={cv ? "Open your CV" : "Upload your CV"}
         />
-        <Tile
+        <HomeTile
           title="What you're looking for"
           status={
             candidate
@@ -59,7 +58,7 @@ export default async function CandidateHome() {
           href="/app/profile"
           action="See your profile"
         />
-        <Tile
+        <HomeTile
           title="Opportunities"
           status={
             top
@@ -73,24 +72,5 @@ export default async function CandidateHome() {
         />
       </ul>
     </div>
-  )
-}
-
-function Tile(props: { title: string; status: string; href?: string; action?: string }) {
-  return (
-    <li className="flex">
-      <Card className="w-full gap-gap-sm">
-        <h2 className="text-heading text-text-primary">{props.title}</h2>
-        <p className="flex-1 text-body text-text-secondary">{props.status}</p>
-        {props.href && props.action ? (
-          <Link
-            href={props.href}
-            className="self-start border-b border-border py-1 text-label text-text-primary transition-colors duration-200 ease-standard hover:border-accent"
-          >
-            {props.action}
-          </Link>
-        ) : null}
-      </Card>
-    </li>
   )
 }
