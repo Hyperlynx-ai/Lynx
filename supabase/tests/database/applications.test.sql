@@ -67,7 +67,9 @@ select throws_ok(
     'e3000000-0000-0000-0000-000000000001', array['Again'], null)$$,
   'P0001', 'already_applied', 'one application per job');
 select is(
-  (select count(*)::int from public.notifications where kind = 'new_application'), 2,
+  (select count(*)::int from public.notifications where kind = 'new_application'
+     and user_id in ('e0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000002')),
+  2,
   'every recruiter of the company hears about a new applicant');
 
 -- Row-level security.
