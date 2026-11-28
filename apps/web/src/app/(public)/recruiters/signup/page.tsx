@@ -14,6 +14,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function RecruiterSignupPage({ searchParams }: Props) {
   const params = await searchParams
   const error = typeof params.error === "string" ? params.error : undefined
+  const next = typeof params.next === "string" ? params.next : undefined
   const notice = loginNotice(error, undefined)
 
   return (
@@ -30,7 +31,13 @@ export default async function RecruiterSignupPage({ searchParams }: Props) {
       <div className="flex flex-col gap-gap-md">
         <h2 className="text-label text-text-primary">Sign up as a recruiter</h2>
         {notice ? <Notice tone="error">{notice}</Notice> : null}
-        <SignupForm role="recruiter" loginHref="/recruiters/login" />
+        <SignupForm
+          role="recruiter"
+          next={next}
+          loginHref={
+            next ? `/recruiters/login?next=${encodeURIComponent(next)}` : "/recruiters/login"
+          }
+        />
         <p className="border-t border-border pt-gap-md text-body text-text-secondary">
           Looking for work?{" "}
           <Link href="/signup" className="text-text-primary hover:text-text-secondary">

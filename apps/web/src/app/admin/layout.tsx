@@ -3,8 +3,9 @@ import { requireRole } from "@/lib/auth/require-role"
 
 const nav = [
   { href: "/admin", label: "Users" },
+  { href: "/admin/recruiters", label: "Recruiters" },
   { href: "/admin/sources", label: "Job sources" },
-  { href: "/admin/companies", label: "Companies" },
+  { href: "/admin/companies", label: "Company boards" },
 ]
 
 /** Admin console: only signed-in admins get past this layout. */

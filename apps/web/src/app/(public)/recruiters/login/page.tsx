@@ -24,7 +24,15 @@ export default async function RecruiterLoginPage({ searchParams }: Props) {
       <div className="flex flex-col gap-gap-md">
         <h2 className="text-label text-text-primary">Log in as a recruiter</h2>
         {notice ? <Notice tone="info">{notice}</Notice> : null}
-        <LoginForm expect="recruiter" next={one("next")} signupHref="/recruiters/signup" />
+        <LoginForm
+          expect="recruiter"
+          next={one("next")}
+          signupHref={
+            one("next")
+              ? `/recruiters/signup?next=${encodeURIComponent(one("next")!)}`
+              : "/recruiters/signup"
+          }
+        />
       </div>
     </AuthLayout>
   )
