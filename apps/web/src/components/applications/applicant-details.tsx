@@ -1,0 +1,218 @@
+import { APPLICATION_STAGES, STAGE_TONES } from "@lynx/shared/applications"
+import {
+  COUNTRIES,
+  EDUCATION_LEVELS,
+  EXPERIENCE_LEVELS,
+  PATHWAYS,
+  VISA_STATUSES,
+} from "@lynx/shared/candidate"
+import { CvData } from "@lynx/shared/cv"
+import { Badge } from "@lynx/ui/components/badge"
+import { Notice } from "@lynx/ui/components/notice"
+
+import { CvView } from "@/components/cv/cv-view"
+import type { ApplicantDetails as Details } from "@/lib/applications/api"
+
+import { CvDownload } from "./cv-download"
+import { StageControls } from "./stage-controls"
+
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+})
+
+const label = <T extends Record<string, string>>(map: T, key: string | null) =>
+  key ? (map[key as keyof T] ?? key) : null
+
+const HISTORY: Record<string, string> = {
+  applied: "Applied",
+  withdrawn: "Withdrew the application",
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-gap-sm border-t border-border pt-gap-md">
+      <h3 className="text-label text-text-primary">{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
+  const shown = rows.filter(([, value]) => value !== null && value !== "" && value !== undefined)
+  return (
+    <dl className="grid gap-x-gap-md gap-y-2 text-body sm:grid-cols-[9rem_minmax(0,1fr)]">
+      {shown.map(([term, value]) => (
+        <div key={term} className="contents">
+          <dt className="text-text-secondary">{term}</dt>
+          <dd className="min-w-0 [overflow-wrap:anywhere] text-text-primary">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+/**
+ * Everything the company sees about one applicant (applying is consent,
+ * ADR 0012): stage and moves, contact details, profile, answers, the note,
+ * the CV sent and the history.
+ */
+export function ApplicantDetails({ a }: { a: Details }) {
+  const name = a.candidate.name ?? "This candidate"
+  const cv = a.cv ? CvData.safeParse(a.cv.data) : null
+  const digits = a.contact.phone?.replace(/[^\d]/g, "") ?? ""
+
+  return (
+    <div className="flex flex-col gap-gap-md">
+      <div className="flex flex-col gap-gap-sm">
+        <p className="flex flex-wrap items-center gap-2 text-small text-text-secondary">
+          {a.withdrawnAt ? (
+            <Badge>Withdrawn</Badge>
+          ) : (
+            <Badge tone={STAGE_TONES[a.stage]} dot>
+              {APPLICATION_STAGES[a.stage]}
+            </Badge>
+          )}
+          <span>
+            Applied for {a.jobTitle} on{" "}
+            <span className="font-mono text-mono tabular">
+              {dateFormat.format(new Date(a.createdAt))}
+            </span>
+          </span>
+        </p>
+        {a.withdrawnAt ? (
+          <Notice title={`${name} withdrew this application`}>
+            Withdrawn applications can&apos;t be moved. Their details stay here for your records.
+          </Notice>
+        ) : (
+          <StageControls id={a.id} stage={a.stage} name={name} />
+        )}
+      </div>
+
+      <Section title="Contact">
+        <Facts
+          rows={[
+            [
+              "Email",
+              a.contact.email ? (
+                <a
+                  href={`mailto:${a.contact.email}`}
+                  className="underline-offset-4 hover:underline"
+                >
+                  {a.contact.email}
+                </a>
+              ) : null,
+            ],
+            [
+              "Phone",
+              a.contact.phone ? (
+                <span className="flex flex-wrap items-center gap-x-gap-sm">
+                  <a
+                    href={`tel:${a.contact.phone.replace(/\s/g, "")}`}
+                    className="font-mono text-mono underline-offset-4 hover:underline"
+                  >
+                    {a.contact.phone}
+                  </a>
+                  {a.contact.phoneIsWhatsapp && digits ? (
+                    <a
+                      href={`https://wa.me/${digits}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-small text-text-secondary underline-offset-4 hover:text-text-primary hover:underline"
+                    >
+                      WhatsApp
+                    </a>
+                  ) : null}
+                </span>
+              ) : null,
+            ],
+          ]}
+        />
+      </Section>
+
+      <Section title="Profile">
+        <Facts
+          rows={[
+            ["Lives in", a.candidate.location],
+            ["Looking for", a.candidate.targetRoles.join(", ")],
+            ["Experience", label(EXPERIENCE_LEVELS, a.candidate.experienceLevel)],
+            ["Education", label(EDUCATION_LEVELS, a.profile.educationLevel)],
+            ["Wants to work in", a.profile.countries.map((c) => label(COUNTRIES, c)).join(", ")],
+            ["Work authorization", label(VISA_STATUSES, a.profile.visaStatus)],
+            ["Next step", a.profile.pathways.map((p) => label(PATHWAYS, p)).join(", ")],
+          ]}
+        />
+      </Section>
+
+      {a.answers.length ? (
+        <Section title="Answers">
+          <dl className="flex flex-col gap-gap-sm">
+            {a.answers.map((qa) => (
+              <div key={qa.question} className="flex flex-col gap-1">
+                <dt className="text-body text-text-secondary">{qa.question}</dt>
+                <dd className="text-body [overflow-wrap:anywhere] whitespace-pre-line text-text-primary">
+                  {qa.answer}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+      ) : null}
+
+      {a.note ? (
+        <Section title={`Note from ${name}`}>
+          <p className="text-body [overflow-wrap:anywhere] whitespace-pre-line text-text-primary">
+            {a.note}
+          </p>
+        </Section>
+      ) : null}
+
+      <Section title="CV">
+        {!a.cv ? (
+          <p className="text-body text-text-secondary">
+            {name} deleted the CV they applied with. Ask them for a current one.
+          </p>
+        ) : !cv?.success ? (
+          <p className="text-body text-text-secondary">This CV can&apos;t be shown.</p>
+        ) : (
+          <div className="flex flex-col gap-gap-sm">
+            <p className="text-body text-text-secondary">
+              {a.cv.label ?? a.cv.fileName ?? "CV"}, version{" "}
+              <span className="font-mono text-mono tabular">{a.cv.version}</span>
+            </p>
+            <CvDownload cv={cv.data} />
+            <details className="group">
+              <summary className="cursor-pointer text-label text-text-primary">
+                Read the CV here
+              </summary>
+              <div className="mt-gap-sm">
+                <CvView cv={cv.data} />
+              </div>
+            </details>
+          </div>
+        )}
+      </Section>
+
+      <Section title="History">
+        <ol className="flex flex-col">
+          {a.history.map((h, i) => (
+            <li
+              key={i}
+              className="flex flex-wrap justify-between gap-x-gap-sm border-b border-border-subtle py-2 text-body last:border-b-0"
+            >
+              <span className="text-text-primary">
+                {h.kind === "stage" && h.stage
+                  ? `Moved to ${APPLICATION_STAGES[h.stage as keyof typeof APPLICATION_STAGES] ?? h.stage}`
+                  : (HISTORY[h.kind] ?? h.kind)}
+              </span>
+              <span className="font-mono text-mono text-text-secondary tabular">
+                {dateFormat.format(new Date(h.at))}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </Section>
+    </div>
+  )
+}

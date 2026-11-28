@@ -4,9 +4,11 @@ import { apiFetchAsUser } from "@/lib/api/server"
 
 export type JobList =
   paths["/recruiter/jobs"]["get"]["responses"]["200"]["content"]["application/json"]
-export type Posting = JobList["jobs"][number]
 export type PostingDetails =
   paths["/recruiter/jobs/{id}"]["get"]["responses"]["200"]["content"]["application/json"]
+export type Posting = PostingDetails["job"]
+/** A job in the list, with how many applied. */
+export type ListedJob = JobList["jobs"][number]
 
 /** The company's jobs, or null if the API failed (404: no company yet). */
 export async function getJobs(): Promise<{ data: JobList | null; status: number }> {
