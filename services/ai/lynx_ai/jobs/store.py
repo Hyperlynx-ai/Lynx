@@ -16,6 +16,9 @@ from .normalize import Job
 #: list open jobs, so an old job that is still listed stays active), and an
 #: expired job is deleted after KEEP_EXPIRED_DAYS.
 STALE_DAYS = 7
+#: Recruiters' jobs (roadmap 4.2): copied from job_postings, never fetched, so
+#: never "unseen". They expire when closed or past their deadline.
+AFFILIATED_SOURCE = "hyperlynx"
 KEEP_EXPIRED_DAYS = 30
 
 
@@ -172,7 +175,8 @@ class PostgresJobStore:
                 text(
                     "update public.jobs set status = 'expired', expired_at = now()"
                     " where status = 'active' and (deadline < current_date"
-                    f" or last_seen_at < now() - interval '{STALE_DAYS} days')"
+                    f" or (last_seen_at < now() - interval '{STALE_DAYS} days'"
+                    f" and source_id <> '{AFFILIATED_SOURCE}'))"
                 )
             ).rowcount
             deleted = conn.execute(

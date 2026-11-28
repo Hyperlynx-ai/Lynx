@@ -42,7 +42,13 @@ const SOURCE_COLUMNS =
 
 export function createSupabaseSourceStore(admin: SupabaseClient): SourceStore {
   const update = async (id: string, values: Record<string, unknown>) => {
-    const { data, error } = await admin.from("job_sources").update(values).eq("id", id).select("id")
+    // The "hyperlynx" source (recruiters' jobs, 4.2) is never fetched or switched.
+    const { data, error } = await admin
+      .from("job_sources")
+      .update(values)
+      .eq("id", id)
+      .neq("kind", "hyperlynx")
+      .select("id")
     if (error) throw error
     return (data ?? []).length > 0
   }
@@ -51,6 +57,7 @@ export function createSupabaseSourceStore(admin: SupabaseClient): SourceStore {
       const { data, error } = await admin
         .from("job_sources")
         .select(SOURCE_COLUMNS)
+        .neq("kind", "hyperlynx")
         .order("kind")
         .order("name")
       if (error) throw error

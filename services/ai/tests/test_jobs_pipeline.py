@@ -166,5 +166,24 @@ def test_postgres_store_round_trip() -> None:
         chef = posting("b", "Chef", "Dubai", company="Hotel")
         gone = run_source("jobicy", store, {"jobicy": returns(chef)}, env={})
         assert gone.expired == 1  # "a" is no longer listed by jobicy
+
+        # Recruiters' jobs are never "unseen" (roadmap 4.2).
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "insert into public.jobs (source_id, external_id, url, title, dedupe_key,"
+                    " is_affiliated, last_seen_at) values ('hyperlynx', 'pipeline-test',"
+                    " '/app/opportunities/x', 'Affiliated test', 'hyperlynx-pipeline-test', true,"
+                    " now() - interval '30 days')"
+                )
+            )
+        store.housekeeping()
+        with engine.connect() as conn:
+            status = conn.execute(
+                text("select status from public.jobs where external_id = 'pipeline-test'")
+            ).scalar_one()
+        assert status == "active"
     finally:
+        with engine.begin() as conn:
+            conn.execute(text("delete from public.jobs where external_id = 'pipeline-test'"))
         cleanup()
