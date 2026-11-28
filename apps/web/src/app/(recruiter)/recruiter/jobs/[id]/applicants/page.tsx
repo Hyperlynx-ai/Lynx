@@ -187,34 +187,35 @@ export default async function ApplicantsPage({ params, searchParams }: Props) {
                       <ul className="flex flex-col gap-2">
                         {column.map((a) => (
                           <li key={a.id}>
-                            <Link
-                              href={href({ applicant: a.id })}
-                              scroll={false}
-                              className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            <Card
+                              interactive
+                              className={cn(
+                                "relative gap-2 p-4 md:p-4",
+                                a.id === selected && "border-border-strong"
+                              )}
                             >
-                              <Card
-                                interactive
-                                className={cn(
-                                  "gap-2 p-4 md:p-4",
-                                  a.id === selected && "border-border-strong"
-                                )}
-                              >
-                                <div className="flex items-start justify-between gap-2">
-                                  <h3 className="min-w-0 text-label [overflow-wrap:anywhere] text-text-primary">
+                              <div className="flex items-start justify-between gap-2">
+                                <h3 className="min-w-0 text-label [overflow-wrap:anywhere] text-text-primary">
+                                  {/* The link covers the whole card. */}
+                                  <Link
+                                    href={href({ applicant: a.id })}
+                                    scroll={false}
+                                    className="outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent"
+                                  >
                                     {a.candidate.name ?? "Candidate"}
-                                  </h3>
-                                  {a.withdrawnAt ? (
-                                    <Badge className="shrink-0">Withdrawn</Badge>
-                                  ) : null}
-                                </div>
-                                <p className="line-clamp-2 text-small text-text-secondary">
-                                  {summary(a)}
-                                </p>
-                                <p className="text-small text-text-secondary">
-                                  Applied {postedAgo(a.createdAt)}
-                                </p>
-                              </Card>
-                            </Link>
+                                  </Link>
+                                </h3>
+                                {a.withdrawnAt ? (
+                                  <Badge className="shrink-0">Withdrawn</Badge>
+                                ) : null}
+                              </div>
+                              <p className="line-clamp-2 text-small text-text-secondary">
+                                {summary(a)}
+                              </p>
+                              <p className="text-small text-text-secondary">
+                                Applied {postedAgo(a.createdAt)}
+                              </p>
+                            </Card>
                           </li>
                         ))}
                       </ul>

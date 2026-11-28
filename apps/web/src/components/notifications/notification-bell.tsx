@@ -43,7 +43,7 @@ export function NotificationBell({ href }: { href: string }) {
       title={label}
       aria-current={pathname === href ? "page" : undefined}
       className={cn(
-        "inline-flex h-9 shrink-0 items-center gap-1.5 px-2 text-text-secondary transition-colors duration-200 ease-standard hover:bg-neutral-tint hover:text-text-primary",
+        "inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 px-1.5 text-text-secondary transition-colors duration-200 ease-standard hover:bg-neutral-tint hover:text-text-primary",
         pathname === href && "text-text-primary"
       )}
     >

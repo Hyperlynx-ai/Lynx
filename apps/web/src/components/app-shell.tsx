@@ -31,7 +31,7 @@ export function AppShell({
   return (
     <div className="flex min-h-svh flex-col">
       <header className="sticky top-0 z-50 border-b border-border-subtle bg-background">
-        <div className="mx-auto flex min-h-16 max-w-content flex-wrap items-center justify-between gap-x-gap-md gap-y-2 px-6 py-3 md:px-10">
+        <div className="mx-auto flex min-h-16 max-w-content flex-wrap items-center justify-between gap-x-gap-sm gap-y-2 px-6 py-3 md:gap-x-gap-md md:px-10">
           <BrandLink href={homeHref} tag={area} />
           <nav
             aria-label={`${area} navigation`}
@@ -43,7 +43,7 @@ export function AppShell({
               </AppNavLink>
             ))}
           </nav>
-          <div className="flex items-center gap-gap-md">
+          <div className="flex items-center gap-gap-sm md:gap-gap-md">
             {notificationsHref ? <NotificationBell href={notificationsHref} /> : null}
             <span
               className="hidden max-w-60 truncate text-small text-text-secondary sm:inline"

@@ -206,3 +206,25 @@ export async function approveCompany(domain: string) {
     .eq("email_domain", domain)
   if (error) throw error
 }
+
+/** Fills the job form and publishes it (the company must be approved). */
+export async function publishJob(
+  page: Page,
+  job: { title: string; country: string; question?: string }
+) {
+  await page.goto("/recruiter/jobs/new")
+  await page.getByLabel("Job title").fill(job.title)
+  await page.getByLabel("Field of work").selectOption("data_ai")
+  await page.getByLabel("Country", { exact: true }).selectOption(job.country)
+  await page
+    .getByLabel("Job description")
+    .fill(
+      "You'll turn shipment data into weekly reports for the operations team.\n\nWhat you'll do:\n- Build dashboards\n- Answer questions from managers"
+    )
+  if (job.question) {
+    await page.getByRole("button", { name: "Add a question" }).click()
+    await page.getByLabel("Question 1").fill(job.question)
+  }
+  await page.getByRole("button", { name: "Publish job" }).click()
+  await expect(page).toHaveURL(/\/recruiter\/jobs\/[0-9a-f-]{36}\?saved=published$/)
+}

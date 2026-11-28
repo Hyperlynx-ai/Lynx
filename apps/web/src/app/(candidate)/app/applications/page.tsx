@@ -74,6 +74,15 @@ export default async function ApplicationsPage({ searchParams }: Props) {
             {data.applications.map((a) => (
               <li key={a.id} className="flex">
                 <Card className="w-full gap-4">
+                  <p className="flex min-h-6 flex-wrap items-center gap-2">
+                    {a.withdrawnAt ? (
+                      <Badge>Withdrawn</Badge>
+                    ) : (
+                      <Badge tone={STAGE_TONES[a.stage]} dot>
+                        {CANDIDATE_STAGES[a.stage]}
+                      </Badge>
+                    )}
+                  </p>
                   <div className="flex items-start gap-gap-sm">
                     <CompanyLogo name={a.job.company} logoUrl={a.job.companyLogoUrl} size="sm" />
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -84,13 +93,6 @@ export default async function ApplicationsPage({ searchParams }: Props) {
                         {a.job.company}
                       </p>
                     </div>
-                    {a.withdrawnAt ? (
-                      <Badge className="shrink-0">Withdrawn</Badge>
-                    ) : (
-                      <Badge tone={STAGE_TONES[a.stage]} dot className="shrink-0">
-                        {CANDIDATE_STAGES[a.stage]}
-                      </Badge>
-                    )}
                   </div>
                   <p className="text-body text-text-secondary">{status(a)}</p>
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-gap-sm pt-1">
