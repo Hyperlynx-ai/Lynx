@@ -113,6 +113,25 @@ Hired / Rejected, tones from SKILL.md Status), "Applied 3 days ago", and one
 next action. In the recruiter pipeline the same card is compact (title,
 badge, date) and sits in stage columns or a table (list view).
 
+### Company logo (4.1)
+
+`CompanyLogo` in `apps/web`: a square, 40 / 48 / 64px (`sm` / `md` / `lg`).
+The uploaded image sits on `bg-surface` with a hairline and `object-contain`
+(never stretched or cropped); without one, the company's initials in label
+style on `neutral-tint`. Always `shrink-0` next to text. Logos are PNG, JPG
+or WebP up to 2 MB in the public `company-logos` bucket.
+
+### Review card (admin queues, 4.1)
+
+A `Card` per item to decide on: logo and name (`text-heading`), the check
+results as badges (accent when a check passed, warning with a dot when
+someone must look), then the facts as a definition list (`dt` grey, `dd`
+white, two columns from `md` with a 10rem label column, stacked on
+phones), then the decision row under a hairline: the outline pill
+"Approve <name>" and a `link` "Reject" that opens a note field and a
+confirming "Reject <name>" with "Keep". Long names in button labels are
+shortened (pills don't wrap).
+
 ### Tiles (home dashboards)
 
 Home tiles are cards in a uniform grid: `text-heading` title, one status
@@ -151,6 +170,14 @@ stripes). One per card at most.
 
 Labels say what goes in ("Board name"), never a question; errors name the
 field and the fix ("Use the board name from the careers-page URL").
+
+### One-time link (invite links, 4.1)
+
+A secret shown once (an invite link): a success `Notice` titled with what it
+is for, one sentence on how it works ("works once, for that address, for 14
+days; we show it only now"), the link in a mono block on `neutral-tint` that
+wraps anywhere, and a `heroSecondary` "Copy link" with the `Copy` icon that
+turns into `Check` "Copied". Stacked on phones, side by side from `md`.
 
 ## Empty, loading and error states
 

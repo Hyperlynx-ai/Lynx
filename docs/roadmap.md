@@ -216,7 +216,7 @@ Every table has row-level security. Main tables:
 | 1 | Accounts, roles and app shells | 0 | Done (merge #60 to #64) |
 | 2 | Candidate onboarding, profile, CV and Lynx memory | 1 | Approved |
 | 3 | Jobs engine and opportunities feed | 1 | Approved |
-| 4 | Recruiter onboarding, jobs and applications | 1, 3 | Approved |
+| 4 | Recruiter onboarding, jobs and applications | 1, 3 | In progress |
 | 5 | AI interviews (voice, video, proctoring) | 2, 4 | Approved |
 | 6 | Recruiter candidate search | 4, 5 | Approved |
 | 7 | Lynx assistant | 2, 3 | Approved |
@@ -308,13 +308,16 @@ internships and scholarships from many sources.
 
 ## Phase 4: Recruiter onboarding, jobs and applications
 
+Design and the owner's answers to the Phase 4 questions (2026-11-29):
+[ADR 0012](decisions/0012-recruiters-jobs-applications.md).
+
 **Goal:** an approved recruiter posts a job and manages applicants.
 
-| Chunk | Branch | What |
-|---|---|---|
-| 4.1 | `feat/p4-recruiter-onboarding` | Create or join a company. Automatic check that the email domain matches the company website. Pending state (can draft jobs, cannot see candidates). Admin approval queue; approval makes the recruiter affiliated. Company admin invites colleagues. |
-| 4.2 | `feat/p4-job-posting` | Job form with AI help to draft the description. Draft, published, closed. "Require Lynx interview" switch. Published jobs enter the candidate feed with the Affiliated tag and in-platform apply. |
-| 4.3 | `feat/p4-applications` | One-click apply (profile, chosen CV version, interview if required). Candidate's application tracker. Recruiter pipeline per job: new, shortlisted, rejected, hired. Notifications on status changes. |
+| Chunk | Branch | What | Status |
+|---|---|---|---|
+| 4.1 | `feat/p4-recruiter-onboarding` | Create a company (one per work-email domain) or join one with an invite link. Automatic check that the email domain matches the company website (a mismatch is flagged, not blocked). Pending state (can draft jobs, cannot see candidates). Admin approval queue (`/admin/recruiters`); approval makes the company affiliated; rejection with a note. Company admin invites colleagues, manages roles and the logo. | In review |
+| 4.2 | `feat/p4-job-posting` | Job form with AI help to draft the description, up to three screening questions. Draft, published, closed. "Require Lynx interview" switch (enforced from 5.7). Published jobs enter the candidate feed with the Affiliated tag, an "Affiliated only" filter and in-platform apply. | |
+| 4.3 | `feat/p4-applications` | One-click apply (profile, chosen CV version, screening answers, a note; interview if required). Candidate's application tracker, withdraw. Recruiter pipeline per job: new, shortlisted, rejected, hired, in columns or a table with an applicant drawer. In-app notifications on status changes. | |
 
 **Done when:** on production, a recruiter is approved, posts a job, a
 candidate applies, and the recruiter moves the application through the
@@ -471,8 +474,9 @@ Current workarounds and deferred items are tracked in
 1. **"Video capabilities" in interviews.** Assumed: the candidate's camera is
    on, Lynx can see it, it is recorded with consent, and it drives
    proctoring. An AI interviewer with its own video face is optional (5.8).
-2. **Affiliated jobs in ranking.** Assumed: no ranking boost; they get the
-   tag and an "Affiliated only" filter.
+2. **Affiliated jobs in ranking.** Answered (owner, 2026-11-29, ADR 0012):
+   ranked like every other job; among unranked jobs they come first; the tag
+   and an "Affiliated only" filter.
 3. **Recording retention.** Assumed: 180 days, then deleted.
 4. **Programmes and prices.** Assumed: the four programmes and fees from the
    prototype stay the same.

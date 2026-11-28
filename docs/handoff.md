@@ -60,7 +60,7 @@ Inngest (ADR 0011).
   added, what was checked. End with the Claude Code line. Commits end with
   a `Co-Authored-By:` line for the agent.
 - **Log every limitation** you can't resolve now in
-  `docs/known-limitations.md` (next free number: **KL-29**) in the same PR.
+  `docs/known-limitations.md` (next free number: **KL-31**) in the same PR.
 - Update `docs/roadmap.md` chunk status (In review / Done) in each PR.
 - **Never edit a migration that was applied** (even locally merged ones):
   add a new one. `node scripts/check-migrations.mjs origin/main` checks it.
@@ -181,11 +181,14 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
 
 - **Phases 0–3: done** and merged (Phase 3 PRs #74–#81; the owner tested
   the feed on production).
-- **Design system v2:** on branch `feat/design-system-v2` (PR open when you
-  read this, or merged): skill v2, cards for opportunities, headline +
-  lede everywhere, new hero copy, the "Academy is becoming Hyperlynx"
-  banner and the footer status line removed, design lint.
-- **Next: Phase 4 — recruiter onboarding, jobs and applications**
+- **Design system v2:** merged (#82): skill v2, cards for opportunities,
+  headline + lede everywhere, new hero copy, design lint.
+- **Phase 4: in progress.** The owner answered the Phase 4 questions on
+  2026-11-29 (all recommendations, plus up to three screening questions per
+  job): [ADR 0012](decisions/0012-recruiters-jobs-applications.md). 4.1
+  (companies, approval queue, invite links) is in review on
+  `feat/p4-recruiter-onboarding`; 4.2 and 4.3 stack on it.
+- **Phase 4 — recruiter onboarding, jobs and applications**
   (`docs/roadmap.md`): 4.1 recruiter onboarding (company, domain check,
   pending state, admin approval queue, invites), 4.2 job posting (AI help
   drafting, draft / published / closed, "Require Lynx interview"; published
