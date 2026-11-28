@@ -45,6 +45,11 @@ import { createSupabaseCvStore, type CvStore } from "./modules/cvs/store.js"
 import { adminRecruiterRoutes } from "./modules/recruiters/admin-routes.js"
 import { recruiterRoutes } from "./modules/recruiters/routes.js"
 import { createSupabaseRecruiterStore, type RecruiterStore } from "./modules/recruiters/store.js"
+import { applicationRoutes } from "./modules/applications/routes.js"
+import {
+  type ApplicationStore,
+  createSupabaseApplicationStore,
+} from "./modules/applications/store.js"
 import { postingRoutes } from "./modules/postings/routes.js"
 import { createSupabasePostingStore, type PostingStore } from "./modules/postings/store.js"
 import { healthRoutes } from "./modules/health/routes.js"
@@ -89,6 +94,8 @@ export type AppDeps = {
   recruiterStore?: RecruiterStore
   /** Recruiters' job postings (admin client; routes check the company). */
   postingStore?: PostingStore
+  /** Applications and notifications (admin client; routes check the caller). */
+  applicationStore?: ApplicationStore
 }
 
 function defaultDeps(env: Env): AppDeps {
@@ -108,6 +115,7 @@ function defaultDeps(env: Env): AppDeps {
     companyStore: supabaseAdmin ? createSupabaseCompanyStore(supabaseAdmin) : undefined,
     recruiterStore: supabaseAdmin ? createSupabaseRecruiterStore(supabaseAdmin) : undefined,
     postingStore: supabaseAdmin ? createSupabasePostingStore(supabaseAdmin) : undefined,
+    applicationStore: supabaseAdmin ? createSupabaseApplicationStore(supabaseAdmin) : undefined,
     // Deployed only: production writes to production, PR previews to staging.
     dispatchRun:
       env.GITHUB_DISPATCH_TOKEN && env.VERCEL_ENV && env.VERCEL_ENV !== "development"
@@ -161,6 +169,7 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     dispatchRun,
     recruiterStore,
     postingStore,
+    applicationStore,
   } = deps ?? defaultDeps(env)
 
   app.setValidatorCompiler(validatorCompiler)
@@ -229,6 +238,14 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
   })
   await app.register(recruiterRoutes, { requireUser, requireRecruiter, recruiterStore })
   await app.register(adminRecruiterRoutes, { requireUser, requireAdmin, recruiterStore })
+  await app.register(applicationRoutes, {
+    requireUser,
+    requireCandidate,
+    requireRecruiter,
+    applicationStore,
+    recruiterStore,
+    postingStore,
+  })
   await app.register(postingRoutes, {
     requireUser,
     requireRecruiter,

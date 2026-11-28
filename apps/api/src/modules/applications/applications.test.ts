@@ -1,0 +1,230 @@
+import { beforeAll, describe, expect, it } from "vitest"
+
+import { buildApp } from "../../create-app.js"
+import { readEnv } from "../../env.js"
+import { memoryApplications } from "../../testing/applications.js"
+import { CANDIDATE, fakeAdmin, OTHER, testAuth } from "../../testing/helpers.js"
+import { memoryPostings } from "../../testing/postings.js"
+import { memoryRecruiters } from "../../testing/recruiters.js"
+
+const ADA = "a0000000-0000-4000-8000-000000000001"
+const PEOPLE = { [ADA]: { full_name: "Ada Lovelace", email: "ada@acme.example" } }
+const ROLES = { [ADA]: "recruiter", [CANDIDATE]: "candidate", [OTHER]: "candidate" }
+const JOB_ID = "1f0f1c4e-8a9b-4c3d-9e2f-1a2b3c4d5e6f"
+const CV = "2f0f1c4e-8a9b-4c3d-9e2f-1a2b3c4d5e6f"
+const OTHER_CV = "3f0f1c4e-8a9b-4c3d-9e2f-1a2b3c4d5e6f"
+
+let auth: Awaited<ReturnType<typeof testAuth>>
+beforeAll(async () => {
+  auth = await testAuth()
+})
+
+async function setup() {
+  const recruiters = memoryRecruiters(PEOPLE)
+  const postings = memoryPostings()
+
+  // The company and its published job, then the app wired to them.
+  const ada = await auth.bearer(ADA, { email: "ada@acme.example" })
+  const companyId = await recruiters.store.createCompany(ADA, "acme.example", {
+    name: "Acme",
+    website: "https://acme.example",
+    website_domain: "acme.example",
+    domain_matches: true,
+    country: "AE",
+    about: null,
+  })
+  const posting = await postings.store.create(companyId, ADA, {
+    title: "Junior Data Analyst",
+    employment_type: "full_time",
+    field: "data_ai",
+    seniority: "entry",
+    country: "AE",
+    city: "Dubai",
+    remote: false,
+    salary_min: null,
+    salary_max: null,
+    salary_currency: null,
+    salary_period: null,
+    description: "x".repeat(120),
+    deadline: null,
+    screening_questions: ["Can you start in January?"],
+    require_interview: false,
+  })
+  const db = memoryApplications({
+    postings: [
+      {
+        id: posting.id,
+        jobId: JOB_ID,
+        companyId,
+        title: posting.title,
+        companyName: "Acme",
+        questions: posting.screening_questions,
+        open: true,
+      },
+    ],
+    cvVersions: { [CV]: CANDIDATE, [OTHER_CV]: OTHER },
+    candidates: {
+      [CANDIDATE]: {
+        full_name: "Nia Candidate",
+        email: "nia@example.test",
+        phone: "+91 98765 43210",
+      },
+    },
+    matching: { [CANDIDATE]: CV },
+  })
+  const live = await buildApp(readEnv({ NODE_ENV: "test", AI_SERVICE_URL: "http://ai.test" }), {
+    verifyToken: auth.verifyToken,
+    supabaseAdmin: fakeAdmin(ROLES),
+    recruiterStore: recruiters.store,
+    postingStore: postings.store,
+    applicationStore: db.store,
+  })
+  const approve = () => {
+    recruiters.companies.get(companyId)!.status = "approved"
+  }
+  const nia = await auth.bearer(CANDIDATE)
+  const apply = (body: Record<string, unknown>, headers = nia) =>
+    live.inject({ method: "POST", url: "/me/applications", headers, payload: body })
+  return { app: live, db, ada, nia, posting, approve, apply }
+}
+
+const GOOD = { jobId: JOB_ID, cvVersionId: CV, answers: ["Yes, from 5 January."], note: null }
+
+describe("applying", () => {
+  it("shows what applying needs, then applies once", async () => {
+    const { app, nia, apply } = await setup()
+    const ctx = await app.inject({ url: `/me/applications/apply/${JOB_ID}`, headers: nia })
+    expect(ctx.json()).toMatchObject({
+      job: {
+        title: "Junior Data Analyst",
+        company: "Acme",
+        screeningQuestions: ["Can you start in January?"],
+        open: true,
+      },
+      cvVersions: [{ id: CV, usedForMatching: true }],
+      existing: null,
+    })
+
+    expect((await apply(GOOD)).statusCode).toBe(201)
+    const again = await apply(GOOD)
+    expect(again.statusCode).toBe(409)
+    expect(again.json().error).toBe("already_applied")
+
+    const mine = await app.inject({ url: "/me/applications", headers: nia })
+    expect(mine.json().applications).toMatchObject([
+      {
+        stage: "new",
+        job: { title: "Junior Data Analyst", company: "Acme", jobId: JOB_ID, open: true },
+      },
+    ])
+  })
+
+  it("refuses someone else's CV, missing answers and unknown jobs", async () => {
+    const { apply } = await setup()
+    expect((await apply({ ...GOOD, cvVersionId: OTHER_CV })).statusCode).toBe(422)
+    expect((await apply({ ...GOOD, answers: [] })).statusCode).toBe(422)
+    expect((await apply({ ...GOOD, jobId: crypto.randomUUID() })).statusCode).toBe(404)
+    expect((await apply({ ...GOOD, note: "x".repeat(1001) })).statusCode).toBe(400)
+  })
+
+  it("lets candidates withdraw while the application is open", async () => {
+    const { app, nia, apply } = await setup()
+    const id = (await apply(GOOD)).json().id
+    const withdraw = () =>
+      app.inject({ method: "POST", url: `/me/applications/${id}/withdraw`, headers: nia })
+    expect((await withdraw()).statusCode).toBe(200)
+    expect((await withdraw()).statusCode).toBe(409)
+  })
+
+  it("is for candidates only", async () => {
+    const { apply, ada } = await setup()
+    expect((await apply(GOOD, ada)).statusCode).toBe(403)
+  })
+})
+
+describe("the recruiter's pipeline", () => {
+  it("is closed until the company is approved", async () => {
+    const { app, ada, posting, apply } = await setup()
+    await apply(GOOD)
+    const res = await app.inject({
+      url: `/recruiter/jobs/${posting.id}/applications`,
+      headers: ada,
+    })
+    expect(res.statusCode).toBe(403)
+    expect(res.json().error).toBe("company_not_approved")
+  })
+
+  it("lists applicants, shows the full profile and moves them through stages", async () => {
+    const { app, ada, posting, apply, approve, db } = await setup()
+    approve()
+    const id = (await apply(GOOD)).json().id
+    const list = await app.inject({
+      url: `/recruiter/jobs/${posting.id}/applications`,
+      headers: ada,
+    })
+    expect(list.json()).toMatchObject({
+      job: { title: "Junior Data Analyst" },
+      applications: [{ id, stage: "new", candidate: { name: "Nia Candidate" } }],
+    })
+
+    const details = await app.inject({ url: `/recruiter/applications/${id}`, headers: ada })
+    expect(details.json().application).toMatchObject({
+      contact: { email: "nia@example.test", phone: "+91 98765 43210", phoneIsWhatsapp: true },
+      answers: [{ question: "Can you start in January?", answer: "Yes, from 5 January." }],
+      cv: { fileName: "cv.pdf" },
+      history: [{ kind: "applied", byCandidate: true }],
+    })
+
+    const move = await app.inject({
+      method: "POST",
+      url: `/recruiter/applications/${id}/stage`,
+      headers: ada,
+      payload: { stage: "shortlisted" },
+    })
+    expect(move.json()).toEqual({ id, stage: "shortlisted" })
+    expect(db.events.at(-1)).toMatchObject({ kind: "stage", stage: "shortlisted", actor: ADA })
+
+    const bad = await app.inject({
+      method: "POST",
+      url: `/recruiter/applications/${id}/stage`,
+      headers: ada,
+      payload: { stage: "interview" },
+    })
+    expect(bad.statusCode).toBe(400)
+  })
+
+  it("can't move a withdrawn application", async () => {
+    const { app, ada, nia, apply, approve } = await setup()
+    approve()
+    const id = (await apply(GOOD)).json().id
+    await app.inject({ method: "POST", url: `/me/applications/${id}/withdraw`, headers: nia })
+    const move = await app.inject({
+      method: "POST",
+      url: `/recruiter/applications/${id}/stage`,
+      headers: ada,
+      payload: { stage: "hired" },
+    })
+    expect(move.statusCode).toBe(404)
+  })
+})
+
+describe("notifications", () => {
+  it("lists, counts and marks them read", async () => {
+    const { app, nia, db } = await setup()
+    db.notify(CANDIDATE, "You're shortlisted for Junior Data Analyst")
+    const list = await app.inject({ url: "/me/notifications", headers: nia })
+    expect(list.json()).toMatchObject({
+      unread: 1,
+      notifications: [
+        {
+          title: "You're shortlisted for Junior Data Analyst",
+          read: false,
+          href: "/app/applications",
+        },
+      ],
+    })
+    await app.inject({ method: "POST", url: "/me/notifications/read", headers: nia })
+    const count = await app.inject({ url: "/me/notifications/unread", headers: nia })
+    expect(count.json()).toEqual({ unread: 0 })
+  })
+})
