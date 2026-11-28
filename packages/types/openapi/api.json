@@ -11550,6 +11550,9 @@
                           },
                           "updatedAt": {
                             "type": "string"
+                          },
+                          "applicants": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -11574,7 +11577,8 @@
                           "jobId",
                           "publishedAt",
                           "closedAt",
-                          "updatedAt"
+                          "updatedAt",
+                          "applicants"
                         ],
                         "additionalProperties": false
                       }

@@ -5236,6 +5236,7 @@ export interface paths {
                                 publishedAt: string | null;
                                 closedAt: string | null;
                                 updatedAt: string;
+                                applicants: number;
                             }[];
                             canPublish: boolean;
                         };
