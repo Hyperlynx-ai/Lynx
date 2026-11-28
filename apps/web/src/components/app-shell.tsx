@@ -1,5 +1,6 @@
 import { BrandLink } from "@/components/brand-link"
 import { AppNavLink } from "@/components/app-nav-link"
+import { NotificationBell } from "@/components/notifications/notification-bell"
 
 export type AppNavItem = { href: string; label: string }
 
@@ -10,6 +11,8 @@ type AppShellProps = {
   homeHref: string
   nav: AppNavItem[]
   user: { name: string; email: string }
+  /** The area's notifications page; shows the bell when set. */
+  notificationsHref?: string
   children: React.ReactNode
 }
 
@@ -17,7 +20,14 @@ type AppShellProps = {
  * Layout for signed-in areas: a sticky ruled top bar (logo + area tag, area
  * navigation, the signed-in user and "Log out") above the page content.
  */
-export function AppShell({ area, homeHref, nav, user, children }: AppShellProps) {
+export function AppShell({
+  area,
+  homeHref,
+  nav,
+  user,
+  notificationsHref,
+  children,
+}: AppShellProps) {
   return (
     <div className="flex min-h-svh flex-col">
       <header className="sticky top-0 z-50 border-b border-border-subtle bg-background">
@@ -34,6 +44,7 @@ export function AppShell({ area, homeHref, nav, user, children }: AppShellProps)
             ))}
           </nav>
           <div className="flex items-center gap-gap-md">
+            {notificationsHref ? <NotificationBell href={notificationsHref} /> : null}
             <span
               className="hidden max-w-60 truncate text-small text-text-secondary sm:inline"
               title={user.email}

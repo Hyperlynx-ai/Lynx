@@ -18,6 +18,7 @@ export default async function CandidateLayout({ children }: { children: React.Re
       area="candidate"
       homeHref="/app"
       nav={nav}
+      notificationsHref="/app/notifications"
       user={{ name: user.fullName ?? "", email: user.email }}
     >
       {children}
