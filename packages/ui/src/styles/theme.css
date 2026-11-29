@@ -119,6 +119,7 @@
   /* ---------- Motion ---------- */
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1); /* colour and border changes */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* things entering, moving, pressing */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* drawers and sheets (motion.md) */
   --animate-infinity-scroll: infinityScroll 40s linear infinite;
   --animate-slide-up-fade: slideUpAndFade 0.2s var(--ease-standard);
 

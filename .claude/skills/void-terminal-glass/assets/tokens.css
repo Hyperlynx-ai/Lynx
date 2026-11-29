@@ -114,6 +114,7 @@
   /* Motion (references/motion.md) */
   --ease: cubic-bezier(0.4, 0, 0.2, 1);      /* colour, border, opacity */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* entering, moving, pressing */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* drawers and sheets */
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --duration-press: 0.15s;
   --duration-color: 0.2s;

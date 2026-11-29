@@ -23,7 +23,7 @@ nice" is not a reason on a screen used every day.
 |---|---|---|
 | `ease-standard` | `cubic-bezier(0.4, 0, 0.2, 1)` | colour, border and opacity changes on hover and state |
 | `ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | anything entering, moving or pressing |
-| drawer | `cubic-bezier(0.32, 0.72, 0, 1)` | drawers and sheets |
+| `ease-drawer` | `cubic-bezier(0.32, 0.72, 0, 1)` | drawers and sheets |
 | linear | - | constant motion only (marquee, progress) |
 
 Never `ease-in` for UI (it feels late).

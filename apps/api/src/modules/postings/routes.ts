@@ -137,7 +137,7 @@ export const postingRoutes: FastifyPluginAsyncZod<PostingRoutesOptions> = async 
         summary: "The company's jobs, newest change first",
         response: {
           200: z.object({
-            jobs: z.array(Posting),
+            jobs: z.array(Posting.extend({ applicants: z.number() })),
             /** Only approved companies publish; pending ones draft. */
             canPublish: z.boolean(),
           }),
@@ -151,7 +151,10 @@ export const postingRoutes: FastifyPluginAsyncZod<PostingRoutesOptions> = async 
       const ctx = await companyOr(request, reply)
       if (!ctx) return reply
       const rows = await ctx.postings.list(ctx.company.id)
-      return { jobs: rows.map(toPosting), canPublish: ctx.company.status === "approved" }
+      return {
+        jobs: rows.map((r) => ({ ...toPosting(r), applicants: r.applicant_count ?? 0 })),
+        canPublish: ctx.company.status === "approved",
+      }
     }
   )
 

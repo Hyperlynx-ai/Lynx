@@ -85,7 +85,7 @@ describe("job postings", () => {
     const list = await app.inject({ url: "/recruiter/jobs", headers: await as(ADA) })
     expect(list.json()).toMatchObject({
       canPublish: false,
-      jobs: [{ title: "Junior Data Analyst" }],
+      jobs: [{ title: "Junior Data Analyst", applicants: 0 }],
     })
     const publish = await app.inject({
       method: "POST",

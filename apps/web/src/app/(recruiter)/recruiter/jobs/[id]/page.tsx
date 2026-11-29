@@ -70,6 +70,14 @@ export default async function JobPage({ params, searchParams }: Props) {
                 </span>
               </span>
             ) : null}
+            {data && data.job.status !== "draft" ? (
+              <Link
+                href={`/recruiter/jobs/${data.job.id}/applicants`}
+                className="text-text-primary underline-offset-4 hover:underline"
+              >
+                See applicants
+              </Link>
+            ) : null}
             {data ? (
               <Link
                 href={`/recruiter/jobs/${data.job.id}/preview`}

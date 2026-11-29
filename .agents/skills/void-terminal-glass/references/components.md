@@ -106,12 +106,44 @@ reason box, footer with "View profile" (`heroSecondary`) and shortlist
 (`ghostIcon`, toggles). Avatar: 40px square image or initials on
 `neutral-tint`, never stretched (`shrink-0`, `object-cover`).
 
-### Application card (Phase 4)
+### Application card (4.3, built)
 
-Job title and company, the stage badge (New / Shortlisted / Interview /
-Hired / Rejected, tones from SKILL.md Status), "Applied 3 days ago", and one
-next action. In the recruiter pipeline the same card is compact (title,
-badge, date) and sits in stage columns or a table (list view).
+Candidate tracker (`/app/applications`): the stage badge on its own top row
+(candidate words: Applied, Shortlisted, Hired, Not selected; "Withdrawn";
+Shortlisted and Hired in mint, the rest neutral), then the company logo with
+the job title (`text-heading`, two lines) and company, one grey sentence on
+what the stage means, and a footer with "Applied 3 days ago" and the
+actions ("Withdraw" as a `link` with a confirming "Withdraw from <job>",
+"View job" as an outline pill).
+
+Recruiter pipeline (`/recruiter/jobs/[id]/applicants`): compact cards (name,
+roles · experience · place, "Applied today") in four stage columns from
+`xl` (two from `md`, stacked on phones), each column headed by its name and
+a mono count; or a table (tabs "Stages" / "Table"). The name is a link
+stretched over the card (`after:absolute after:inset-0`), never an article
+inside a link. Opening one shows the applicant drawer.
+
+### Applicant drawer (4.3)
+
+`Drawer` in `apps/web` (skill: Drawer): right side on desktop (max 42rem),
+bottom sheet on phones, `ease-drawer` 350ms, backdrop `bg-background/70`,
+Escape and the backdrop close it, focus stays inside. Content: stage badge
+and "Applied for <job> on <date>", the stage moves (the first as the white
+pill, the others outline, "Reject" a `link` with a confirming "Reject
+<name>"), then ruled sections Contact (email, phone in mono, WhatsApp),
+Profile, Answers, Note, CV ("Download CV" and "Read the CV here" in a
+`details`), History (mono dates). A withdrawn application shows an info
+`Notice` instead of the moves.
+
+### Notifications (4.3)
+
+The bell: a 36px `lucide` `Bell` link in the app bar before the account,
+grey, white on hover with a `neutral-tint` ground; unread shows a 6px mint
+dot and a mono count; its `aria-label` says "Notifications, 3 unread". The
+page: a ruled list, newest first; each row a mint dot while unread (with
+"New:" for screen readers), the title in label style, an optional grey
+body, the time in small grey; the whole row links to the thing it is about.
+Opening the page marks them read.
 
 ### Company logo (4.1)
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
 
+import { CANDIDATE_STAGES, STAGE_TONES } from "@lynx/shared/applications"
 import { JOB_TYPES, MATCH_LABELS } from "@lynx/shared/jobs"
 import { Badge } from "@lynx/ui/components/badge"
 import { Button } from "@lynx/ui/components/button"
@@ -12,6 +13,7 @@ import { EmptyState } from "@lynx/ui/components/states"
 import { ApplyingFacts, JobView } from "@/components/jobs/job-view"
 import { place, postedAgo, sourceCredit } from "@/components/opportunities/opportunity-card"
 import { SaveControls } from "@/components/opportunities/save-controls"
+import { getApplyContext } from "@/lib/applications/api"
 import { getOpportunity } from "@/lib/opportunities/api"
 
 export const metadata: Metadata = { title: "Opportunity" }
@@ -68,6 +70,7 @@ export default async function OpportunityPage({ params }: Props) {
   }
 
   const { job, affiliated } = data
+  const existing = affiliated ? (await getApplyContext(job.id)).data?.existing : null
   const posted = postedAgo(job.postedAt)
   const chips = [
     job.employmentType ? JOB_TYPES[job.employmentType as keyof typeof JOB_TYPES] : null,
@@ -110,10 +113,39 @@ export default async function OpportunityPage({ params }: Props) {
             <p className="text-body text-text-secondary">
               {affiliated.company.name} posted this job on Hyperlynx and reviews applications here.
             </p>
-            <ApplyingFacts
-              questions={affiliated.screeningQuestions}
-              requireInterview={affiliated.requireInterview}
-            />
+            {existing ? (
+              <>
+                <p className="flex flex-wrap items-center gap-2 text-body text-text-secondary">
+                  {existing.withdrawn ? (
+                    <Badge>Withdrawn</Badge>
+                  ) : (
+                    <Badge tone={STAGE_TONES[existing.stage]} dot>
+                      {CANDIDATE_STAGES[existing.stage]}
+                    </Badge>
+                  )}
+                  You applied{" "}
+                  <span className="font-mono text-mono tabular">
+                    {deadlineFormat.format(new Date(existing.createdAt))}
+                  </span>
+                </p>
+                <Link
+                  href="/app/applications"
+                  className="self-start border-b border-border py-1 text-label text-text-primary transition-colors duration-200 ease-standard hover:border-accent"
+                >
+                  See your applications
+                </Link>
+              </>
+            ) : (
+              <>
+                <ApplyingFacts
+                  questions={affiliated.screeningQuestions}
+                  requireInterview={affiliated.requireInterview}
+                />
+                <Button asChild className="self-start">
+                  <Link href={`/app/opportunities/${job.id}/apply`}>Apply now</Link>
+                </Button>
+              </>
+            )}
           </>
         ) : (
           <>

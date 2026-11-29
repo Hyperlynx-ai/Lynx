@@ -71,7 +71,7 @@ export default async function RecruiterJobsPage() {
               <table className="w-full min-w-[640px] border-collapse text-left">
                 <thead>
                   <tr className="border-b border-border">
-                    {["Job", "Status", "Where", "Last change"].map((h) => (
+                    {["Job", "Status", "Applicants", "Where", "Last change"].map((h) => (
                       <th
                         key={h}
                         scope="col"
@@ -103,6 +103,17 @@ export default async function RecruiterJobsPage() {
                         <Badge tone={STATUS_TONE[job.status]} dot={job.status === "published"}>
                           {POSTING_STATUSES[job.status]}
                         </Badge>
+                      </td>
+                      <td className="px-4 py-3 font-mono text-mono tabular">
+                        {job.status === "draft" ? null : (
+                          <Link
+                            href={`/recruiter/jobs/${job.id}/applicants`}
+                            aria-label={`${job.applicants} applicants for ${job.title}`}
+                            className="text-text-primary underline-offset-4 hover:underline"
+                          >
+                            {job.applicants}
+                          </Link>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-body text-text-secondary">{where(job)}</td>
                       <td className="px-4 py-3 font-mono text-mono text-text-secondary tabular">

@@ -23,6 +23,8 @@ export type PostingRow = {
   screening_questions: string[]
   require_interview: boolean
   job_id: string | null
+  /** Applications received (list() only). */
+  applicant_count?: number
   published_at: string | null
   closed_at: string | null
   created_at: string
@@ -92,12 +94,17 @@ export function createSupabasePostingStore(db: SupabaseClient): PostingStore {
     async list(companyId) {
       const { data, error } = await db
         .from("job_postings")
-        .select(COLUMNS)
+        .select(`${COLUMNS}, applications(count)`)
         .eq("company_id", companyId)
         .order("updated_at", { ascending: false })
         .limit(200)
       if (error) throw error
-      return (data ?? []).map(toRow)
+      return (data ?? []).map((raw) => {
+        const { applications, ...row } = raw as unknown as Record<string, unknown> & {
+          applications: { count: number }[] | null
+        }
+        return { ...toRow(row), applicant_count: applications?.[0]?.count ?? 0 }
+      })
     },
     async get(companyId, id) {
       const { data, error } = await db

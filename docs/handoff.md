@@ -60,7 +60,7 @@ Inngest (ADR 0011).
   added, what was checked. End with the Claude Code line. Commits end with
   a `Co-Authored-By:` line for the agent.
 - **Log every limitation** you can't resolve now in
-  `docs/known-limitations.md` (next free number: **KL-33**) in the same PR.
+  `docs/known-limitations.md` (next free number: **KL-34**) in the same PR.
 - Update `docs/roadmap.md` chunk status (In review / Done) in each PR.
 - **Never edit a migration that was applied** (even locally merged ones):
   add a new one. `node scripts/check-migrations.mjs origin/main` checks it.
@@ -142,18 +142,25 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   components. Browser talks only to the web app; `/api/*` is rewritten to
   `apps/api`. Server actions call the API with the user's token
   (`apiFetchAsUser`). Areas: public (`/`, `/recruiters`, auth), candidate
-  (`/app`, `/app/opportunities`, `/app/profile`, `/app/cv`,
-  `/app/settings`), recruiter (`/recruiter`, placeholder), admin (`/admin`
-  users, `/admin/sources`, `/admin/companies`).
+  (`/app`, `/app/opportunities` and a job page with apply,
+  `/app/applications`, `/app/notifications`, `/app/profile`, `/app/cv`,
+  `/app/settings`), recruiter (`/recruiter`, `/recruiter/onboarding`,
+  `/recruiter/jobs` with the job form and each job's `applicants` pipeline,
+  `/recruiter/company`, `/recruiter/join`, `/recruiter/notifications`),
+  admin (`/admin` users, `/admin/recruiters`, `/admin/sources`,
+  `/admin/companies` = company boards).
 - `apps/api` — Fastify 5 + zod; OpenAPI → `packages/types`
   (`pnpm api:types` after route changes). Verifies Supabase JWTs. Candidate
   data is read/written **as the user** (row-level security applies); the
   secret key only for admin work and `ai_calls`. AI calls go through
   `aiClient.call(task, ...)` with per-user daily caps. Modules: health, me,
   admin, candidates, cvs, facts, export, sources (+ companies, dispatch),
-  opportunities.
+  opportunities, recruiters (+ admin queue), postings, applications (+
+  notifications). Recruiter, posting and application data is written with
+  the secret key after the route checks the caller's company (ADR 0012);
+  RLS lets people read only their own rows.
 - `services/ai` — FastAPI + Pydantic AI. Tasks: `ping`, `cv_parse`,
-  `facts_extract`, `cv_edit`, `job_rerank` (models in
+  `facts_extract`, `cv_edit`, `job_rerank`, `job_draft` (models in
   `config/models.yaml`, prompts in `prompts/`, evals in `evals/`).
   The **jobs engine** (`lynx_ai/jobs/`, ADR 0011) runs as a CLI in GitHub
   Actions, not on Vercel: `python -m lynx_ai.jobs run|embed|match|check`.
@@ -183,13 +190,14 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   the feed on production).
 - **Design system v2:** merged (#82): skill v2, cards for opportunities,
   headline + lede everywhere, new hero copy, design lint.
-- **Phase 4: in progress.** The owner answered the Phase 4 questions on
+- **Phase 4: 4.1 and 4.2 merged (#83, #84); 4.3 in review** on
+  `feat/p4-applications`. The owner answered the Phase 4 questions on
   2026-11-29 (all recommendations, plus up to three screening questions per
-  job): [ADR 0012](decisions/0012-recruiters-jobs-applications.md). 4.1
-  (companies, approval queue, invite links) is in review on
-  `feat/p4-recruiter-onboarding`; 4.2 (job posting, "Draft with Lynx",
-  affiliated jobs in the feed) stacks on it on `feat/p4-job-posting`, and
-  4.3 stacks on 4.2.
+  job): [ADR 0012](decisions/0012-recruiters-jobs-applications.md). Once 4.3
+  merges, check the "done when" on production: approve a recruiter, publish
+  a job, apply as a candidate, move the application through the pipeline.
+  **Next after Phase 4:** Phase 5 (AI interviews), Phase 6 (recruiter
+  candidate search) or Phase 8 (emails), whichever the owner picks.
 - **Phase 4 — recruiter onboarding, jobs and applications**
   (`docs/roadmap.md`): 4.1 recruiter onboarding (company, domain check,
   pending state, admin approval queue, invites), 4.2 job posting (AI help
