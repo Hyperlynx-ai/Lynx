@@ -249,11 +249,13 @@ a `models.yaml` entry (protected area) and an eval.
 | Migration rules | `node scripts/check-migrations.mjs origin/main` |
 | Make someone admin | `pnpm admin:set-role <email> admin [--env staging\|production --yes]` |
 
-Local synthetic accounts (password = `PASSWORD` in
-`apps/web/e2e/helpers.ts`): `match-demo-1@example.test` (candidate: data
-analyst, AE/DE/GB, parsed CV, 100 matches) and the e2e admins
-(`e2e-boards-…@example.test`). Local data: about 12,000 company-board jobs
-with embeddings.
+Accounts: on 2026-11-30 the owner had **every account deleted** in
+production, staging and the local database (to test the recruiter flow from
+scratch); jobs from the sources were kept. The e2e tests create their own
+synthetic accounts (`testEmail()` in `apps/web/e2e/helpers.ts`, password
+`PASSWORD` there). An admin is any account made admin with
+`pnpm admin:set-role` (one role per account, so use a separate account for
+admin). Local data: about 12,000 company-board jobs with embeddings.
 
 ## 9. Traps we already hit (read these)
 
