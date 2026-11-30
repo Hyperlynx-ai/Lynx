@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 
+import { continuePath } from "@/lib/auth/redirect"
 import { createClient } from "@/lib/supabase/server"
 
 /**
@@ -10,8 +11,6 @@ import { createClient } from "@/lib/supabase/server"
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl
   const code = searchParams.get("code")
-  const expect = searchParams.get("expect") ?? ""
-  const next = searchParams.get("next") ?? ""
 
   const failed = new URL("/login", origin)
   failed.searchParams.set("error", "callback")
@@ -22,8 +21,5 @@ export async function GET(request: NextRequest) {
   const { error } = await supabase.auth.exchangeCodeForSession(code)
   if (error) return NextResponse.redirect(failed)
 
-  const target = new URL("/auth/continue", origin)
-  if (expect) target.searchParams.set("expect", expect)
-  if (next) target.searchParams.set("next", next)
-  return NextResponse.redirect(target)
+  return NextResponse.redirect(new URL(continuePath(searchParams), origin))
 }
