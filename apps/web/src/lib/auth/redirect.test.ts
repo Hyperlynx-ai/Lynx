@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest"
+
+import { continuePath, safeNext } from "./redirect"
+
+describe("continuePath", () => {
+  it("keeps the recruiter claim from a Google sign-up", () => {
+    const params = new URLSearchParams({ code: "abc", expect: "recruiter", claim: "1" })
+    expect(continuePath(params)).toBe("/auth/continue?expect=recruiter&claim=1")
+  })
+
+  it("keeps where to go next, and never the one-time code", () => {
+    const params = new URLSearchParams({
+      code: "abc",
+      expect: "recruiter",
+      next: "/recruiter/join?token=t",
+      claim: "1",
+    })
+    const path = continuePath(params)
+    expect(path).not.toContain("code")
+    expect(new URL(path, "https://x.test").searchParams.get("next")).toBe("/recruiter/join?token=t")
+  })
+
+  it("works without hints", () => {
+    expect(continuePath(new URLSearchParams({ code: "abc" }))).toBe("/auth/continue")
+  })
+})
+
+describe("safeNext", () => {
+  it("allows paths on this site only", () => {
+    expect(safeNext("/app/cv", "/app")).toBe("/app/cv")
+    expect(safeNext("https://evil.example", "/app")).toBe("/app")
+    expect(safeNext("//evil.example", "/app")).toBe("/app")
+  })
+})

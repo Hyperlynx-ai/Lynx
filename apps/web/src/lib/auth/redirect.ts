@@ -13,3 +13,23 @@ export function safeNext(next: string | null | undefined, fallback: string): str
     return fallback
   }
 }
+
+/** Sign-in hints that /auth/callback passes on to /auth/continue unchanged. */
+const CONTINUE_PARAMS = ["expect", "next", "claim"] as const
+
+/**
+ * Where /auth/callback sends the user once the session exists: /auth/continue
+ * with the hints the sign-in page set (which area they expected, where to go
+ * next, and `claim=1` when a Google sign-up from a recruiter page may become
+ * a recruiter account). Dropping `claim` once made every new Google
+ * recruiter account a candidate account.
+ */
+export function continuePath(params: URLSearchParams): string {
+  const out = new URLSearchParams()
+  for (const key of CONTINUE_PARAMS) {
+    const value = params.get(key)
+    if (value) out.set(key, value)
+  }
+  const query = out.toString()
+  return `/auth/continue${query ? `?${query}` : ""}`
+}
