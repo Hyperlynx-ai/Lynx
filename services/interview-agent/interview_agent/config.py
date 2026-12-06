@@ -27,7 +27,8 @@ DEFAULT_API_HOSTS = (
 
 
 def models_file(environ: Mapping[str, str] = os.environ) -> Path:
-    """models.yaml: an explicit path, the copy made at deploy time, or the repo's own."""
+    """models.yaml: an explicit path, the agent's synced copy (`pnpm shared:sync`,
+    deployed with the agent), or the original in services/ai."""
     if environ.get("LYNX_MODELS_FILE"):
         return Path(environ["LYNX_MODELS_FILE"])
     deployed = ROOT / "config" / "models.yaml"

@@ -40,8 +40,8 @@ below with fakes until the owner has a suitable key.
 
 - **Model:** chosen only in `services/ai/config/models.yaml`, task
   `interview_realtime` (policy AI-01), or `LYNX_MODEL_INTERVIEW_REALTIME`.
-  The deploy workflow copies `models.yaml` into `config/` (git-ignored);
-  locally the agent reads `../ai/config/models.yaml`.
+  `config/models.yaml` here is a generated copy (`pnpm shared:sync`; CI checks
+  it): `lk agent deploy` uploads only this folder. Never edit the copy.
 - **Prompts** are files in `prompts/` (AI-03); only the candidate's first
   name, the kind, track and length reach the model. Changing a prompt needs
   an eval once the scorecard exists (5.4).
@@ -55,7 +55,8 @@ below with fakes until the owner has a suitable key.
   writes `livekit.toml` (commit it), then
   `lk agent update-secrets --secrets GOOGLE_API_KEY=...`.
 - After that, `.github/workflows/interview-agent-deploy.yml` deploys on every
-  merge to `main` that changes this folder or `models.yaml` (needs the
+  merge to `main` that changes this folder, including the synced
+  `config/models.yaml` (needs the
   `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` repository secrets).
 - The free Build plan allows one deployment: production and PR previews share
   it; each interview carries the address of the API that created it.

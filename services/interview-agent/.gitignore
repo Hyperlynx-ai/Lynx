@@ -2,5 +2,3 @@
 __pycache__/
 .env
 .env.local
-# Copied from services/ai/config/models.yaml at deploy time (see AGENTS.md).
-config/models.yaml
