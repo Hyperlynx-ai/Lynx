@@ -60,7 +60,7 @@ Inngest (ADR 0011).
   added, what was checked. End with the Claude Code line. Commits end with
   a `Co-Authored-By:` line for the agent.
 - **Log every limitation** you can't resolve now in
-  `docs/known-limitations.md` (next free number: **KL-34**) in the same PR.
+  `docs/known-limitations.md` (next free number: **KL-37**) in the same PR.
 - Update `docs/roadmap.md` chunk status (In review / Done) in each PR.
 - **Never edit a migration that was applied** (even locally merged ones):
   add a new one. `node scripts/check-migrations.mjs origin/main` checks it.
@@ -156,7 +156,8 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   `aiClient.call(task, ...)` with per-user daily caps. Modules: health, me,
   admin, candidates, cvs, facts, export, sources (+ companies, dispatch),
   opportunities, recruiters (+ admin queue), postings, applications (+
-  notifications). Recruiter, posting and application data is written with
+  notifications), interviews (+ the agent's routes, with a per-interview
+  key). Recruiter, posting and application data is written with
   the secret key after the route checks the caller's company (ADR 0012);
   RLS lets people read only their own rows.
 - `services/ai` — FastAPI + Pydantic AI. Tasks: `ping`, `cv_parse`,
@@ -164,6 +165,10 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   `config/models.yaml`, prompts in `prompts/`, evals in `evals/`).
   The **jobs engine** (`lynx_ai/jobs/`, ADR 0011) runs as a CLI in GitHub
   Actions, not on Vercel: `python -m lynx_ai.jobs run|embed|match|check`.
+- `services/interview-agent` — Python LiveKit Agents worker
+  (`lynx-interviewer`): Gemini Live with the candidate's camera, prompts in
+  `prompts/`, reports to `apps/api` with the interview's key. Deployed to
+  LiveKit Cloud (project `lynx`) by `interview-agent-deploy.yml` (ADR 0013).
 - **Jobs engine** (Phase 3): sources = the curated Google Sheet; free APIs
   (Arbeitnow, RemoteOK, Himalayas, Jobicy, Reed); company boards on
   Greenhouse, Lever, Ashby, SmartRecruiters and Recruitee (63 companies,
@@ -190,14 +195,14 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   the feed on production).
 - **Design system v2:** merged (#82): skill v2, cards for opportunities,
   headline + lede everywhere, new hero copy, design lint.
-- **Phase 4: 4.1 and 4.2 merged (#83, #84); 4.3 in review** on
-  `feat/p4-applications`. The owner answered the Phase 4 questions on
-  2026-11-29 (all recommendations, plus up to three screening questions per
-  job): [ADR 0012](decisions/0012-recruiters-jobs-applications.md). Once 4.3
-  merges, check the "done when" on production: approve a recruiter, publish
-  a job, apply as a candidate, move the application through the pipeline.
-  **Next after Phase 4:** Phase 5 (AI interviews), Phase 6 (recruiter
-  candidate search) or Phase 8 (emails), whichever the owner picks.
+- **Phase 4: done** (#83, #84, #85, and #89 for Google recruiter sign-up).
+- **Phase 5: in progress.** The owner answered the Phase 5 questions on
+  2026-12-03: [ADR 0013](decisions/0013-ai-interviews.md). Gemini Live is
+  built but **not tested** until the owner has a suitable key (KL-36): test
+  only what doesn't need a live interview. 5.1 (agent, interviews table, API,
+  deploy workflow) is in review on `feat/p5-livekit-setup`.
+- Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
+  (the owner tested the flow on production).
 - **Phase 4 — recruiter onboarding, jobs and applications**
   (`docs/roadmap.md`): 4.1 recruiter onboarding (company, domain check,
   pending state, admin approval queue, invites), 4.2 job posting (AI help

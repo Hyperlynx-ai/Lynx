@@ -1,0 +1,85 @@
+# 0013: AI interviews (Phase 5)
+
+- Status: accepted
+- Date: 2026-12-07
+- Decided by: owner (the Phase 5 questions, answered on 2026-12-03); details
+  by the building agent. Builds on ADR 0004 (LiveKit) and changes its
+  recording decision.
+
+## Context
+
+Interviews are the main selling point: Lynx interviews candidates by voice
+with their camera on, scores them, and recruiters see the results the
+candidate chose to share. Constraints: no paid AI key yet (KL-05; a free
+Gemini key can't run Gemini Live), LiveKit Cloud's free Build plan, Supabase's
+free 1 GB storage (KL-06), and the policies on consent (PRIV-03), retention
+(PRIV-06) and AI deciding about people (AI-05).
+
+## Decision
+
+**Interviewer: Gemini Live** (owner), through the LiveKit Agents Google
+plugin with the candidate's camera as live video input. Built now, tested
+against the real model only once the owner has a suitable key (KL-36). The
+model is the `interview_realtime` task in `services/ai/config/models.yaml`
+(AI-01); the agent carries a generated copy (`pnpm shared:sync`) because
+`lk agent deploy` uploads only its own folder. Context window compression is
+on (without it Gemini Live ends audio-and-video sessions after about two
+minutes) and camera frames use low media resolution. LiveKit Inference could
+run the same model with LiveKit's credentials instead of a Google key; it's a
+config change if the owner prefers it later.
+
+**Hosting: LiveKit Cloud, free Build plan** (owner), project `lynx`, agent
+region `ap-south` (Mumbai) recommended. Hard caps: 1,000 agent minutes a
+month, 5 interviews at once, one agent deployment shared by production and PR
+previews (KL-34). Each interview tells the agent which API created it.
+
+**Format** (owner): about 12 minutes and 6 main questions with follow-ups,
+adapting difficulty; tracks behavioral, technical, global fit (working
+abroad) and career coach; English only. Practice interviews: up to 3 a day.
+Verification interviews: once every 30 days (counting ones that started). One
+interview at a time. Enforced in `public.interview_create`.
+
+**Flow (5.1).** `apps/api` creates the interview, then dispatches the agent
+(`lynx-interviewer`, explicit dispatch through LiveKit's API, which creates the
+room) with job metadata `{interview_id, api_url, key}`, and returns a token
+for the candidate (camera and microphone only, 30 minutes). The key is random
+per interview; only its SHA-256 is stored, and it is never put in the
+candidate's token (which the browser can read). The agent checks the API host
+against an allowlist, fetches the interview's context, waits up to 3 minutes
+for the candidate, runs the interview, and sends the transcript and outcome
+back with the key. Code owns the clock (wrap-up a minute before the end, hard
+stop 90 seconds after), who Lynx listens to and the outcome; the model ends
+the interview with a `finish_interview` tool. Every interview is one
+`ai_calls` row (AI-07).
+
+**Recording (5.5): in the browser** (owner), changing ADR 0004 (LiveKit
+Egress). The candidate's browser records their camera and both voices at 480p
+and uploads to the private `interview-recordings` bucket, with consent. The
+free plan's 60 recording minutes a month would cover about 5 interviews.
+Recordings are kept 30 days until Supabase Pro, then the policy's 180 days.
+
+**Scorecard and badge (5.4)** (owner): "Lynx Verified" for a verification
+interview scoring 70/100 or more with no proctoring flag left unreviewed,
+shown with its date, valid 12 months.
+
+**Proctoring (5.6)** (owner): flag, never fail (AI-05). Events with times,
+small snapshots only at flagged moments, an integrity summary (clear, minor,
+needs review) on the scorecard, and an admin review queue; "needs review"
+holds the badge.
+
+**Sharing** (owner): verification results are shared with recruiters by
+default (the candidate can switch it off); practice interviews are never
+shared; sharing the recording starts off. Each choice is a `consents` row.
+
+**Testing** (owner): only what doesn't need a live interview is tested (API,
+database, scoring, the agent's own logic with fakes) until a suitable key
+exists. The video avatar (5.8) is left out for now.
+
+## Consequences
+
+- The whole pipeline is in place, but the first real interview happens only
+  when the owner adds a Gemini key that can run Gemini Live.
+- The candidate's voice and camera go to Google; with a free-tier key Google
+  may use them, so only test data until a paid key (AI-02, KL-05).
+- Browser recording costs nothing on LiveKit but is lost if the browser
+  crashes mid-interview; LiveKit Egress remains the upgrade path.

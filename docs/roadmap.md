@@ -216,8 +216,8 @@ Every table has row-level security. Main tables:
 | 1 | Accounts, roles and app shells | 0 | Done (merge #60 to #64) |
 | 2 | Candidate onboarding, profile, CV and Lynx memory | 1 | Approved |
 | 3 | Jobs engine and opportunities feed | 1 | Approved |
-| 4 | Recruiter onboarding, jobs and applications | 1, 3 | In progress |
-| 5 | AI interviews (voice, video, proctoring) | 2, 4 | Approved |
+| 4 | Recruiter onboarding, jobs and applications | 1, 3 | Done |
+| 5 | AI interviews (voice, video, proctoring) | 2, 4 | In progress |
 | 6 | Recruiter candidate search | 4, 5 | Approved |
 | 7 | Lynx assistant | 2, 3 | Approved |
 | 8 | Emails: job alerts and newsletter | 3 | Approved |
@@ -317,7 +317,7 @@ Design and the owner's answers to the Phase 4 questions (2026-11-29):
 |---|---|---|---|
 | 4.1 | `feat/p4-recruiter-onboarding` | Create a company (one per work-email domain) or join one with an invite link. Automatic check that the email domain matches the company website (a mismatch is flagged, not blocked). Pending state (can draft jobs, cannot see candidates). Admin approval queue (`/admin/recruiters`); approval makes the company affiliated; rejection with a note. Company admin invites colleagues, manages roles and the logo. | Done (#83) |
 | 4.2 | `feat/p4-job-posting` | Job form with AI help to draft the description, up to three screening questions. Draft, published, closed. "Require Lynx interview" switch (enforced from 5.7). Published jobs enter the candidate feed with the Affiliated tag, an "Affiliated only" filter and a job page (apply arrives in 4.3). Eval `job_draft`: 0.958. | Done (#84) |
-| 4.3 | `feat/p4-applications` | One-click apply (profile, chosen CV version, screening answers, a note; interview if required). Candidate's application tracker, withdraw. Recruiter pipeline per job: new, shortlisted, rejected, hired, in columns or a table with an applicant drawer. In-app notifications (a bell and a list) on status changes, new applicants, company review and colleagues joining. | In review |
+| 4.3 | `feat/p4-applications` | One-click apply (profile, chosen CV version, screening answers, a note; interview if required). Candidate's application tracker, withdraw. Recruiter pipeline per job: new, shortlisted, rejected, hired, in columns or a table with an applicant drawer. In-app notifications (a bell and a list) on status changes, new applicants, company review and colleagues joining. | Done (#85) |
 
 **Done when:** on production, a recruiter is approved, posts a job, a
 candidate applies, and the recruiter moves the application through the
@@ -325,19 +325,23 @@ pipeline.
 
 ## Phase 5: AI interviews (voice, video, proctoring)
 
+Design and the owner's answers to the Phase 5 questions (2026-12-03):
+[ADR 0013](decisions/0013-ai-interviews.md). Gemini Live is built but untested
+until the owner has a suitable key (KL-36); recording happens in the browser.
+
 **Goal:** Lynx interviews candidates over voice and video and produces a
 trustworthy scorecard. This is the main selling point.
 
-| Chunk | Branch | What |
-|---|---|---|
-| 5.1 | `feat/p5-livekit-setup` | LiveKit Cloud project. `services/interview-agent` (Python, LiveKit Agents) with Gemini Live taking audio and the candidate's camera video. `apps/api` mints room tokens. Deployed with `lk agent deploy`, automated on `main`. |
-| 5.2 | `feat/p5-interview-room` | Interview screen built from LiveKit's open-source React components, restyled to the design skill. Device check; camera check for lighting, blur and framing (ideas from the prototype); consent screen (recording, proctoring); live captions; end screen. |
-| 5.3 | `feat/p5-interview-brain` | Interview plans per track (behavioral, technical, global fit, career coach) and field of work, adaptive difficulty (from the prototype), grounded in the CV and profile. Two swappable modes: realtime (Gemini Live or OpenAI Realtime, which can see the video) and pipeline (any speech-to-text + any LLM + any text-to-speech, with video frames sampled for vision). |
-| 5.4 | `feat/p5-scorecard` | Transcript evaluated in `services/ai`: rubric scores, strengths, gaps, overall score, quotes as evidence. "Lynx Verified" badge rules. Verification retake every 30 days; practice unlimited with a daily cap. Evals. |
-| 5.5 | `feat/p5-recording` | With consent, LiveKit Egress records the interview into Supabase Storage (S3-compatible, private). Playback through signed URLs. Retention period. |
-| 5.6 | `feat/p5-proctoring` | In the browser with MediaPipe: no face, more than one face, looking away, phone in view. Tab switches, leaving full screen, covered camera. Time-stamped events with snapshots, an integrity summary on the scorecard, and an admin review queue. |
-| 5.7 | `feat/p5-job-interviews` | Job-specific interviews generated from the job description and the CV. Practice for any job; required for affiliated jobs when the recruiter switched it on; results attached to the application. |
-| 5.8 | `feat/p5-avatar` (optional) | An AI interviewer with a video face (Anam or Tavus) behind a switch. Needs a paid key. |
+| Chunk | Branch | What | Status |
+|---|---|---|---|
+| 5.1 | `feat/p5-livekit-setup` | LiveKit Cloud project `lynx` (free plan). `services/interview-agent` (Python, LiveKit Agents 1.9) with Gemini Live taking audio and the candidate's camera video. `interviews` table with the limits (3 practice a day, verification every 30 days). `apps/api` starts interviews, dispatches the agent with a per-interview key and mints the candidate's token; the agent reports the transcript back. Deployed with `lk agent deploy`, automated on `main`. | In review |
+| 5.2 | `feat/p5-interview-room` | Interview screen built from LiveKit's open-source React components, restyled to the design skill. Device check; camera check for lighting, blur and framing (ideas from the prototype); consent screen (recording, proctoring); live captions; end screen. | |
+| 5.3 | `feat/p5-interview-brain` | Interview plans per track (behavioral, technical, global fit, career coach) and field of work, adaptive difficulty (from the prototype), grounded in the CV and profile. Two swappable modes: realtime (Gemini Live or OpenAI Realtime, which can see the video) and pipeline (any speech-to-text + any LLM + any text-to-speech, with video frames sampled for vision). | |
+| 5.4 | `feat/p5-scorecard` | Transcript evaluated in `services/ai`: rubric scores, strengths, gaps, overall score, quotes as evidence. "Lynx Verified" badge rules. Verification retake every 30 days; practice unlimited with a daily cap. Evals. | |
+| 5.5 | `feat/p5-recording` | With consent, the candidate's browser records the interview (camera and both voices, 480p) and uploads it to the private bucket (owner decision 2026-12-03, instead of LiveKit Egress). Playback through signed URLs. Kept 30 days until Supabase Pro, then 180. | |
+| 5.6 | `feat/p5-proctoring` | In the browser with MediaPipe: no face, more than one face, looking away, phone in view. Tab switches, leaving full screen, covered camera. Time-stamped events with snapshots, an integrity summary on the scorecard, and an admin review queue. | |
+| 5.7 | `feat/p5-job-interviews` | Job-specific interviews generated from the job description and the CV. Practice for any job; required for affiliated jobs when the recruiter switched it on; results attached to the application. | |
+| 5.8 | `feat/p5-avatar` (optional) | An AI interviewer with a video face (Anam or Tavus) behind a switch. Needs a paid key. | |
 
 **Done when:** on production, a candidate completes a video interview and
 gets a scorecard, and a recruiter sees the results the candidate chose to
