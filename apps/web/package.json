@@ -16,20 +16,20 @@
     "@lynx/shared": "workspace:*",
     "@lynx/types": "workspace:*",
     "@lynx/ui": "workspace:*",
-    "@react-pdf/renderer": "^4.9.1",
+    "@react-pdf/renderer": "^4.9.2",
     "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.119.2",
+    "@supabase/supabase-js": "^2.120.0",
     "@vercel/related-projects": "^1.1.1",
     "diff": "^8.0.4",
-    "docx": "^9.16.0",
-    "lucide-react": "1.72.0",
-    "next": "16.4.6",
+    "docx": "^9.16.2",
+    "lucide-react": "1.87.0",
+    "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@lynx/config": "workspace:*",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^22",
     "@types/react": "^19",
@@ -37,6 +37,6 @@
     "eslint": "^10",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }
