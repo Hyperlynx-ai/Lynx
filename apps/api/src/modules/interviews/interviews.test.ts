@@ -1,0 +1,286 @@
+import { decodeJwt } from "jose"
+import { beforeAll, describe, expect, it } from "vitest"
+
+import { buildApp } from "../../create-app.js"
+import { readEnv } from "../../env.js"
+import { CANDIDATE, fakeAdmin, OTHER, RECRUITER, ROLES, testAuth } from "../../testing/helpers.js"
+import { fakeLiveKit, memoryInterviews } from "../../testing/interviews.js"
+import { createLiveKitGateway } from "./livekit.js"
+import { candidateIdentity, hashKey, interviewCallbackUrl } from "./routes.js"
+
+let auth: Awaited<ReturnType<typeof testAuth>>
+beforeAll(async () => {
+  auth = await testAuth()
+})
+
+async function setup(options: { configured?: boolean } = {}) {
+  const db = memoryInterviews({ [CANDIDATE]: "Asha Rao" })
+  const lk = fakeLiveKit()
+  const app = await buildApp(
+    readEnv({
+      NODE_ENV: "test",
+      AI_SERVICE_URL: "http://ai.test",
+      INTERVIEW_CALLBACK_URL: "https://lynx-api-silk.vercel.app/",
+    }),
+    {
+      verifyToken: auth.verifyToken,
+      supabaseAdmin: fakeAdmin(ROLES),
+      interviewStore: db.store,
+      liveKit: options.configured === false ? undefined : lk.gateway,
+    }
+  )
+  const start = async (payload: Record<string, unknown>, who = CANDIDATE) =>
+    app.inject({
+      method: "POST",
+      url: "/me/interviews",
+      headers: await auth.bearer(who),
+      payload,
+    })
+  return { app, db, lk, start }
+}
+
+const PRACTICE = { kind: "practice", track: "behavioral", consent: true }
+
+/** Starts an interview and returns what the agent received. */
+async function started(ctx: Awaited<ReturnType<typeof setup>>, payload = PRACTICE) {
+  const res = await ctx.start(payload)
+  const meta = JSON.parse(ctx.lk.dispatches.at(-1)!.metadata) as {
+    interview_id: string
+    api_url: string
+    key: string
+  }
+  return { res, meta, agent: { authorization: `Bearer ${meta.key}` } }
+}
+
+describe("starting an interview", () => {
+  it("creates it, dispatches Lynx with a private key and returns the candidate's token", async () => {
+    const ctx = await setup()
+    const { res, meta } = await started(ctx)
+    expect(res.statusCode).toBe(201)
+    const body = res.json()
+    expect(body.interview).toMatchObject({
+      kind: "practice",
+      track: "behavioral",
+      status: "created",
+      shareResults: false,
+      shareRecording: false,
+    })
+    expect(body.connection).toEqual({
+      serverUrl: "wss://lynx-test.livekit.cloud",
+      token: `token-for-${candidateIdentity(CANDIDATE)}`,
+    })
+    // The agent gets the interview, where to report, and a key; only its hash is stored.
+    expect(meta).toMatchObject({
+      interview_id: body.interview.id,
+      api_url: "https://lynx-api-silk.vercel.app",
+    })
+    expect(meta.key).toMatch(/^[A-Za-z0-9_-]{43}$/)
+    expect(ctx.db.rows.get(body.interview.id)!.key_hash).toBe(hashKey(meta.key))
+    expect(JSON.stringify(body)).not.toContain(meta.key)
+    expect(ctx.lk.dispatches[0]!.room).toBe(ctx.lk.tokens[0]!.room)
+    expect(ctx.lk.tokens[0]!.name).toBe("Asha")
+    expect(ctx.db.consents).toEqual([
+      { userId: CANDIDATE, kind: "interview", granted: true, version: "2026-12-07" },
+    ])
+  })
+
+  it("shares verification results by default and records each choice", async () => {
+    const ctx = await setup()
+    const res = await ctx.start({ kind: "verification", track: "technical", consent: true })
+    expect(res.json().interview).toMatchObject({ shareResults: true, shareRecording: false })
+    expect(ctx.db.consents.map((c) => [c.kind, c.granted])).toEqual([
+      ["interview", true],
+      ["interview_share_results", true],
+      ["interview_share_recording", false],
+    ])
+  })
+
+  it("needs consent and a known track", async () => {
+    const ctx = await setup()
+    expect((await ctx.start({ ...PRACTICE, consent: false })).statusCode).toBe(400)
+    expect((await ctx.start({ ...PRACTICE, track: "astrology" })).statusCode).toBe(400)
+    expect((await ctx.start({ ...PRACTICE, kind: "job" })).statusCode).toBe(400)
+  })
+
+  it("passes on the limits", async () => {
+    const ctx = await setup()
+    ctx.db.state.limit = "practice_limit"
+    const limited = await ctx.start(PRACTICE)
+    expect(limited.statusCode).toBe(429)
+    expect(limited.json().error).toBe("practice_limit")
+    ctx.db.state.limit = "interview_in_progress"
+    expect((await ctx.start(PRACTICE)).statusCode).toBe(409)
+    expect(ctx.lk.dispatches).toHaveLength(0)
+  })
+
+  it("marks the interview failed when LiveKit is down", async () => {
+    const ctx = await setup()
+    ctx.lk.state.fail = true
+    const res = await ctx.start(PRACTICE)
+    expect(res.statusCode).toBe(502)
+    expect([...ctx.db.rows.values()][0]).toMatchObject({
+      status: "failed",
+      end_reason: "dispatch_failed",
+    })
+  })
+
+  it("answers 503 without LiveKit settings, and is for candidates only", async () => {
+    const off = await setup({ configured: false })
+    expect((await off.start(PRACTICE)).statusCode).toBe(503)
+    const ctx = await setup()
+    expect((await ctx.start(PRACTICE, RECRUITER)).statusCode).toBe(403)
+  })
+})
+
+describe("the agent's reports", () => {
+  it("needs the interview's own key", async () => {
+    const ctx = await setup()
+    const { meta } = await started(ctx)
+    const url = `/agent/interviews/${meta.interview_id}/context`
+    expect((await ctx.app.inject({ url })).statusCode).toBe(401)
+    const wrong = await ctx.app.inject({
+      url,
+      headers: { authorization: `Bearer ${"x".repeat(43)}` },
+    })
+    expect(wrong.statusCode).toBe(401)
+    // A candidate's login token isn't an agent key either.
+    expect((await ctx.app.inject({ url, headers: await auth.bearer(CANDIDATE) })).statusCode).toBe(
+      401
+    )
+  })
+
+  it("gives the context, then records the start and the finish", async () => {
+    const ctx = await setup()
+    const { meta, agent } = await started(ctx)
+    const base = `/agent/interviews/${meta.interview_id}`
+
+    const context = await ctx.app.inject({ url: `${base}/context`, headers: agent })
+    expect(context.json()).toEqual({
+      kind: "practice",
+      track: "behavioral",
+      firstName: "Asha",
+      minutes: 12,
+      candidateIdentity: candidateIdentity(CANDIDATE),
+    })
+
+    const go = () =>
+      ctx.app.inject({
+        method: "POST",
+        url: `${base}/started`,
+        headers: agent,
+        payload: { model: "google:gemini-3.8-live" },
+      })
+    expect((await go()).statusCode).toBe(204)
+    expect((await go()).statusCode).toBe(409)
+
+    const transcript = [
+      { role: "interviewer", text: "Welcome, Asha.", at: 1.2 },
+      { role: "candidate", text: "Thank you.", at: 4 },
+    ]
+    const finish = () =>
+      ctx.app.inject({
+        method: "POST",
+        url: `${base}/finished`,
+        headers: agent,
+        payload: { status: "completed", transcript, durationS: 715, reason: "finished_by_lynx" },
+      })
+    expect((await finish()).statusCode).toBe(204)
+    expect((await finish()).statusCode).toBe(409)
+    expect(ctx.db.rows.get(meta.interview_id)).toMatchObject({
+      status: "completed",
+      duration_s: 715,
+      model: "google:gemini-3.8-live",
+      transcript,
+    })
+    expect(ctx.db.aiCalls).toEqual([
+      {
+        userId: CANDIDATE,
+        model: "google:gemini-3.8-live",
+        status: "ok",
+        latencyMs: 715_000,
+        errorCode: null,
+      },
+    ])
+    const over = await ctx.app.inject({ url: `${base}/context`, headers: agent })
+    expect(over.statusCode).toBe(409)
+  })
+
+  it("refuses transcripts that don't match the shape", async () => {
+    const ctx = await setup()
+    const { meta, agent } = await started(ctx)
+    const res = await ctx.app.inject({
+      method: "POST",
+      url: `/agent/interviews/${meta.interview_id}/finished`,
+      headers: agent,
+      payload: {
+        status: "completed",
+        transcript: [{ role: "system", text: "x", at: 0 }],
+        durationS: 1,
+        reason: "",
+      },
+    })
+    expect(res.statusCode).toBe(400)
+  })
+})
+
+describe("the candidate's interviews", () => {
+  it("lists their own and opens one with its transcript", async () => {
+    const ctx = await setup()
+    const { meta } = await started(ctx)
+    const mine = await ctx.app.inject({
+      url: "/me/interviews",
+      headers: await auth.bearer(CANDIDATE),
+    })
+    expect(mine.json().interviews).toHaveLength(1)
+    const one = await ctx.app.inject({
+      url: `/me/interviews/${meta.interview_id}`,
+      headers: await auth.bearer(CANDIDATE),
+    })
+    expect(one.json().interview).toMatchObject({ id: meta.interview_id, transcript: [] })
+    const other = await ctx.app.inject({
+      url: `/me/interviews/${meta.interview_id}`,
+      headers: await auth.bearer(OTHER),
+    })
+    expect(other.statusCode).toBe(404)
+  })
+})
+
+describe("LiveKit pieces", () => {
+  it("gives the candidate a join token for camera and microphone, without the agent's key", async () => {
+    const gateway = createLiveKitGateway("wss://lynx-test.livekit.cloud", "APItest", "s".repeat(40))
+    const jwt = await gateway.candidateToken("interview-1", "candidate-1", "Asha")
+    const claims = decodeJwt(jwt) as Record<string, unknown> & {
+      video: Record<string, unknown>
+    }
+    expect(claims.sub).toBe("candidate-1")
+    expect(claims.name).toBe("Asha")
+    expect(claims.video).toMatchObject({
+      room: "interview-1",
+      roomJoin: true,
+      canPublish: true,
+      canSubscribe: true,
+      canPublishSources: ["camera", "microphone"],
+    })
+    expect(claims.video.roomAdmin).toBeFalsy()
+    expect(claims).not.toHaveProperty("roomConfig")
+    const lifetime = Number(claims.exp) - Math.floor(Date.now() / 1000)
+    expect(lifetime).toBeGreaterThan(29 * 60)
+    expect(lifetime).toBeLessThanOrEqual(30 * 60)
+  })
+
+  it("reports back to the right address", () => {
+    const base = { API_PORT: 4000 }
+    expect(interviewCallbackUrl(base)).toBe("http://localhost:4000")
+    expect(
+      interviewCallbackUrl({
+        ...base,
+        VERCEL_ENV: "production",
+        VERCEL_URL: "lynx-api-abc.vercel.app",
+        VERCEL_PROJECT_PRODUCTION_URL: "lynx-api-silk.vercel.app",
+      })
+    ).toBe("https://lynx-api-silk.vercel.app")
+    expect(
+      interviewCallbackUrl({ ...base, VERCEL_ENV: "preview", VERCEL_URL: "x.vercel.app" })
+    ).toBe("https://x.vercel.app")
+  })
+})

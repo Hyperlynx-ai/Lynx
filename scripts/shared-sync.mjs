@@ -30,6 +30,7 @@ const FILES = [
   "recruiter.ts",
   "postings.ts",
   "applications.ts",
+  "interviews.ts",
 ]
 
 let stale = 0
