@@ -76,6 +76,15 @@ tasks:
       - google:gemini-3.6-flash
       - google:gemini-3.5-flash-lite
 
+  # Lynx's interviewer (Phase 5, ADR 0013): a realtime model that hears the
+  # candidate, sees their camera and speaks. Read by services/interview-agent,
+  # not by this service; no fallbacks (a live interview can't switch models).
+  # The candidate's voice and video go to Google. A free-tier key can't run
+  # Gemini Live, so this is untested until the owner has a paid key (KL-36).
+  interview_realtime:
+    model: google:gemini-3.8-live
+    voice: Puck
+
 # OpenAI-compatible endpoints, used as "compat:<name>/<model>".
 # Example (uncomment and set the key to use it):
 #   qwen:

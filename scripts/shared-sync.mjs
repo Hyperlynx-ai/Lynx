@@ -11,7 +11,8 @@
  *   pnpm shared:sync                      write the copies
  *   node scripts/shared-sync.mjs --check  exit 1 if a copy is out of date (CI)
  *
- * Edit only packages/shared/src/*. The copies are overwritten.
+ * Edit only packages/shared/src/*. The copies are overwritten. It also copies
+ * services/ai/config/models.yaml into services/interview-agent (see COPIES).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -30,6 +31,7 @@ const FILES = [
   "recruiter.ts",
   "postings.ts",
   "applications.ts",
+  "interviews.ts",
 ]
 
 let stale = 0
@@ -63,6 +65,32 @@ for (const file of FILES) {
     mkdirSync(dirname(target), { recursive: true })
     writeFileSync(target, content)
     console.log(`✓ apps/api/src/shared/${file}`)
+  }
+}
+
+/**
+ * Plain copies for services that are built from their own folder.
+ * services/interview-agent is deployed with `lk agent deploy`, which uploads
+ * only that folder (and skips git-ignored files), so it carries a committed
+ * copy of the model settings (policy AI-01: edit only the original).
+ */
+const COPIES = [["services/ai/config/models.yaml", "services/interview-agent/config/models.yaml"]]
+
+for (const [from, to] of COPIES) {
+  const body = readFileSync(join(root, from), "utf8").replace(/\r\n/g, "\n")
+  const content =
+    `# GENERATED from ${from} by scripts/shared-sync.mjs.\n` +
+    `# Do not edit: change the original and run \`pnpm shared:sync\`.\n\n${body}`
+  const target = join(root, to)
+  const current = existsSync(target) ? readFileSync(target, "utf8").replace(/\r\n/g, "\n") : null
+  if (current === content) continue
+  stale++
+  if (checkOnly) {
+    console.error(`✖ ${to} is out of date. Run: pnpm shared:sync`)
+  } else {
+    mkdirSync(dirname(target), { recursive: true })
+    writeFileSync(target, content)
+    console.log(`✓ ${to}`)
   }
 }
 

@@ -23,6 +23,21 @@ const EnvSchema = z.object({
    * write". Without it, requests wait for the hourly run.
    */
   GITHUB_DISPATCH_TOKEN: z.string().min(1).optional(),
+  /**
+   * LiveKit Cloud project for interviews (Phase 5, project "lynx"). Without
+   * them, starting an interview answers 503.
+   */
+  LIVEKIT_URL: z.url().optional(),
+  LIVEKIT_API_KEY: z.string().min(1).optional(),
+  LIVEKIT_API_SECRET: z.string().min(1).optional(),
+  /**
+   * Optional: the address the interview agent reports back to. By default the
+   * API's own Vercel address (production or this preview), or localhost.
+   */
+  INTERVIEW_CALLBACK_URL: z.url().optional(),
+  /** Set automatically by Vercel (this deployment, and the production domain). */
+  VERCEL_URL: z.string().optional(),
+  VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
   /** Set automatically by Vercel. */
   VERCEL_GIT_COMMIT_SHA: z.string().optional(),
   VERCEL_GIT_REPO_OWNER: z.string().optional(),

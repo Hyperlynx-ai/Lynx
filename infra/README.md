@@ -42,6 +42,7 @@ DNS), so new DNS records (e.g. for email sending) are added there.
 | `lynx-api` | `SUPABASE_URL` | production (lynx-prod), preview (lynx-staging) | Supabase project URL |
 | `lynx-api` | `SUPABASE_SECRET_KEY` | production, preview (per project) | server-only; bypasses row-level security |
 | `lynx-api` | `SUPABASE_PUBLISHABLE_KEY` | production, preview (per project) | for queries made as the signed-in user (CVs and other candidate data) |
+| `lynx-api` | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | production, preview (same LiveKit project) | interviews (Phase 5): dispatching the agent and candidate tokens; without them starting an interview answers 503 |
 
 `S=sujaan-bhattacharyyas-projects`, then:
 - list: `vercel env ls --scope $S --project <project>`
@@ -142,8 +143,22 @@ Hosted environments use the owner's Supabase CLI login (`pnpm supabase
 login`) to fetch the secret key; it is never printed or saved. The account
 must exist first (sign up on the site).
 
+## LiveKit Cloud (interviews, Phase 5, ADR 0013)
+
+- Project `lynx` on the owner's account, free Build plan (KL-34), URL
+  `wss://lynx-106hyicn.livekit.cloud`. The CLI is `lk` (`winget install
+  LiveKit.LiveKitCLI`), signed in with `lk cloud auth`.
+- The interview agent (`services/interview-agent`) runs on LiveKit Cloud in
+  region `ap-south` (Mumbai). Created once with `lk agent create`, which
+  writes `services/interview-agent/livekit.toml`; deployed by
+  `.github/workflows/interview-agent-deploy.yml` on merges to `main` (repository
+  secrets `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`).
+- The agent's own secret, `GOOGLE_API_KEY`, is set with
+  `lk agent update-secrets` (never in git or GitHub).
+- `lynx-api` must keep Vercel login protection off so the agent can report
+  back (KL-35).
+
 ## Coming later
 
-- LiveKit Cloud (interviews), Phase 5: `services/interview-agent`.
 - Inngest (background jobs), Phase 3.
 - Resend (email), Phases 1 and 8.

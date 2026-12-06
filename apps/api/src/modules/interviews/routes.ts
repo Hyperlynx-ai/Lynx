@@ -1,0 +1,360 @@
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto"
+
+import type { FastifyReply, FastifyRequest, preHandlerHookHandler } from "fastify"
+import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod"
+import { z } from "zod"
+
+import {
+  INTERVIEW_MINUTES,
+  InterviewFinishedInput,
+  InterviewKind,
+  InterviewStatus,
+  InterviewTrack,
+  StartInterviewInput,
+  TranscriptEntry,
+} from "../../shared/interviews.js"
+import type { LiveKitGateway } from "./livekit.js"
+import { InterviewLimitError, type InterviewRow, type InterviewStore } from "./store.js"
+
+const ErrorResponse = z.object({ error: z.string() })
+
+/** Wording version of the interview consent text (shown in 5.2). */
+export const INTERVIEW_CONSENT_VERSION = "2026-12-07"
+
+const Interview = z.object({
+  id: z.string(),
+  kind: InterviewKind,
+  track: InterviewTrack,
+  status: InterviewStatus,
+  shareResults: z.boolean(),
+  shareRecording: z.boolean(),
+  startedAt: z.string().nullable(),
+  endedAt: z.string().nullable(),
+  durationS: z.number().nullable(),
+  createdAt: z.string(),
+})
+
+const toInterview = (row: InterviewRow): z.infer<typeof Interview> => ({
+  id: row.id,
+  kind: row.kind,
+  track: InterviewTrack.parse(row.track),
+  status: row.status,
+  shareResults: row.share_results,
+  shareRecording: row.share_recording,
+  startedAt: row.started_at,
+  endedAt: row.ended_at,
+  durationS: row.duration_s,
+  createdAt: row.created_at,
+})
+
+/** SHA-256 (hex) of an interview's agent key. */
+export const hashKey = (key: string) => createHash("sha256").update(key).digest("hex")
+
+/** The candidate's LiveKit identity: the only participant the agent listens to. */
+export const candidateIdentity = (userId: string) => `candidate-${userId}`
+
+const LIMIT_REPLIES = {
+  not_a_candidate: 403,
+  interview_in_progress: 409,
+  practice_limit: 429,
+  verification_wait: 409,
+  not_available: 422,
+} as const
+
+type InterviewRoutesOptions = {
+  requireUser: preHandlerHookHandler
+  requireCandidate: preHandlerHookHandler
+  interviewStore: InterviewStore | undefined
+  liveKit: LiveKitGateway | undefined
+  /** Where the agent reports back: this API's public address. */
+  callbackUrl: string
+}
+
+/**
+ * Starting interviews and the agent's reports (chunk 5.1, ADR 0013).
+ * Candidate routes use the login token; agent routes use the per-interview
+ * key that only the agent received (in the dispatch metadata).
+ */
+export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = async (
+  app,
+  { requireUser, requireCandidate, interviewStore: store, liveKit, callbackUrl }
+) => {
+  const candidate = [requireUser, requireCandidate]
+  const doc = { tags: ["candidate"], security: [{ bearer: [] }] }
+  const agentDoc = { tags: ["interview-agent"], security: [{ bearer: [] }] }
+
+  app.post(
+    "/me/interviews",
+    {
+      preHandler: candidate,
+      schema: {
+        ...doc,
+        summary: "Start an interview: creates it, sends Lynx to the room and returns a join token",
+        body: StartInterviewInput,
+        response: {
+          201: z.object({
+            interview: Interview,
+            connection: z.object({ serverUrl: z.string(), token: z.string() }),
+          }),
+          403: ErrorResponse,
+          409: ErrorResponse,
+          422: ErrorResponse,
+          429: ErrorResponse,
+          502: ErrorResponse,
+          503: ErrorResponse,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!store || !liveKit) return reply.code(503).send({ error: "interviews_not_configured" })
+      const userId = request.user!.id
+      const body = request.body
+      const practice = body.kind === "practice"
+      const key = randomBytes(32).toString("base64url")
+      const room = `interview-${randomUUID()}`
+
+      let id: string
+      try {
+        id = await store.create({
+          userId,
+          kind: body.kind,
+          track: body.track,
+          room,
+          keyHash: hashKey(key),
+          shareResults: !practice && body.shareResults,
+          shareRecording: !practice && body.shareRecording,
+        })
+      } catch (error) {
+        if (!(error instanceof InterviewLimitError)) throw error
+        return reply.code(LIMIT_REPLIES[error.reason]).send({ error: error.reason })
+      }
+
+      await store.recordConsents(
+        userId,
+        practice
+          ? { interview: true }
+          : {
+              interview: true,
+              interview_share_results: body.shareResults,
+              interview_share_recording: body.shareRecording,
+            },
+        INTERVIEW_CONSENT_VERSION
+      )
+
+      try {
+        await liveKit.dispatchAgent(
+          room,
+          JSON.stringify({ interview_id: id, api_url: callbackUrl, key })
+        )
+        const name = (await store.firstName(userId)) ?? "Candidate"
+        const token = await liveKit.candidateToken(room, candidateIdentity(userId), name)
+        const row = await store.get(id)
+        return reply.code(201).send({
+          interview: toInterview(row!),
+          connection: { serverUrl: liveKit.serverUrl, token },
+        })
+      } catch (error) {
+        request.log.error({ err: error, interviewId: id }, "interview dispatch failed")
+        await store.markFailed(id, "dispatch_failed")
+        return reply.code(502).send({ error: "livekit_unavailable" })
+      }
+    }
+  )
+
+  app.get(
+    "/me/interviews",
+    {
+      preHandler: candidate,
+      schema: {
+        ...doc,
+        summary: "The candidate's interviews, newest first",
+        response: {
+          200: z.object({ interviews: z.array(Interview) }),
+          403: ErrorResponse,
+          503: ErrorResponse,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!store) return reply.code(503).send({ error: "interviews_not_configured" })
+      const rows = await store.listForCandidate(request.user!.id)
+      return { interviews: rows.map(toInterview) }
+    }
+  )
+
+  app.get(
+    "/me/interviews/:id",
+    {
+      preHandler: candidate,
+      schema: {
+        ...doc,
+        summary: "One of the candidate's interviews, with its transcript",
+        params: z.object({ id: z.uuid() }),
+        response: {
+          200: z.object({ interview: Interview.extend({ transcript: z.array(TranscriptEntry) }) }),
+          403: ErrorResponse,
+          404: ErrorResponse,
+          503: ErrorResponse,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!store) return reply.code(503).send({ error: "interviews_not_configured" })
+      const row = await store.get(request.params.id)
+      if (!row || row.candidate_id !== request.user!.id) {
+        return reply.code(404).send({ error: "not_found" })
+      }
+      const transcript = z.array(TranscriptEntry).catch([]).parse(row.transcript)
+      return { interview: { ...toInterview(row), transcript } }
+    }
+  )
+
+  // The agent's routes -------------------------------------------------------
+
+  /** Checks the interview's key; replies 401 or 404 and returns null if it isn't valid. */
+  async function interviewForAgent(request: FastifyRequest, reply: FastifyReply, id: string) {
+    if (!store) {
+      void reply.code(503).send({ error: "interviews_not_configured" })
+      return null
+    }
+    const header = request.headers.authorization ?? ""
+    const key = header.startsWith("Bearer ") ? header.slice(7).trim() : ""
+    const expected = key ? await store.keyHash(id) : null
+    const given = Buffer.from(hashKey(key), "hex")
+    if (!expected || !timingSafeEqual(given, Buffer.from(expected, "hex"))) {
+      void reply.code(401).send({ error: "unauthorized" })
+      return null
+    }
+    const row = await store.get(id)
+    if (!row) {
+      void reply.code(404).send({ error: "not_found" })
+      return null
+    }
+    return { row, store }
+  }
+
+  const agentParams = z.object({ id: z.uuid() })
+
+  app.get(
+    "/agent/interviews/:id/context",
+    {
+      schema: {
+        ...agentDoc,
+        summary: "What the agent needs to run the interview (with the interview's key)",
+        params: agentParams,
+        response: {
+          200: z.object({
+            kind: InterviewKind,
+            track: InterviewTrack,
+            firstName: z.string().nullable(),
+            minutes: z.number(),
+            candidateIdentity: z.string(),
+          }),
+          401: ErrorResponse,
+          404: ErrorResponse,
+          409: ErrorResponse,
+          503: ErrorResponse,
+        },
+      },
+    },
+    async (request, reply) => {
+      const ctx = await interviewForAgent(request, reply, request.params.id)
+      if (!ctx) return reply
+      const { row } = ctx
+      if (row.status !== "created" && row.status !== "live") {
+        return reply.code(409).send({ error: "interview_over" })
+      }
+      return {
+        kind: row.kind,
+        track: InterviewTrack.parse(row.track),
+        firstName: await ctx.store.firstName(row.candidate_id),
+        minutes: INTERVIEW_MINUTES,
+        candidateIdentity: candidateIdentity(row.candidate_id),
+      }
+    }
+  )
+
+  app.post(
+    "/agent/interviews/:id/started",
+    {
+      schema: {
+        ...agentDoc,
+        summary: "The candidate joined and the interview began",
+        params: agentParams,
+        body: z.object({ model: z.string().min(1).max(120) }),
+        response: {
+          204: z.null(),
+          401: ErrorResponse,
+          404: ErrorResponse,
+          409: ErrorResponse,
+          503: ErrorResponse,
+        },
+      },
+    },
+    async (request, reply) => {
+      const ctx = await interviewForAgent(request, reply, request.params.id)
+      if (!ctx) return reply
+      if (!(await ctx.store.markStarted(ctx.row.id, request.body.model))) {
+        return reply.code(409).send({ error: "not_waiting" })
+      }
+      return reply.code(204).send(null)
+    }
+  )
+
+  app.post(
+    "/agent/interviews/:id/finished",
+    {
+      schema: {
+        ...agentDoc,
+        summary: "The interview ended: outcome and transcript",
+        params: agentParams,
+        body: InterviewFinishedInput,
+        response: {
+          204: z.null(),
+          401: ErrorResponse,
+          404: ErrorResponse,
+          409: ErrorResponse,
+          503: ErrorResponse,
+        },
+      },
+    },
+    async (request, reply) => {
+      const ctx = await interviewForAgent(request, reply, request.params.id)
+      if (!ctx) return reply
+      const report = request.body
+      const row = await ctx.store.finish(ctx.row.id, report)
+      if (!row) return reply.code(409).send({ error: "interview_over" })
+      // Policy AI-07: every AI call is logged, without personal data.
+      if (row.started_at) {
+        await ctx.store.logAiCall({
+          userId: row.candidate_id,
+          model: row.model,
+          status: report.status === "failed" ? "error" : "ok",
+          latencyMs: report.durationS * 1000,
+          errorCode: report.status === "failed" ? report.reason || "failed" : null,
+        })
+      }
+      request.log.info(
+        { interviewId: row.id, status: report.status, turns: report.transcript.length },
+        "interview finished"
+      )
+      return reply.code(204).send(null)
+    }
+  )
+}
+
+/** This API's public address, for the agent's reports (ADR 0013). */
+export function interviewCallbackUrl(env: {
+  INTERVIEW_CALLBACK_URL?: string | undefined
+  VERCEL_ENV?: string | undefined
+  VERCEL_URL?: string | undefined
+  VERCEL_PROJECT_PRODUCTION_URL?: string | undefined
+  API_PORT: number
+}): string {
+  if (env.INTERVIEW_CALLBACK_URL) return env.INTERVIEW_CALLBACK_URL.replace(/\/+$/, "")
+  if (env.VERCEL_ENV === "production" && env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`
+  }
+  if (env.VERCEL_URL) return `https://${env.VERCEL_URL}`
+  return `http://localhost:${env.API_PORT}`
+}

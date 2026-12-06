@@ -1,0 +1,200 @@
+import type { SupabaseClient } from "@supabase/supabase-js"
+
+import type { InterviewFinishedInput, InterviewStatus } from "../../shared/interviews.js"
+
+/** Refusals from public.interview_create, by their message. */
+export class InterviewLimitError extends Error {
+  constructor(
+    readonly reason:
+      | "not_a_candidate"
+      | "interview_in_progress"
+      | "practice_limit"
+      | "verification_wait"
+      | "not_available"
+  ) {
+    super(reason)
+  }
+}
+
+const REASONS = [
+  "not_a_candidate",
+  "interview_in_progress",
+  "practice_limit",
+  "verification_wait",
+  "not_available",
+] as const
+
+/** One row of public.interviews, without the agent key's hash. */
+export type InterviewRow = {
+  id: string
+  candidate_id: string
+  kind: "practice" | "verification" | "job"
+  track: string
+  status: InterviewStatus
+  room_name: string
+  share_results: boolean
+  share_recording: boolean
+  model: string | null
+  started_at: string | null
+  ended_at: string | null
+  duration_s: number | null
+  end_reason: string | null
+  transcript: { role: string; text: string; at: number }[]
+  created_at: string
+}
+
+export type NewInterview = {
+  userId: string
+  kind: "practice" | "verification"
+  track: string
+  room: string
+  keyHash: string
+  shareResults: boolean
+  shareRecording: boolean
+}
+
+/**
+ * Interviews (Phase 5, ADR 0013). Uses the service role: candidate routes pass
+ * the caller's id, agent routes have checked the interview's key first.
+ */
+export interface InterviewStore {
+  /** Throws InterviewLimitError. Returns the new interview's id. */
+  create(input: NewInterview): Promise<string>
+  /** Records what the candidate agreed to (policy PRIV-03). */
+  recordConsents(userId: string, kinds: Record<string, boolean>, textVersion: string): Promise<void>
+  get(id: string): Promise<InterviewRow | null>
+  /** The interview's key hash, for the agent routes. */
+  keyHash(id: string): Promise<string | null>
+  listForCandidate(userId: string): Promise<InterviewRow[]>
+  firstName(userId: string): Promise<string | null>
+  /** created -> live. Returns false if it wasn't waiting to start. */
+  markStarted(id: string, model: string): Promise<boolean>
+  /** created/live -> the reported end. Returns the row, or null if it had already ended. */
+  finish(id: string, report: InterviewFinishedInput): Promise<InterviewRow | null>
+  markFailed(id: string, reason: string): Promise<void>
+  /** One ai_calls row per interview (policy AI-07): no transcript, only the facts. */
+  logAiCall(row: {
+    userId: string
+    model: string | null
+    status: "ok" | "error"
+    latencyMs: number
+    errorCode: string | null
+  }): Promise<void>
+}
+
+const COLUMNS =
+  "id, candidate_id, kind, track, status, room_name, share_results, share_recording, model," +
+  " started_at, ended_at, duration_s, end_reason, transcript, created_at"
+
+export function createSupabaseInterviewStore(db: SupabaseClient): InterviewStore {
+  return {
+    async create(input) {
+      const { data, error } = await db.rpc("interview_create", {
+        p_user: input.userId,
+        p_kind: input.kind,
+        p_track: input.track,
+        p_room: input.room,
+        p_key_hash: input.keyHash,
+        p_share_results: input.shareResults,
+        p_share_recording: input.shareRecording,
+      })
+      if (error) {
+        const reason = REASONS.find((r) => error.message === r)
+        if (reason) throw new InterviewLimitError(reason)
+        throw error
+      }
+      return String(data)
+    },
+    async recordConsents(userId, kinds, textVersion) {
+      const rows = Object.entries(kinds).map(([kind, granted]) => ({
+        user_id: userId,
+        kind,
+        granted,
+        text_version: textVersion,
+      }))
+      if (!rows.length) return
+      const { error } = await db.from("consents").insert(rows)
+      if (error) throw error
+    },
+    async get(id) {
+      const { data, error } = await db.from("interviews").select(COLUMNS).eq("id", id).maybeSingle()
+      if (error) throw error
+      return (data as unknown as InterviewRow | null) ?? null
+    },
+    async keyHash(id) {
+      const { data, error } = await db
+        .from("interviews")
+        .select("agent_key_hash")
+        .eq("id", id)
+        .maybeSingle()
+      if (error) throw error
+      return (data as { agent_key_hash: string } | null)?.agent_key_hash ?? null
+    },
+    async listForCandidate(userId) {
+      const { data, error } = await db
+        .from("interviews")
+        .select(COLUMNS)
+        .eq("candidate_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(100)
+      if (error) throw error
+      return (data ?? []) as unknown as InterviewRow[]
+    },
+    async firstName(userId) {
+      const { data, error } = await db
+        .from("profiles")
+        .select("full_name")
+        .eq("id", userId)
+        .maybeSingle()
+      if (error) throw error
+      const full = (data as { full_name: string | null } | null)?.full_name?.trim()
+      return full ? (full.split(/\s+/)[0] ?? null) : null
+    },
+    async markStarted(id, model) {
+      const { data, error } = await db
+        .from("interviews")
+        .update({ status: "live", started_at: new Date().toISOString(), model })
+        .eq("id", id)
+        .eq("status", "created")
+        .select("id")
+      if (error) throw error
+      return (data ?? []).length > 0
+    },
+    async finish(id, report) {
+      const { data, error } = await db
+        .from("interviews")
+        .update({
+          status: report.status,
+          ended_at: new Date().toISOString(),
+          duration_s: report.durationS,
+          end_reason: report.reason || null,
+          transcript: report.transcript,
+        })
+        .eq("id", id)
+        .in("status", ["created", "live"])
+        .select(COLUMNS)
+        .maybeSingle()
+      if (error) throw error
+      return (data as unknown as InterviewRow | null) ?? null
+    },
+    async markFailed(id, reason) {
+      const { error } = await db
+        .from("interviews")
+        .update({ status: "failed", ended_at: new Date().toISOString(), end_reason: reason })
+        .eq("id", id)
+        .in("status", ["created", "live"])
+      if (error) throw error
+    },
+    async logAiCall(row) {
+      const { error } = await db.from("ai_calls").insert({
+        user_id: row.userId,
+        task: "interview_realtime",
+        status: row.status,
+        model: row.model,
+        latency_ms: row.latencyMs,
+        error_code: row.errorCode,
+      })
+      if (error) throw error
+    },
+  }
+}

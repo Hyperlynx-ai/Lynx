@@ -1,0 +1,74 @@
+# Deploys Lynx's interview agent (services/interview-agent) to LiveKit Cloud,
+# project "lynx", on merges to main (roadmap 5.1, ADR 0013).
+#
+# Needs, once, from the owner:
+# - `lk agent create --region <region>` in services/interview-agent, and the
+#   resulting livekit.toml committed (it names the agent);
+# - repository secrets LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET.
+# Until both exist, this workflow skips without failing. The agent's own
+# secrets (GOOGLE_API_KEY) live in LiveKit Cloud, never here.
+
+name: Interview agent deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - services/interview-agent/**
+      - .github/workflows/interview-agent-deploy.yml
+  workflow_dispatch:
+
+concurrency:
+  group: interview-agent-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  LK_VERSION: 2.20.2
+
+jobs:
+  deploy:
+    name: Deploy to LiveKit Cloud
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: services/interview-agent
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Ready to deploy?
+        id: ready
+        env:
+          LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+        run: |
+          if [ ! -f livekit.toml ]; then
+            echo "Skipped: no livekit.toml yet (run 'lk agent create' once, see AGENTS.md)."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$LIVEKIT_API_SECRET" ]; then
+            echo "Skipped: LIVEKIT_* repository secrets are not set."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install the LiveKit CLI
+        if: steps.ready.outputs.go == 'true'
+        run: |
+          archive="lk_${LK_VERSION}_linux_amd64.tar.gz"
+          base="https://github.com/livekit/livekit-cli/releases/download/v${LK_VERSION}"
+          curl -fsSLO "$base/$archive"
+          curl -fsSL "$base/checksums.txt" | grep " $archive\$" | sha256sum -c -
+          tar -xzf "$archive" lk
+          sudo mv lk /usr/local/bin/lk
+          lk --version
+
+      - name: Deploy
+        if: steps.ready.outputs.go == 'true'
+        env:
+          LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+          LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+          LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+        run: lk agent deploy --yes

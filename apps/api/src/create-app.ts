@@ -50,6 +50,9 @@ import {
   type ApplicationStore,
   createSupabaseApplicationStore,
 } from "./modules/applications/store.js"
+import { createLiveKitGateway, type LiveKitGateway } from "./modules/interviews/livekit.js"
+import { interviewCallbackUrl, interviewRoutes } from "./modules/interviews/routes.js"
+import { createSupabaseInterviewStore, type InterviewStore } from "./modules/interviews/store.js"
 import { postingRoutes } from "./modules/postings/routes.js"
 import { createSupabasePostingStore, type PostingStore } from "./modules/postings/store.js"
 import { healthRoutes } from "./modules/health/routes.js"
@@ -96,6 +99,10 @@ export type AppDeps = {
   postingStore?: PostingStore
   /** Applications and notifications (admin client; routes check the caller). */
   applicationStore?: ApplicationStore
+  /** Interviews (admin client; routes check the candidate or the agent's key). */
+  interviewStore?: InterviewStore
+  /** LiveKit Cloud: dispatching the interview agent and candidate tokens. */
+  liveKit?: LiveKitGateway
 }
 
 function defaultDeps(env: Env): AppDeps {
@@ -116,6 +123,11 @@ function defaultDeps(env: Env): AppDeps {
     recruiterStore: supabaseAdmin ? createSupabaseRecruiterStore(supabaseAdmin) : undefined,
     postingStore: supabaseAdmin ? createSupabasePostingStore(supabaseAdmin) : undefined,
     applicationStore: supabaseAdmin ? createSupabaseApplicationStore(supabaseAdmin) : undefined,
+    interviewStore: supabaseAdmin ? createSupabaseInterviewStore(supabaseAdmin) : undefined,
+    liveKit:
+      env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET
+        ? createLiveKitGateway(env.LIVEKIT_URL, env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET)
+        : undefined,
     // Deployed only: production writes to production, PR previews to staging.
     dispatchRun:
       env.GITHUB_DISPATCH_TOKEN && env.VERCEL_ENV && env.VERCEL_ENV !== "development"
@@ -170,6 +182,8 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     recruiterStore,
     postingStore,
     applicationStore,
+    interviewStore,
+    liveKit,
   } = deps ?? defaultDeps(env)
 
   app.setValidatorCompiler(validatorCompiler)
@@ -245,6 +259,13 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     applicationStore,
     recruiterStore,
     postingStore,
+  })
+  await app.register(interviewRoutes, {
+    requireUser,
+    requireCandidate,
+    interviewStore,
+    liveKit,
+    callbackUrl: interviewCallbackUrl(env),
   })
   await app.register(postingRoutes, {
     requireUser,
