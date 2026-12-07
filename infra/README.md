@@ -48,6 +48,9 @@ DNS), so new DNS records (e.g. for email sending) are added there.
 - list: `vercel env ls --scope $S --project <project>`
 - add: `vercel env add <NAME> --environment <env> --scope $S --project <project> --sensitive`
   (the value is read from the terminal; never put it in a file in the repo).
+  For several environments repeat the flag (`--environment production
+  --environment preview`): in PowerShell an unquoted `production,preview`
+  reaches Vercel as `production preview` and is refused.
 
 ### Deployment Protection (owner setting)
 
@@ -149,10 +152,12 @@ must exist first (sign up on the site).
   `wss://lynx-106hyicn.livekit.cloud`. The CLI is `lk` (`winget install
   LiveKit.LiveKitCLI`), signed in with `lk cloud auth`.
 - The interview agent (`services/interview-agent`) runs on LiveKit Cloud in
-  region `ap-south` (Mumbai). Created once with `lk agent create`, which
-  writes `services/interview-agent/livekit.toml`; deployed by
+  region `ap-south` (Mumbai). Created on 2026-12-07 with `lk agent create`,
+  which wrote `services/interview-agent/livekit.toml`; deployed by
   `.github/workflows/interview-agent-deploy.yml` on merges to `main` (repository
-  secrets `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`).
+  secrets `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`). `lk` mistakes
+  the folder for a Node.js agent because of its `package.json`, so the
+  workflow removes that file before deploying (KL-37).
 - The agent's own secret, `GOOGLE_API_KEY`, is set with
   `lk agent update-secrets` (never in git or GitHub).
 - `lynx-api` must keep Vercel login protection off so the agent can report

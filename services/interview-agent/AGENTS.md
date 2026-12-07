@@ -51,12 +51,16 @@ below with fakes until the owner has a suitable key.
 
 ## Deploying (LiveKit Cloud, project `lynx`)
 
-- Once, by the owner: `lk agent create --region <region>` in this folder
-  writes `livekit.toml` (commit it), then
-  `lk agent update-secrets --secrets GOOGLE_API_KEY=...`.
-- After that, `.github/workflows/interview-agent-deploy.yml` deploys on every
-  merge to `main` that changes this folder, including the synced
-  `config/models.yaml` (needs the
-  `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` repository secrets).
+- Created on 2026-12-07 in `ap-south` (Mumbai); `livekit.toml` names the
+  agent. The owner sets its secret once a suitable key exists:
+  `lk agent update-secrets --secrets GOOGLE_API_KEY=...` in this folder.
+- `.github/workflows/interview-agent-deploy.yml` deploys on every merge to
+  `main` that changes this folder, including the synced `config/models.yaml`
+  (needs the `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`
+  repository secrets). To redeploy by hand, use its "Run workflow" button.
+- **Don't run `lk agent deploy` or `lk agent create` in this folder as is:**
+  `lk` treats any folder with a `package.json` as a Node.js agent and stops
+  (KL-37). The workflow deletes that file in its own checkout first; by hand,
+  deploy from a copy without it (`git archive HEAD services/interview-agent`).
 - The free Build plan allows one deployment: production and PR previews share
   it; each interview carries the address of the API that created it.
