@@ -51,6 +51,9 @@ def test_compat_provider_builds_an_openai_compatible_model(monkeypatch: pytest.M
     model = registry.model_for("compat:qwen/qwen-max", environ={"QWEN_API_KEY": "test"})
     assert isinstance(model, OpenAIChatModel)
     assert model.model_name == "qwen-max"
+    # A timeout moves on to the next fallback instead of retrying the slow model.
+    assert model.client.max_retries == 0
+    assert str(model.client.base_url).startswith("https://example.test/v1")
 
 
 def test_unknown_compat_provider_is_a_clear_error() -> None:
