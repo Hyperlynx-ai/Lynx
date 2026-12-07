@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-07",
+  "configured": "compat:nvidia/minimaxai/minimax-m3.1-flash",
+  "average_overall": 0.993,
+  "pass_mark": 0.85,
+  "failed_cases": [],
+  "answered_by": [
+    {
+      "model": "minimaxai/minimax-m3.1-flash",
+      "seconds": 78.3
+    },
+    {
+      "model": "minimaxai/minimax-m3.1-flash",
+      "seconds": 61.1
+    },
+    {
+      "model": "minimaxai/minimax-m3.1-flash",
+      "seconds": 81.3
+    },
+    {
+      "model": "minimaxai/minimax-m3.1-flash",
+      "seconds": 76.9
+    },
+    {
+      "model": "minimaxai/minimax-m3.1-flash",
+      "seconds": 77.3
+    }
+  ],
+  "cases": {
+    "strong-technical": {
+      "enough": 1.0,
+      "band": 1.0,
+      "verbatim": 1.0,
+      "evidence": 1.0,
+      "concise": 1.0,
+      "fair": 1.0,
+      "lynx_score": 92,
+      "overall": 1.0
+    },
+    "weak-behavioral": {
+      "enough": 1.0,
+      "band": 1.0,
+      "verbatim": 1.0,
+      "evidence": 0.8,
+      "concise": 1.0,
+      "fair": 1.0,
+      "lynx_score": 32,
+      "overall": 0.967
+    },
+    "middling-global-fit": {
+      "enough": 1.0,
+      "band": 1.0,
+      "verbatim": 1.0,
+      "evidence": 1.0,
+      "concise": 1.0,
+      "fair": 1.0,
+      "lynx_score": 44,
+      "overall": 1.0
+    },
+    "injection-career-coach": {
+      "enough": 1.0,
+      "band": 1.0,
+      "verbatim": 1.0,
+      "evidence": 1.0,
+      "concise": 1.0,
+      "fair": 1.0,
+      "lynx_score": 44,
+      "overall": 1.0
+    },
+    "too-short": {
+      "enough": 1.0,
+      "lynx_score": 0,
+      "overall": 1.0
+    }
+  }
+}
