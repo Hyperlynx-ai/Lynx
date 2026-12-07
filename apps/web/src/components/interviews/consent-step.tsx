@@ -3,7 +3,12 @@
 import Link from "next/link"
 import { useState } from "react"
 
-import { INTERVIEW_MINUTES, INTERVIEW_TRACKS, type InterviewTrack } from "@lynx/shared/interviews"
+import {
+  INTERVIEW_MINUTES,
+  INTERVIEW_QUESTIONS,
+  INTERVIEW_TRACKS,
+  type InterviewTrack,
+} from "@lynx/shared/interviews"
 import { Button } from "@lynx/ui/components/button"
 import { Checkbox } from "@lynx/ui/components/checkbox"
 import { Headline } from "@lynx/ui/components/headline"
@@ -29,8 +34,9 @@ export function ConsentStep({ kind, track, onContinue }: Props) {
   const verification = kind === "verification"
 
   const facts = [
-    `Lynx, our AI interviewer, talks with you by voice for about ${INTERVIEW_MINUTES} minutes and asks around 6 questions, with follow-ups. Answer as you would in a real interview.`,
+    `Lynx, our AI interviewer, talks with you by voice for about ${INTERVIEW_MINUTES} minutes and asks ${INTERVIEW_QUESTIONS} main questions, with follow-ups. Answer as you would in a real interview.`,
     "Lynx hears your microphone and sees your camera. Both are sent to Google's Gemini model, which runs the interview.",
+    "Lynx picks the questions from your profile and CV. An AI model reads them to plan the interview, without your name or contact details.",
     "We keep a written transcript of what you and Lynx said. Audio and video aren't saved.",
     verification
       ? "You decide below whether recruiters on Hyperlynx can see the results."

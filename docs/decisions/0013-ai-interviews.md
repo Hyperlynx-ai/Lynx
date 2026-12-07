@@ -52,6 +52,40 @@ stop 90 seconds after), who Lynx listens to and the outcome; the model ends
 the interview with a `finish_interview` tool. Every interview is one
 `ai_calls` row (AI-07).
 
+**Questions and difficulty (5.3).** Six main questions: an opening question
+the same for everyone on a track, then five planned ones in a fixed order
+(two about the CV, two about the track, one about motivation). At the start
+of an interview the agent asks `apps/api` for a plan
+(`GET /agent/interviews/:id/plan`); `apps/api` sends the candidate's
+onboarding answers, matching CV and what Lynx knows about them (never their
+name, contact details, links or location) to `services/ai`'s
+`interview_plan` task, which returns the five questions, each in an easier,
+a standard and a harder version, plus their field, level and the claims
+worth probing. One try only (it counts as one `ai_calls` row, capped at 8 a
+day per candidate). The plan is built while Lynx welcomes the candidate and
+asks the opening question; if it isn't there a few seconds after that answer,
+or doesn't fit, Lynx uses its own questions for the track
+(`services/interview-agent/prompts/questions.yaml`). The model asks for each
+main question with a `next_question` tool and gives its read of the previous
+answer (strong, adequate, weak); code moves the difficulty up or down a
+level, counts the questions and records what was asked. The used plan, with
+the questions asked and their levels, is saved on the interview (`plan`
+column) for the scorecard (5.4). The room shows "Question n of 6" from the
+agent's participant attributes. On Gemini Live, tools are set to blocking so
+Lynx waits for the question before speaking.
+
+**Two modes (5.3)**, chosen with `LYNX_INTERVIEW_MODE` on the agent:
+`realtime` (the default) runs one speech-to-speech model, the
+`interview_realtime` task with provider `google` (Gemini Live), `openai`
+(OpenAI Realtime, `OPENAI_API_KEY`) or `livekit` (LiveKit Inference, audio
+only: its realtime models don't take video). `pipeline` runs speech-to-text,
+an LLM and text-to-speech through LiveKit Inference (tasks `interview_stt`,
+`interview_llm`, `interview_tts`), with LiveKit's turn detector; the LLM gets
+the candidate's newest camera frame with each answer. Swapping a model is a
+`models.yaml` change or a `LYNX_MODEL_<TASK>` override. Switching the mode or
+provider changes who hears and sees the candidate, so the consent wording
+(and its version) changes with it.
+
 **Recording (5.5): in the browser** (owner), changing ADR 0004 (LiveKit
 Egress). The candidate's browser records their camera and both voices at 480p
 and uploads to the private `interview-recordings` bucket, with consent. The
@@ -83,3 +117,7 @@ exists. The video avatar (5.8) is left out for now.
   may use them, so only test data until a paid key (AI-02, KL-05).
 - Browser recording costs nothing on LiveKit but is lost if the browser
   crashes mid-interview; LiveKit Egress remains the upgrade path.
+- Planned questions depend on free NVIDIA NIM models (KL-41); when they are
+  slow or down, interviews use Lynx's own questions and aren't grounded in
+  the CV. The pipeline and OpenAI modes are as untested as Gemini Live
+  (KL-42).

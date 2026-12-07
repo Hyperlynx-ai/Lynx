@@ -1,11 +1,12 @@
 import { decodeJwt } from "jose"
-import { beforeAll, describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { buildApp } from "../../create-app.js"
 import { readEnv } from "../../env.js"
 import { CANDIDATE, fakeAdmin, OTHER, RECRUITER, ROLES, testAuth } from "../../testing/helpers.js"
 import { fakeLiveKit, memoryInterviews } from "../../testing/interviews.js"
 import { createLiveKitGateway } from "./livekit.js"
+import { type AiClient, AiError } from "../ai/client.js"
 import { candidateIdentity, hashKey, interviewCallbackUrl } from "./routes.js"
 
 let auth: Awaited<ReturnType<typeof testAuth>>
@@ -13,7 +14,7 @@ beforeAll(async () => {
   auth = await testAuth()
 })
 
-async function setup(options: { configured?: boolean } = {}) {
+async function setup(options: { configured?: boolean; ai?: AiClient } = {}) {
   const db = memoryInterviews({ [CANDIDATE]: "Asha Rao" })
   const lk = fakeLiveKit()
   const app = await buildApp(
@@ -27,6 +28,7 @@ async function setup(options: { configured?: boolean } = {}) {
       supabaseAdmin: fakeAdmin(ROLES),
       interviewStore: db.store,
       liveKit: options.configured === false ? undefined : lk.gateway,
+      ...(options.ai ? { aiClient: options.ai } : {}),
     }
   )
   const start = async (payload: Record<string, unknown>, who = CANDIDATE) =>
@@ -80,7 +82,7 @@ describe("starting an interview", () => {
     expect(ctx.lk.dispatches[0]!.room).toBe(ctx.lk.tokens[0]!.room)
     expect(ctx.lk.tokens[0]!.name).toBe("Asha")
     expect(ctx.db.consents).toEqual([
-      { userId: CANDIDATE, kind: "interview", granted: true, version: "2026-12-07" },
+      { userId: CANDIDATE, kind: "interview", granted: true, version: "2026-12-07.2" },
     ])
   })
 
@@ -220,6 +222,133 @@ describe("the agent's reports", () => {
       },
     })
     expect(res.statusCode).toBe(400)
+  })
+})
+
+const question = (stage: string, topic: string) => ({
+  stage,
+  topic,
+  easier: `Easy: ${topic}?`,
+  standard: `${topic}?`,
+  harder: `Hard: ${topic}?`,
+})
+
+const AI_PLAN = {
+  field_of_work: "Data analytics",
+  level: "fresher",
+  strengths: ["SQL"],
+  gaps: [],
+  claims: [],
+  questions: [
+    question("cv", "SQL project"),
+    question("cv", "Internship"),
+    question("track", "Messy data"),
+    question("track", "Explaining a chart"),
+    question("motivation", "Why the UAE"),
+  ],
+}
+
+/** services/ai answering interview_plan with `answer` (or throwing it). */
+function fakePlanAi(answer: unknown) {
+  const call = vi.fn(async () => {
+    if (answer instanceof Error) throw answer
+    return answer
+  })
+  return { client: { usedToday: async () => 0, call } as unknown as AiClient, call }
+}
+
+describe("the interview plan (5.3)", () => {
+  it("asks services/ai with the candidate's background and answers in camelCase", async () => {
+    const ai = fakePlanAi({ plan: AI_PLAN, usage: {} })
+    const ctx = await setup({ ai: ai.client })
+    const { meta, agent } = await started(ctx)
+
+    const res = await ctx.app.inject({
+      url: `/agent/interviews/${meta.interview_id}/plan`,
+      headers: agent,
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(res.json().plan).toMatchObject({
+      fieldOfWork: "Data analytics",
+      level: "fresher",
+      questions: expect.arrayContaining([expect.objectContaining({ topic: "Why the UAE" })]),
+    })
+    expect(ai.call).toHaveBeenCalledWith(
+      "interview_plan",
+      "/v1/interviews/plan",
+      expect.objectContaining({
+        track: "behavioral",
+        kind: "practice",
+        candidate: expect.objectContaining({ target_roles: ["Data Analyst"], skills: ["SQL"] }),
+      }),
+      CANDIDATE,
+      expect.anything()
+    )
+  })
+
+  it("says why there is no plan, so the agent uses its own", async () => {
+    const failing = await setup({ ai: fakePlanAi(new AiError("failed", "down")).client })
+    const one = await started(failing)
+    const failed = await failing.app.inject({
+      url: `/agent/interviews/${one.meta.interview_id}/plan`,
+      headers: one.agent,
+    })
+    expect(failed.statusCode).toBe(502)
+    expect(failed.json()).toEqual({ error: "plan_failed" })
+
+    const odd = await setup({ ai: fakePlanAi({ plan: { ...AI_PLAN, questions: [] } }).client })
+    const two = await started(odd)
+    const invalid = await odd.app.inject({
+      url: `/agent/interviews/${two.meta.interview_id}/plan`,
+      headers: two.agent,
+    })
+    expect(invalid.statusCode).toBe(502)
+    expect(invalid.json()).toEqual({ error: "plan_invalid" })
+
+    const none = await setup()
+    const three = await started(none)
+    const missing = await none.app.inject({
+      url: `/agent/interviews/${three.meta.interview_id}/plan`,
+      headers: three.agent,
+    })
+    expect(missing.statusCode).toBe(503)
+
+    const stranger = await none.app.inject({
+      url: `/agent/interviews/${three.meta.interview_id}/plan`,
+      headers: { authorization: "Bearer not-the-key" },
+    })
+    expect(stranger.statusCode).toBe(401)
+  })
+
+  it("keeps the plan the agent used with the finished interview", async () => {
+    const ctx = await setup()
+    const { meta, agent } = await started(ctx)
+    const plan = {
+      fieldOfWork: "Data analytics",
+      level: "fresher",
+      strengths: [],
+      gaps: [],
+      claims: [],
+      questions: AI_PLAN.questions,
+      source: "fallback",
+      asked: [
+        { n: 1, topic: "Tell me about yourself", level: 2, previous: "none", at: 3 },
+        { n: 2, topic: "SQL project", level: 3, previous: "strong", at: 95.5 },
+      ],
+    }
+    const finish = (body: Record<string, unknown>) =>
+      ctx.app.inject({
+        method: "POST",
+        url: `/agent/interviews/${meta.interview_id}/finished`,
+        headers: agent,
+        payload: { status: "abandoned", transcript: [], durationS: 120, reason: "left", ...body },
+      })
+    expect(
+      (await finish({ plan: { ...plan, asked: [{ ...plan.asked[0], level: 4 }] } })).statusCode
+    ).toBe(400)
+    expect((await finish({ plan })).statusCode).toBe(204)
+    expect(ctx.db.rows.get(meta.interview_id)).toMatchObject({ plan })
   })
 })
 

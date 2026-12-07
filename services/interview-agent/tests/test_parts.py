@@ -6,8 +6,9 @@ import pytest
 from interview_agent.api import InterviewContext, LynxApi
 from interview_agent.config import RealtimeModelSpec
 from interview_agent.job import InterviewJob
+from interview_agent.models import build_realtime_model, realtime_sees_camera
 from interview_agent.prompts import TRACK_LABELS, instructions
-from interview_agent.session import Outcome, build_realtime_model
+from interview_agent.session import Outcome
 from interview_agent.transcript import MAX_TEXT, Transcript
 
 JOB = InterviewJob(
@@ -53,6 +54,13 @@ def test_every_track_has_a_complete_prompt(track: str) -> None:
     assert "Asha" in text and "12 minutes" in text and TRACK_LABELS[track] in text
     assert "{" not in text and "}" not in text
     assert "finish_interview" in text
+
+
+def test_the_prompt_says_whether_lynx_sees_the_camera() -> None:
+    assert "You can see their camera" in instructions(context())
+    blind = instructions(context(), sees_camera=False)
+    assert "can't see their camera" in blind and "You can see" not in blind
+    assert "next_question" in blind
 
 
 def test_unknown_tracks_are_refused() -> None:
@@ -107,6 +115,9 @@ async def test_reports_are_retried_on_server_errors_only() -> None:
         "reason": "x" * 60,
     }
 
+    await api.finished("completed", [], 700, "time_limit", {"source": "fallback"})
+    assert calls[-1]["plan"] == {"source": "fallback"}
+
     refused = LynxApi(
         JOB, transport=httpx.MockTransport(lambda _r: httpx.Response(401)), retry_delay=0
     )
@@ -129,5 +140,16 @@ def test_the_model_is_gemini_live_with_compression(monkeypatch: pytest.MonkeyPat
     monkeypatch.setenv("GOOGLE_API_KEY", "test-key")  # nothing is called
     model = build_realtime_model(RealtimeModelSpec("google", "gemini-3.8-live", "Puck"))
     assert model._opts.context_window_compression.sliding_window is not None  # type: ignore[union-attr]
+    # Lynx waits for next_question's answer before speaking.
+    assert str(model._opts.tool_behavior).endswith("BLOCKING")  # type: ignore[union-attr]
     with pytest.raises(ValueError, match="unsupported"):
-        build_realtime_model(RealtimeModelSpec("openai", "gpt-realtime"))
+        build_realtime_model(RealtimeModelSpec("azure", "gpt-realtime"))
+
+
+def test_openai_realtime_can_replace_gemini(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")  # nothing is called
+    spec = RealtimeModelSpec("openai", "gpt-realtime", "marin")
+    assert build_realtime_model(spec).capabilities.audio_output
+    assert realtime_sees_camera(spec)
+    # LiveKit Inference's realtime models don't take video.
+    assert not realtime_sees_camera(RealtimeModelSpec("livekit", "openai/gpt-realtime"))

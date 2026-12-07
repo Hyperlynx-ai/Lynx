@@ -8,18 +8,21 @@ import {
   INTERVIEW_MINUTES,
   InterviewFinishedInput,
   InterviewKind,
+  InterviewPlan,
   InterviewStatus,
   InterviewTrack,
+  PlannedQuestion,
   StartInterviewInput,
   TranscriptEntry,
 } from "../../shared/interviews.js"
+import { type AiClient, AiError } from "../ai/client.js"
 import type { LiveKitGateway } from "./livekit.js"
 import { InterviewLimitError, type InterviewRow, type InterviewStore } from "./store.js"
 
 const ErrorResponse = z.object({ error: z.string() })
 
-/** Wording version of the interview consent text (shown in 5.2). */
-export const INTERVIEW_CONSENT_VERSION = "2026-12-07"
+/** Wording version of the interview consent text (5.2; .2 adds the question plan, 5.3). */
+export const INTERVIEW_CONSENT_VERSION = "2026-12-07.2"
 
 const Interview = z.object({
   id: z.string(),
@@ -66,9 +69,25 @@ type InterviewRoutesOptions = {
   requireCandidate: preHandlerHookHandler
   interviewStore: InterviewStore | undefined
   liveKit: LiveKitGateway | undefined
+  /** For the interview plan (5.3). */
+  aiClient?: AiClient | undefined
   /** Where the agent reports back: this API's public address. */
   callbackUrl: string
 }
+
+/** services/ai's answer to POST /v1/interviews/plan (snake_case). */
+const PlanReply = z.object({
+  plan: z.object({
+    field_of_work: z.string(),
+    level: InterviewPlan.shape.level,
+    strengths: z.array(z.string()),
+    gaps: z.array(z.string()),
+    claims: z.array(z.string()),
+    questions: z.array(PlannedQuestion),
+  }),
+})
+
+const AI_ERROR_REPLIES = { capped: 429, not_configured: 503, failed: 502 } as const
 
 /**
  * Starting interviews and the agent's reports (chunk 5.1, ADR 0013).
@@ -77,7 +96,7 @@ type InterviewRoutesOptions = {
  */
 export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = async (
   app,
-  { requireUser, requireCandidate, interviewStore: store, liveKit, callbackUrl }
+  { requireUser, requireCandidate, interviewStore: store, liveKit, aiClient, callbackUrl }
 ) => {
   const candidate = [requireUser, requireCandidate]
   const doc = { tags: ["candidate"], security: [{ bearer: [] }] }
@@ -270,6 +289,70 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
         firstName: await ctx.store.firstName(row.candidate_id),
         minutes: INTERVIEW_MINUTES,
         candidateIdentity: candidateIdentity(row.candidate_id),
+      }
+    }
+  )
+
+  app.get(
+    "/agent/interviews/:id/plan",
+    {
+      schema: {
+        ...agentDoc,
+        summary: "The questions for this interview, from the candidate's profile and CV (5.3)",
+        description:
+          "Calls services/ai once (logged in ai_calls, counted against the candidate's daily cap). " +
+          "The agent uses its own plan when this fails.",
+        params: agentParams,
+        response: {
+          200: z.object({ plan: InterviewPlan }),
+          401: ErrorResponse,
+          404: ErrorResponse,
+          409: ErrorResponse,
+          429: ErrorResponse,
+          502: ErrorResponse,
+          503: ErrorResponse,
+        },
+      },
+    },
+    async (request, reply) => {
+      const ctx = await interviewForAgent(request, reply, request.params.id)
+      if (!ctx) return reply
+      const { row } = ctx
+      if (row.status !== "created" && row.status !== "live") {
+        return reply.code(409).send({ error: "interview_over" })
+      }
+      if (!aiClient) return reply.code(503).send({ error: "ai_not_configured" })
+      try {
+        const { plan } = await aiClient.call(
+          "interview_plan",
+          "/v1/interviews/plan",
+          {
+            track: row.track,
+            kind: row.kind,
+            candidate: await ctx.store.background(row.candidate_id),
+          },
+          row.candidate_id,
+          PlanReply
+        )
+        return {
+          plan: InterviewPlan.parse({
+            fieldOfWork: plan.field_of_work,
+            level: plan.level,
+            strengths: plan.strengths,
+            gaps: plan.gaps,
+            claims: plan.claims,
+            questions: plan.questions,
+          }),
+        }
+      } catch (error) {
+        if (error instanceof AiError) {
+          return reply.code(AI_ERROR_REPLIES[error.code]).send({ error: `plan_${error.code}` })
+        }
+        if (error instanceof z.ZodError) {
+          request.log.warn({ interviewId: row.id }, "interview plan didn't fit the schema")
+          return reply.code(502).send({ error: "plan_invalid" })
+        }
+        throw error
       }
     }
   )

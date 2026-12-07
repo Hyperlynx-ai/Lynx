@@ -265,6 +265,7 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     requireCandidate,
     interviewStore,
     liveKit,
+    aiClient,
     callbackUrl: interviewCallbackUrl(env),
   })
   await app.register(postingRoutes, {

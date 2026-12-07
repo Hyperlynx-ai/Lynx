@@ -76,14 +76,42 @@ tasks:
       - google:gemini-3.6-flash
       - google:gemini-3.5-flash-lite
 
-  # Lynx's interviewer (Phase 5, ADR 0013): a realtime model that hears the
-  # candidate, sees their camera and speaks. Read by services/interview-agent,
+  # The questions for one interview from the candidate's profile and CV
+  # (chunk 5.3, POST /v1/interviews/plan). apps/api calls it once when Lynx
+  # starts an interview, and the plan is needed about two minutes later; the
+  # agent stops waiting after 120 s and uses its own questions. Measured
+  # 2026-12-07 (one plan, about 650 output tokens): MiniMax ~52 s, Gemini
+  # Flash ~16 s; GLM 5.3 Flash didn't answer within 200 s, so it is left out.
+  interview_plan:
+    model: compat:nvidia/minimaxai/minimax-m3.1-flash
+    timeout_s: 60
+    fallbacks:
+      - google:gemini-3.6-flash
+
+  # Lynx's interviewer (Phase 5, ADR 0013). Read by services/interview-agent,
   # not by this service; no fallbacks (a live interview can't switch models).
-  # The candidate's voice and video go to Google. A free-tier key can't run
-  # Gemini Live, so this is untested until the owner has a paid key (KL-36).
+  # LYNX_INTERVIEW_MODE picks how it runs: "realtime" (default) or "pipeline".
+  # Untested until the owner has a key that can run Gemini Live (KL-36).
+  #
+  # realtime: one model hears the candidate, sees their camera and speaks.
+  #   google:<model> (Gemini Live, GOOGLE_API_KEY), openai:<model> (OpenAI
+  #   Realtime, OPENAI_API_KEY), or livekit:<model> (LiveKit Inference with
+  #   LiveKit's credentials; audio only, Lynx doesn't see the camera).
+  # The candidate's voice and video go to Google.
   interview_realtime:
     model: google:gemini-3.8-live
     voice: Puck
+
+  # pipeline: speech-to-text, an LLM that gets a camera frame with each
+  # answer, and text-to-speech, all through LiveKit Inference (livekit:<id>,
+  # LiveKit's credentials, no other key). LiveKit's recommended defaults.
+  interview_stt:
+    model: livekit:assemblyai/assemblyai-stt-3-7-realtime-agent
+  interview_llm:
+    model: livekit:google/gemma-4-31b-it
+  interview_tts:
+    model: livekit:fishaudio/s3-pro
+    voice: fa4c9eb3dccc4806b382b40d61c6b10a
 
 # OpenAI-compatible endpoints, used as "compat:<name>/<model>".
 # Example (uncomment and set the key to use it):

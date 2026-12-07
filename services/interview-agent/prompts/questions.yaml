@@ -1,0 +1,123 @@
+# Lynx's own questions (chunk 5.3, policy AI-03: versioned like the prompts).
+#
+# opening: question 1 of every interview, the same for everyone on a track.
+# fallback: questions 2-6 when services/ai's plan (built from the candidate's
+#   CV and profile) isn't ready or failed. Same shape as that plan: stages
+#   cv, cv, track, track, motivation, each in an easier, a standard and a
+#   harder version (adaptive difficulty). Spoken English, at most 30 words.
+
+behavioral:
+  opening: Tell me about yourself, your studies, your experience so far, and the kind of role you're looking for.
+  fallback:
+    - stage: cv
+      topic: A project they are proud of
+      easier: Which project from your studies or work are you proudest of, and what was your part in it?
+      standard: Tell me about a project you're proud of. What was your role, and what did you do yourself?
+      harder: Tell me about a project you're proud of. What would you do differently if you started it again today?
+    - stage: cv
+      topic: Their most recent role or internship
+      easier: What did a normal day look like in your most recent internship, job or course?
+      standard: In your most recent role or internship, what were you responsible for, and what did you learn?
+      harder: In your most recent role, what is one thing you changed or improved, and how did you know it worked?
+    - stage: track
+      topic: Working through a disagreement
+      easier: Tell me about a time you worked in a team. How did you share the work?
+      standard: Tell me about a time you disagreed with someone in your team. What happened, and what did you do?
+      harder: Tell me about a disagreement where you turned out to be wrong. How did you handle it?
+    - stage: track
+      topic: A deadline or a mistake
+      easier: Tell me about a time you had a lot to do in little time. How did you plan it?
+      standard: Tell me about a mistake you made at work or in your studies. What did you do next?
+      harder: Tell me about a time you missed a deadline or made a costly mistake. What did you change afterwards?
+    - stage: motivation
+      topic: Why these roles and countries
+      easier: What kind of job would you like to have a year from now?
+      standard: Why are you looking for these roles abroad, and what do you hope to learn there?
+      harder: Why these roles and countries in particular, and how are you preparing to stand out there?
+
+technical:
+  opening: Tell me about yourself, your studies, your technical experience, and the kind of role you're aiming for.
+  fallback:
+    - stage: cv
+      topic: Something they built
+      easier: What is something you built or worked on that you enjoyed? What did it do?
+      standard: Walk me through something you built. What tools did you use, and why those?
+      harder: Walk me through something you built and one trade-off you made. What did you give up, and why?
+    - stage: cv
+      topic: The tools they use most
+      easier: Which tool or skill from your field do you use the most, and what do you use it for?
+      standard: Which tool or skill do you know best? Explain how you'd teach its basics to a new colleague.
+      harder: Which tool do you know best, and where does it fall short? What would you use instead then?
+    - stage: track
+      topic: Approaching a typical problem
+      easier: If you got a typical task in your field on your first day, what would your first steps be?
+      standard: How would you approach a typical problem in the role you want, from the first question to a result?
+      harder: How would you approach a typical problem in your field when the information you get is incomplete or wrong?
+    - stage: track
+      topic: Checking their work
+      easier: How do you check that your work is correct before you share it?
+      standard: Tell me about a time your work had an error. How did you find it, and how did you fix it?
+      harder: How do you make sure your work stays correct as it grows or changes? Give me an example.
+    - stage: motivation
+      topic: What they want to learn next
+      easier: What would you like to learn next in your field?
+      standard: Which skill do you want to get better at next, and how are you working on it?
+      harder: Where do you see your field going in the next few years, and how are you preparing for that?
+
+global_fit:
+  opening: Tell me about yourself, and which countries and roles you're aiming for.
+  fallback:
+    - stage: cv
+      topic: Experience that prepares them to work abroad
+      easier: Have you ever studied, worked or lived somewhere new? What was that like?
+      standard: What in your studies or work so far has prepared you for a job abroad?
+      harder: Which part of your experience will be most useful abroad, and which will you have to relearn?
+    - stage: cv
+      topic: Working with different people
+      easier: Tell me about a time you worked with people from a different background than yours.
+      standard: Tell me about working with people who had a very different way of working. How did you adapt?
+      harder: Tell me about a misunderstanding caused by different expectations or culture. What did you learn from it?
+    - stage: track
+      topic: Knowing the target market
+      easier: What do you know about the job market in the country you're targeting?
+      standard: What do employers in the country you're targeting expect from someone in your role?
+      harder: How is your field different in the country you're targeting compared with India, and how will you adapt?
+    - stage: track
+      topic: Plans for the move
+      easier: What steps have you taken so far to prepare for working abroad?
+      standard: Walk me through your plan for the move, from applications and visa to timing and money.
+      harder: What could go wrong with your plan to move, and what would you do if it did?
+    - stage: motivation
+      topic: Why this country
+      easier: Why would you like to work in that country?
+      standard: Why that country in particular, and what do you hope your life and work look like there?
+      harder: Why that country rather than staying in India or choosing another, and what would make it a success?
+
+career_coach:
+  opening: Tell me about yourself, the roles you're aiming for, and what you'd like to work on in this conversation.
+  fallback:
+    - stage: cv
+      topic: Their strongest experience
+      easier: What experience on your CV are you happiest with, and why?
+      standard: Which experience best shows what you can do? How would you describe it to an employer?
+      harder: Which experience on your CV is your strongest, and how would you prove it in one example?
+    - stage: cv
+      topic: A gap in their profile
+      easier: What skill do you wish you had more of right now?
+      standard: What do you think is missing from your profile for the roles you want?
+      harder: If a recruiter said no to you today, what would their main reason be, and how would you answer it?
+    - stage: track
+      topic: Their job search
+      easier: How are you looking for jobs at the moment?
+      standard: How are you looking for jobs right now, and what has worked best so far?
+      harder: Looking at your job search so far, what would you stop doing, and what would you do more of?
+    - stage: track
+      topic: Next steps
+      easier: What is one small step you could take this week toward your goal?
+      standard: What are the next three steps you'll take toward the role you want?
+      harder: What is the biggest risk in your plan, and what will you do about it this month?
+    - stage: motivation
+      topic: What success looks like
+      easier: What would make the next year a good year for you?
+      standard: What would make the next year a success for your career, and how will you know you got there?
+      harder: In three years, what do you want to be known for at work, and what has to happen first?

@@ -4,8 +4,8 @@ Read this first if you are an agent (or a teammate) picking up the work. It
 summarises the state of the project, what comes next, how we work, and the
 traps we already fell into. Everything else lives in the repository:
 `AGENTS.md` (rules for every agent), `docs/roadmap.md` (all phases and
-chunks), `docs/known-limitations.md` (KL-01…KL-28), `docs/decisions/`
-(ADRs 0001–0011), `docs/policies/`, `infra/README.md` (accounts, projects,
+chunks), `docs/known-limitations.md` (KL-01…KL-42), `docs/decisions/`
+(ADRs 0001–0013), `docs/policies/`, `infra/README.md` (accounts, projects,
 environment variables, workflows, Vercel quirks).
 
 ## 1. The product
@@ -202,9 +202,11 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   only what doesn't need a live interview. 5.1 (agent, interviews table, API,
   deploy workflow) is done: the agent runs on LiveKit Cloud in ap-south and
   deploys from `main` (#92, #96). 5.2 (interviews page, consent, camera and
-  microphone check, the room, end screen, transcript page) is in review on
-  `feat/p5-interview-room`; the room itself is untested until the Gemini key
-  arrives.
+  microphone check, the room, end screen, transcript page) is done (#97).
+  5.3 (question plans from the CV and profile, adaptive difficulty, the
+  realtime and pipeline modes) is in review on `feat/p5-interview-brain`.
+  The room and both modes are untested until the Gemini key arrives (KL-36,
+  KL-42); don't spend LiveKit Inference credits on tests.
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
   (the owner tested the flow on production).
 - **Phase 4 — recruiter onboarding, jobs and applications**
@@ -232,7 +234,7 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
 
 Every AI task has an eval in `services/ai/evals/` (synthetic data); results
 are committed in `evals/results/`. Current: cv_parse 1.0, facts_extract
-0.979, cv_edit 1.0, job_rerank 1.0, job_draft 0.958. Run one after any prompt or model change
+0.979, cv_edit 1.0, job_rerank 1.0, job_draft 0.958, interview_plan 1.0 (about 50 s a plan on MiniMax). Run one after any prompt or model change
 and commit the result; quotas are small, so run them one at a time. A new AI
 task (for example Phase 4's job-description drafting) needs its prompt file,
 a `models.yaml` entry (protected area) and an eval.
