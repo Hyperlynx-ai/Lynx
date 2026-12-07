@@ -29,6 +29,8 @@ lynx_ai/
   job_draft.py        /v1/jobs/draft (job_draft: a recruiter's job description)
   interview_plan.py   /v1/interviews/plan (interview_plan: an interview's questions
                       from the candidate's profile and CV, three difficulty levels)
+  interview_score.py  /v1/interviews/score (interview_score: the scorecard, five
+                      skills per track 1-5 with quotes; code checks the quotes)
   cv.py               CvData, the structured CV (mirror: packages/shared/src/cv.ts)
   files.py            download from signed Storage URLs, DOCX/PDF to text
   tasks.py            make_agent / run_task: model + prompt + usage report

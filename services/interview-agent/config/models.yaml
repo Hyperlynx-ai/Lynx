@@ -91,6 +91,17 @@ tasks:
     fallbacks:
       - google:gemini-3.6-flash
 
+  # Lynx's scorecard for one interview (chunk 5.4, POST /v1/interviews/score):
+  # five skills of the track rated 1-5 with quotes, and coaching per question.
+  # apps/api calls it when the candidate opens an ended interview, who waits on
+  # a "Scoring" screen; a scorecard is about 1,000 output tokens, so MiniMax
+  # gets 120 s before Gemini Flash takes over.
+  interview_score:
+    model: compat:nvidia/minimaxai/minimax-m3.1-flash
+    timeout_s: 120
+    fallbacks:
+      - google:gemini-3.6-flash
+
   # Lynx's interviewer (Phase 5, ADR 0013). Read by services/interview-agent,
   # not by this service; no fallbacks (a live interview can't switch models).
   # LYNX_INTERVIEW_MODE picks how it runs: "realtime" (default) or "pipeline".
