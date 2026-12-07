@@ -133,3 +133,121 @@ export const InterviewFinishedInput = z.object({
   plan: UsedPlan.optional(),
 })
 export type InterviewFinishedInput = z.infer<typeof InterviewFinishedInput>
+
+// Scorecard (5.4) --------------------------------------------------------------
+
+/**
+ * The skills Lynx scores on each track, 1 to 5 each. Fixed per track so
+ * every candidate on a track is scored on the same things, and recruiters
+ * see the same labels. The keys are what services/ai returns.
+ */
+export const SCORE_SKILLS = {
+  behavioral: {
+    communication: "Communication",
+    examples: "Clear examples",
+    ownership: "Ownership",
+    collaboration: "Working with others",
+    reflection: "Learning from experience",
+  },
+  technical: {
+    communication: "Communication",
+    knowledge: "Field knowledge",
+    problem_solving: "Problem solving",
+    hands_on: "Hands-on experience",
+    rigour: "Checking their work",
+  },
+  global_fit: {
+    communication: "Communication",
+    adaptability: "Adapting to a new place",
+    market: "Knowing the target market",
+    planning: "A realistic plan",
+    motivation: "Motivation",
+  },
+  career_coach: {
+    communication: "Communication",
+    self_awareness: "Self-awareness",
+    goals: "Clear goals",
+    job_search: "Job search approach",
+    next_steps: "Next steps",
+  },
+} as const satisfies Record<InterviewTrack, Record<string, string>>
+
+/** A verification interview scoring this or more earns "Lynx Verified" (ADR 0013). */
+export const VERIFIED_MIN_SCORE = 70
+/** How long "Lynx Verified" lasts after the interview. */
+export const VERIFIED_VALID_DAYS = 365
+
+/** Where scoring stands: null until the candidate first opens the interview. */
+export const SCORE_STATUSES = {
+  scoring: "Scoring",
+  done: "Scored",
+  failed: "Not scored",
+  skipped: "Too short to score",
+} as const
+export const ScoreStatus = z.enum(keys(SCORE_STATUSES))
+export type ScoreStatus = z.infer<typeof ScoreStatus>
+
+export const SkillScore = z.object({
+  /** A key of SCORE_SKILLS for the interview's track. */
+  skill: short(40),
+  score: z.number().int().min(1).max(5),
+  /** The candidate's own words, checked against the transcript; null if none fit. */
+  evidence: short(300).nullable(),
+  /** Why this score, one sentence. */
+  note: short(300),
+})
+export type SkillScore = z.infer<typeof SkillScore>
+
+/** For each main question: what a stronger answer would have added. */
+export const QuestionFeedback = z.object({
+  n: z.number().int().min(1).max(INTERVIEW_QUESTIONS),
+  topic: short(100),
+  stronger: short(400),
+})
+
+/** Lynx's scorecard for one interview (5.4). No verdict: people decide (AI-05). */
+export const Scorecard = z.object({
+  /** 0-100: the average skill score times 20 (see overallScore). */
+  overall: z.number().int().min(0).max(100),
+  skills: z.array(SkillScore).min(1).max(5),
+  strengths: z.array(short(300)).max(3),
+  improvements: z.array(short(300)).max(3),
+  questions: z.array(QuestionFeedback).max(INTERVIEW_QUESTIONS),
+  /** Which model scored it, and the rubric version (for audits; no personal data). */
+  model: short(120),
+  rubric: short(20),
+})
+export type Scorecard = z.infer<typeof Scorecard>
+
+/** The rubric's version: change it when SCORE_SKILLS or the scoring prompt changes. */
+export const SCORE_RUBRIC = "2026-12-07"
+
+/** The overall score: the average of the skill scores (1-5) times 20, so 3.5 is 70. */
+export function overallScore(skills: readonly { score: number }[]): number {
+  if (!skills.length) return 0
+  const mean = skills.reduce((sum, s) => sum + s.score, 0) / skills.length
+  return Math.round(mean * 20)
+}
+
+/**
+ * "Lynx Verified" (ADR 0013): a completed verification interview, scored
+ * VERIFIED_MIN_SCORE or more, less than VERIFIED_VALID_DAYS old. Returns
+ * when it stops being valid, or null. Proctoring flags (5.6) will also hold
+ * it while they wait for review.
+ */
+export function verifiedUntil(
+  interview: {
+    kind: string
+    status: string
+    score: number | null
+    endedAt: string | null
+  },
+  now: number = Date.now()
+): Date | null {
+  if (interview.kind !== "verification" || interview.status !== "completed") return null
+  if (interview.score === null || interview.score < VERIFIED_MIN_SCORE || !interview.endedAt) {
+    return null
+  }
+  const until = new Date(Date.parse(interview.endedAt) + VERIFIED_VALID_DAYS * 86_400_000)
+  return until.getTime() > now ? until : null
+}
