@@ -60,7 +60,7 @@ Inngest (ADR 0011).
   added, what was checked. End with the Claude Code line. Commits end with
   a `Co-Authored-By:` line for the agent.
 - **Log every limitation** you can't resolve now in
-  `docs/known-limitations.md` (next free number: **KL-37**) in the same PR.
+  `docs/known-limitations.md` (next free number: **KL-41**) in the same PR.
 - Update `docs/roadmap.md` chunk status (In review / Done) in each PR.
 - **Never edit a migration that was applied** (even locally merged ones):
   add a new one. `node scripts/check-migrations.mjs origin/main` checks it.
@@ -200,7 +200,11 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   2026-12-03: [ADR 0013](decisions/0013-ai-interviews.md). Gemini Live is
   built but **not tested** until the owner has a suitable key (KL-36): test
   only what doesn't need a live interview. 5.1 (agent, interviews table, API,
-  deploy workflow) is in review on `feat/p5-livekit-setup`.
+  deploy workflow) is done: the agent runs on LiveKit Cloud in ap-south and
+  deploys from `main` (#92, #96). 5.2 (interviews page, consent, camera and
+  microphone check, the room, end screen, transcript page) is in review on
+  `feat/p5-interview-room`; the room itself is untested until the Gemini key
+  arrives.
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
   (the owner tested the flow on production).
 - **Phase 4 — recruiter onboarding, jobs and applications**
