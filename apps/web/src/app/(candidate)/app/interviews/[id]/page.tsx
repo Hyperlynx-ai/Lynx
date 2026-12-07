@@ -1,0 +1,130 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+
+import { INTERVIEW_TRACKS } from "@lynx/shared/interviews"
+import { Badge } from "@lynx/ui/components/badge"
+import { Button } from "@lynx/ui/components/button"
+import { Headline } from "@lynx/ui/components/headline"
+import { Notice } from "@lynx/ui/components/notice"
+import { EmptyState } from "@lynx/ui/components/states"
+
+import { getInterview } from "@/lib/interviews/api"
+import { clock, day, STATUS_TONES, statusLabel } from "@/lib/interviews/copy"
+
+export const metadata: Metadata = { title: "Interview" }
+
+type Props = { params: Promise<{ id: string }> }
+
+const breadcrumb = (
+  <p className="text-small text-text-secondary">
+    <Link href="/app/interviews" className="hover:text-text-primary">
+      Interviews
+    </Link>{" "}
+    / Interview
+  </p>
+)
+
+/** One interview: what it was, how it ended, and the transcript (roadmap 5.2). */
+export default async function InterviewPage({ params }: Props) {
+  const { id } = await params
+  const { data, status } = /^[0-9a-f-]{36}$/i.test(id)
+    ? await getInterview(id)
+    : { data: null, status: 404 }
+
+  if (!data) {
+    return (
+      <div className="flex max-w-4xl flex-col gap-gap-md">
+        {breadcrumb}
+        <Headline as="h1" size="title" title="Interview" />
+        {status === 404 ? (
+          <EmptyState
+            title="This interview doesn't exist."
+            description="Your interviews page lists every interview you've had."
+            action={
+              <Button asChild variant="heroSecondary">
+                <Link href="/app/interviews">See your interviews</Link>
+              </Button>
+            }
+          />
+        ) : (
+          <Notice tone="error" title="Couldn't load the interview">
+            The service didn&apos;t answer (HTTP {status}). Try again in a moment.
+          </Notice>
+        )}
+      </div>
+    )
+  }
+
+  const i = data.interview
+  const kind = i.kind === "verification" ? "verification" : "practice"
+  const facts = [
+    day(i.createdAt),
+    i.durationS !== null ? `${Math.max(1, Math.round(i.durationS / 60))} min` : null,
+  ].filter(Boolean)
+
+  return (
+    <div className="flex max-w-4xl flex-col gap-gap-md">
+      {breadcrumb}
+      <Headline
+        as="h1"
+        size="title"
+        title={`${INTERVIEW_TRACKS[i.track]} ${kind} interview`}
+        lede={facts.join(" · ")}
+      />
+      <p className="flex flex-wrap items-center gap-2">
+        <Badge tone={STATUS_TONES[i.status]} dot>
+          {statusLabel(i.status)}
+        </Badge>
+        {i.kind === "verification" ? (
+          <Badge>{i.shareResults ? "Shared with recruiters" : "Not shared"}</Badge>
+        ) : (
+          <Badge>Private</Badge>
+        )}
+      </p>
+
+      <section aria-labelledby="transcript-heading" className="flex flex-col gap-gap-sm">
+        <h2 id="transcript-heading" className="mt-4 text-heading text-text-primary">
+          Transcript
+        </h2>
+        {i.transcript.length === 0 ? (
+          <EmptyState
+            title={
+              i.status === "created" || i.status === "live"
+                ? "The transcript isn't ready yet."
+                : "Nothing was said in this interview."
+            }
+            description={
+              i.status === "created" || i.status === "live"
+                ? "It appears here a minute after the interview ends."
+                : "Start a new interview from your interviews page."
+            }
+          />
+        ) : (
+          <>
+            <p className="text-body text-text-secondary">
+              Written from speech by the AI, so a word here and there may be wrong.
+            </p>
+            <ol className="flex flex-col border-t border-border">
+              {i.transcript.map((line, n) => (
+                <li
+                  key={n}
+                  className="grid gap-x-gap-sm gap-y-1 border-b border-border-subtle py-3 md:grid-cols-[4rem_5rem_1fr]"
+                >
+                  <span className="font-mono text-mono text-text-secondary tabular">
+                    {clock(line.at)}
+                  </span>
+                  <span className="text-label text-text-primary">
+                    {line.role === "interviewer" ? "Lynx" : "You"}
+                  </span>
+                  <p className="min-w-0 text-body [overflow-wrap:anywhere] text-text-secondary">
+                    {line.text}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+      </section>
+    </div>
+  )
+}
