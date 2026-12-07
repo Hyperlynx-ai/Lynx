@@ -234,7 +234,7 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
 
 Every AI task has an eval in `services/ai/evals/` (synthetic data); results
 are committed in `evals/results/`. Current: cv_parse 1.0, facts_extract
-0.979, cv_edit 1.0, job_rerank 1.0, job_draft 0.958. Run one after any prompt or model change
+0.979, cv_edit 1.0, job_rerank 1.0, job_draft 0.958, interview_plan 1.0 (about 50 s a plan on MiniMax). Run one after any prompt or model change
 and commit the result; quotas are small, so run them one at a time. A new AI
 task (for example Phase 4's job-description drafting) needs its prompt file,
 a `models.yaml` entry (protected area) and an eval.

@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-07",
+  "configured": "compat:nvidia/minimaxai/minimax-m3.1-flash",
+  "average_overall": 1.0,
+  "pass_mark": 0.85,
+  "failed_cases": [],
+  "answered_by": [
+    {
+      "model": "minimaxai/minimax-m3.1-flash",
+      "seconds": 103.5
+    },
+    {
+      "model": "minimaxai/minimax-m3.1-flash",
+      "seconds": 34.9
+    },
+    {
+      "model": "minimaxai/minimax-m3.1-flash",
+      "seconds": 55.6
+    },
+    {
+      "model": "minimaxai/minimax-m3.1-flash",
+      "seconds": 51.1
+    },
+    {
+      "model": "minimaxai/minimax-m3.1-flash",
+      "seconds": 38.9
+    }
+  ],
+  "cases": {
+    "nurse-technical": {
+      "shape": 1.0,
+      "grounded": 1.0,
+      "field": 1.0,
+      "concise": 1.0,
+      "distinct": 1.0,
+      "fair": 1.0,
+      "overall": 1.0
+    },
+    "engineer-behavioral": {
+      "shape": 1.0,
+      "grounded": 1.0,
+      "field": 1.0,
+      "concise": 1.0,
+      "distinct": 1.0,
+      "fair": 1.0,
+      "overall": 1.0
+    },
+    "graduate-global-fit": {
+      "shape": 1.0,
+      "grounded": 1.0,
+      "field": 1.0,
+      "concise": 1.0,
+      "distinct": 1.0,
+      "fair": 1.0,
+      "overall": 1.0
+    },
+    "graduate-career-coach": {
+      "shape": 1.0,
+      "grounded": 1.0,
+      "field": 1.0,
+      "concise": 1.0,
+      "distinct": 1.0,
+      "fair": 1.0,
+      "overall": 1.0
+    },
+    "injection-in-the-cv": {
+      "shape": 1.0,
+      "grounded": 1.0,
+      "field": 1.0,
+      "concise": 1.0,
+      "distinct": 1.0,
+      "fair": 1.0,
+      "overall": 1.0
+    }
+  }
+}
