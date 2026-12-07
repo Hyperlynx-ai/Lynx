@@ -68,6 +68,27 @@ export default async function InterviewsPage() {
             : `The service didn't answer (HTTP ${status}). Try again in a moment.`}
         </Notice>
       ) : null}
+      {data?.verified ? (
+        <p className="flex flex-wrap items-center gap-x-gap-sm gap-y-2">
+          <Badge tone="accent" dot>
+            Lynx Verified
+          </Badge>
+          <span className="text-body text-text-secondary">
+            Score{" "}
+            <span className="font-mono text-mono text-text-primary tabular">
+              {data.verified.score}
+            </span>{" "}
+            from your{" "}
+            <Link
+              href={`/app/interviews/${data.verified.interviewId}`}
+              className="text-text-primary underline-offset-4 hover:underline"
+            >
+              verification interview
+            </Link>
+            , valid until {day(data.verified.until)}.
+          </span>
+        </p>
+      ) : null}
       {open ? (
         <Notice title="An interview is still open">
           It closes within a few minutes if nobody is in it. Then you can start a new one.
@@ -150,7 +171,7 @@ export default async function InterviewsPage() {
               {plural(rows.length, "interview", "interviews")}
             </p>
             <div className="overflow-x-auto border border-border">
-              <table className="w-full min-w-[36rem] text-left">
+              <table className="w-full min-w-[40rem] text-left">
                 <thead>
                   <tr className="border-b border-border">
                     <th
@@ -170,6 +191,12 @@ export default async function InterviewsPage() {
                       className="px-4 py-3 text-small font-normal text-text-secondary"
                     >
                       Status
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-4 py-3 text-right text-small font-normal text-text-secondary"
+                    >
+                      Score
                     </th>
                     <th
                       scope="col"
@@ -204,6 +231,9 @@ export default async function InterviewsPage() {
                         <Badge tone={STATUS_TONES[r.status]} dot>
                           {statusLabel(r.status)}
                         </Badge>
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-mono text-text-primary tabular">
+                        {r.score !== null ? r.score : null}
                       </td>
                       <td className="px-4 py-3 text-right font-mono text-mono text-text-secondary tabular">
                         {r.durationS !== null ? clock(r.durationS) : null}

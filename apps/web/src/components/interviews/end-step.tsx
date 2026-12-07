@@ -21,11 +21,11 @@ const POLL_FOR_MS = 45_000
 const OUTCOMES: Partial<Record<InterviewStatus, { title: string; lede: string }>> = {
   completed: {
     title: "Interview finished",
-    lede: "Thanks for talking with Lynx. Your transcript is ready; scores and feedback come in a later update.",
+    lede: "Thanks for talking with Lynx. Your transcript is ready, and Lynx scores your answers when you open it: it takes a minute or two.",
   },
   abandoned: {
     title: "Interview ended early",
-    lede: "It ended before the planned time. You can still read what was said.",
+    lede: "It ended before the planned time. You can still read what was said, and get a scorecard if you answered at least two questions.",
   },
   failed: {
     title: "The interview didn't work",
@@ -56,7 +56,7 @@ const WAITING: Record<EndReason, { title: string; lede: string }> = {
 
 /**
  * After the room (roadmap 5.2): waits for Lynx's report, then says how the
- * interview ended and where the transcript is. Scores arrive with 5.4.
+ * interview ended and leads to the scorecard and transcript (5.4).
  */
 export function EndStep({ interviewId, reason }: { interviewId: string; reason: EndReason }) {
   const [result, setResult] = useState<{
@@ -109,7 +109,7 @@ export function EndStep({ interviewId, reason }: { interviewId: string; reason: 
       <div className="flex flex-wrap items-center gap-gap-md">
         {result?.status === "completed" || result?.status === "abandoned" || gaveUp ? (
           <Button asChild variant="heroPrimary">
-            <Link href={transcriptHref}>Read the transcript</Link>
+            <Link href={transcriptHref}>See your scorecard</Link>
           </Button>
         ) : null}
         <Button asChild variant="heroSecondary">

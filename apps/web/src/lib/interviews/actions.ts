@@ -47,3 +47,18 @@ export async function interviewStatus(
   }
   return { status: data.interview.status, durationS: data.interview.durationS }
 }
+
+export type ScoreResult = { ok: true } | { ok: false; error: string }
+
+/**
+ * Asks Lynx to score an ended interview (5.4). Takes about a minute; the API
+ * makes sure it runs once, so calling it again while it runs is harmless.
+ */
+export async function scoreInterview(id: string): Promise<ScoreResult> {
+  const res = await apiFetchAsUser(`/me/interviews/${encodeURIComponent(id)}/score`, {
+    method: "POST",
+  })
+  if (res.ok) return { ok: true }
+  const body = (await res.json().catch(() => null)) as { error?: string } | null
+  return { ok: false, error: body?.error ?? `http_${res.status}` }
+}

@@ -7,10 +7,12 @@ import {
   VISA_STATUSES,
 } from "@lynx/shared/candidate"
 import { CvData } from "@lynx/shared/cv"
+import { INTERVIEW_TRACKS } from "@lynx/shared/interviews"
 import { Badge } from "@lynx/ui/components/badge"
 import { Notice } from "@lynx/ui/components/notice"
 
 import { CvView } from "@/components/cv/cv-view"
+import { SkillMeter } from "@/components/interviews/skill-meter"
 import type { ApplicantDetails as Details } from "@/lib/applications/api"
 
 import { CvDownload } from "./cv-download"
@@ -55,8 +57,9 @@ function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
 
 /**
  * Everything the company sees about one applicant (applying is consent,
- * ADR 0012): stage and moves, contact details, profile, answers, the note,
- * the CV sent and the history.
+ * ADR 0012): stage and moves, contact details, profile, Lynx's verification
+ * interview when the candidate shares it (5.4), answers, the note, the CV
+ * sent and the history.
  */
 export function ApplicantDetails({ a }: { a: Details }) {
   const name = a.candidate.name ?? "This candidate"
@@ -144,6 +147,40 @@ export function ApplicantDetails({ a }: { a: Details }) {
           ]}
         />
       </Section>
+
+      {a.interview ? (
+        <Section title="Lynx interview">
+          <p className="flex flex-wrap items-center gap-x-gap-sm gap-y-2">
+            {a.interview.verifiedUntil ? (
+              <Badge tone="accent" dot>
+                Lynx Verified
+              </Badge>
+            ) : null}
+            <span className="text-body text-text-secondary">
+              <span className="font-mono text-mono text-text-primary tabular">
+                {a.interview.score}
+              </span>{" "}
+              / 100 · {INTERVIEW_TRACKS[a.interview.track]} verification interview,{" "}
+              {dateFormat.format(new Date(a.interview.endedAt))}
+            </span>
+          </p>
+          <ul className="flex flex-col">
+            {a.interview.skills.map((s) => (
+              <li
+                key={s.skill}
+                className="flex flex-wrap items-center justify-between gap-gap-sm border-b border-border-subtle py-2"
+              >
+                <span className="text-body text-text-primary">{s.label}</span>
+                <SkillMeter score={s.score} label={s.label} />
+              </li>
+            ))}
+          </ul>
+          <p className="text-small text-text-secondary">
+            Scored by Lynx from a spoken interview, each skill from 1 to 5. Lynx Verified means a
+            score of 70 or more in the last 12 months. Use it as one input: you decide.
+          </p>
+        </Section>
+      ) : null}
 
       {a.answers.length ? (
         <Section title="Answers">

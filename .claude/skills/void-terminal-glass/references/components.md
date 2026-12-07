@@ -335,8 +335,32 @@ consent, device check, room, end screen.
 - Proctoring notices are info `Notice`s, never alarms.
 - **End screen:** `Headline` saying how it ended (finished, ended early,
   didn't work, connection dropped), a `LoadingState` while Lynx saves the
-  transcript, the length in mono, then "Read the transcript" (`heroPrimary`)
+  transcript, the length in mono, then "See your scorecard" (`heroPrimary`)
   and "Back to interviews".
+- **Scorecard** (5.4, on the interview page above the transcript): the
+  overall score in mono at `text-title` with "/ 100" in mono grey, beside
+  `Badge`s: `accent` with dot "Lynx Verified until 7 Dec 2027", or neutral
+  "Lynx Verified needs 70 or more", and for verification whether the scores
+  are shared. A `text-small` note says how it's scored and that recruiters
+  see only the scores. Then a ruled list, one row per skill: the label, the
+  `SkillMeter` (five 8x20px blocks, mint when filled, `bg-neutral-tint`
+  otherwise, plus "4/5" in mono; `role="img"` with an `aria-label`), a
+  one-line note, and "You said: “...”" in `text-small`. Then two `Panel`s
+  side by side from `md` ("What went well", "What to work on") and a ruled
+  "Question by question" list (number and topic, then what a stronger
+  answer would add). No verdict word anywhere. While it's being scored: a
+  `LoadingState` and one line saying it takes a minute or two; a failure is
+  an error `Notice` with "Score it again"; too little said is an
+  `EmptyState` ("Too short to score").
+- **Interviews list:** a "Lynx Verified" line above the table when the
+  badge is current (accent `Badge`, the score in mono, a link to the
+  interview, "valid until"); the table has a Score column in mono.
+- **Recruiter view** (applicant panel, "Lynx interview" section, only when
+  the candidate shares a scored verification interview): the accent
+  "Lynx Verified" `Badge` when current, the score in mono "/ 100" with the
+  track and date in grey, a ruled list of skills with `SkillMeter`, and a
+  `text-small` note that the scores are one input and the recruiter
+  decides. Never the transcript, quotes or coaching.
 
 ## Marketing blocks
 
