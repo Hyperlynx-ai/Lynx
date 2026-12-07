@@ -322,9 +322,11 @@ consent, device check, room, end screen.
   a 16:9 frame with a hairline border; Lynx as a calm visual (seven mint bars
   reacting to its voice, the marketing bar-band motif), not a fake face.
 - Status row: "Lynx" with a state `Badge` (listening, thinking, speaking),
-  elapsed time in mono against the planned length ("03:12 / 12:00"). Later:
-  the question "2 of 6" (5.3) and a recording dot (`error` red, pulsing
-  slowly only while recording, 5.5).
+  the main question in `text-small` grey ("Question 2 of 6", "2 of 6" on
+  phones; from Lynx's participant attributes, hidden until the first
+  question), elapsed time in mono against the planned length ("03:12 /
+  12:00"). Later: a recording dot (`error` red, pulsing slowly only while
+  recording, 5.5).
 - Captions under the tiles (`aria-live="polite"`): Lynx's latest line in
   `text-lede`, the candidate's in `text-body` grey; a toggle turns them off.
 - Controls in one row at the bottom: mute, camera, captions, end

@@ -18,7 +18,7 @@ import { Badge } from "@lynx/ui/components/badge"
 import { Button } from "@lynx/ui/components/button"
 import { Notice } from "@lynx/ui/components/notice"
 
-import { clock, PLANNED_SECONDS } from "@/lib/interviews/copy"
+import { clock, PLANNED_SECONDS, questionOf } from "@/lib/interviews/copy"
 
 import type { ChosenDevices } from "./device-check"
 import type { EndReason } from "./end-step"
@@ -179,6 +179,7 @@ function RoomView({
     session.connectionState === ConnectionState.Reconnecting ||
     session.connectionState === ConnectionState.SignalReconnecting
   const camera = session.local.cameraTrack
+  const question = questionOf(agent.attributes)
 
   return (
     <section
@@ -192,9 +193,17 @@ function RoomView({
             {AGENT_STATE_TEXT[agent.state] ?? "Connecting"}
           </Badge>
         </p>
-        <p className="font-mono text-mono text-text-secondary tabular">
-          <span className="text-text-primary">{clock(elapsed)}</span> / {clock(PLANNED_SECONDS)}
-        </p>
+        <div className="flex items-center gap-gap-md">
+          {question ? (
+            <p className="text-small text-text-secondary tabular">
+              <span className="sr-only sm:not-sr-only">Question </span>
+              {question.n} of {question.total}
+            </p>
+          ) : null}
+          <p className="font-mono text-mono text-text-secondary tabular">
+            <span className="text-text-primary">{clock(elapsed)}</span> / {clock(PLANNED_SECONDS)}
+          </p>
+        </div>
       </header>
 
       <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-gap-md p-4 md:p-8">

@@ -60,6 +60,19 @@ export function clock(seconds: number): string {
 
 export const PLANNED_SECONDS = INTERVIEW_MINUTES * 60
 
+/**
+ * Which main question Lynx is on, from the attributes the agent sets on its
+ * participant (services/interview-agent, 5.3). Null before the first one.
+ */
+export function questionOf(
+  attributes: Readonly<Record<string, string>> | undefined
+): { n: number; total: number } | null {
+  const n = Number(attributes?.["lynx.question"])
+  const total = Number(attributes?.["lynx.questions"])
+  if (!Number.isInteger(n) || !Number.isInteger(total) || n < 1 || total < n) return null
+  return { n, total }
+}
+
 /** "6 Dec 2026" (UTC, like the other dates in the app). */
 export function day(value: Date | string): string {
   return new Intl.DateTimeFormat("en-GB", {
