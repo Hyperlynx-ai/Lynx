@@ -3,7 +3,7 @@ import { join } from "node:path"
 
 import { expect, test } from "@playwright/test"
 
-import { onboardedCandidate } from "./helpers"
+import { onboardedCandidate, seedScoredInterview } from "./helpers"
 
 // Chromium's fake camera (a moving test pattern) and microphone (a beep),
 // allowed without the permission prompt.
@@ -62,6 +62,31 @@ test("a candidate sets up a practice interview", async ({ page }) => {
   await start.click()
   await expect(page.getByText("The interview didn't start")).toBeVisible()
   await expect(page.getByText("Interviews aren't switched on yet.")).toBeVisible()
+})
+
+/** Roadmap 5.4: the scorecard, the badge, and an interview too short to score. */
+test("a candidate reads their scorecard", async ({ page }) => {
+  const email = await onboardedCandidate(page, "Sana Score", "scorecard")
+  const id = await seedScoredInterview(email)
+  const short = await seedScoredInterview(email, { kind: "practice", scored: false })
+
+  await page.goto("/app/interviews")
+  await expect(page.getByText("Lynx Verified", { exact: true })).toBeVisible()
+  await expect(page.getByRole("row").filter({ hasText: "Verification" })).toContainText("76")
+
+  await page.goto(`/app/interviews/${id}`)
+  await expect(page.getByText(/^Lynx Verified until /)).toBeVisible()
+  await expect(page.getByText("Scores shared with recruiters")).toBeVisible()
+  await expect(page.getByRole("img", { name: "Field knowledge: 4 out of 5" })).toBeVisible()
+  await expect(page.getByRole("img", { name: "Problem solving: 3 out of 5" })).toBeVisible()
+  await expect(
+    page.getByText("You said: “I used window functions to compute week-over-week change”")
+  ).toBeVisible()
+  await expect(page.getByRole("heading", { name: "What to work on" })).toBeVisible()
+  await expect(page.getByText("Name the users and what changed.")).toBeVisible()
+
+  await page.goto(`/app/interviews/${short}`)
+  await expect(page.getByText("Too short to score.")).toBeVisible()
 })
 
 test("interview links that don't fit go somewhere sensible", async ({ page }) => {

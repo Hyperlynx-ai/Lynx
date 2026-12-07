@@ -228,3 +228,79 @@ export async function publishJob(
   await page.getByRole("button", { name: "Publish job" }).click()
   await expect(page).toHaveURL(/\/recruiter\/jobs\/[0-9a-f-]{36}\?saved=published$/)
 }
+
+/**
+ * Seeds an ended interview that Lynx has "already scored" for a test user,
+ * straight into the local database (the e2e stack has no AI service or
+ * LiveKit). A technical interview scoring 76 by default (skills 4, 4, 3, 4,
+ * 4); `scored: false` seeds one too short to score.
+ */
+export async function seedScoredInterview(
+  email: string,
+  options: { kind?: "practice" | "verification"; share?: boolean; scored?: boolean } = {}
+) {
+  const { kind = "verification", share = kind === "verification", scored = true } = options
+  const { createHash, randomUUID } = await import("node:crypto")
+  const admin = await localAdminClient()
+  const { data: users } = await admin.auth.admin.listUsers({ perPage: 1000 })
+  const user = users.users.find((u) => u.email === email)
+  if (!user) throw new Error(`no user ${email}`)
+  const ended = new Date(Date.now() - 60 * 60_000)
+  const skills = [
+    ["communication", 4, "I compared the totals with the finance sheet every month"],
+    ["knowledge", 4, "I used window functions to compute week-over-week change"],
+    ["problem_solving", 3, null],
+    ["hands_on", 4, "I built the weekly sales dashboard the managers use"],
+    ["rigour", 4, "I traced it to refunds and added them to the view"],
+  ] as const
+  const { data, error } = await admin
+    .from("interviews")
+    .insert({
+      candidate_id: user.id,
+      kind,
+      track: "technical",
+      status: "completed",
+      room_name: `e2e-${randomUUID()}`,
+      agent_key_hash: createHash("sha256").update(randomUUID()).digest("hex"),
+      share_results: share,
+      started_at: new Date(ended.getTime() - 12 * 60_000).toISOString(),
+      ended_at: ended.toISOString(),
+      duration_s: 720,
+      end_reason: "finished_by_lynx",
+      transcript: [
+        { role: "interviewer", text: "Walk me through your sales dashboard.", at: 40 },
+        { role: "candidate", text: "I built the weekly sales dashboard the managers use.", at: 45 },
+      ],
+      ...(scored
+        ? {
+            score_status: "done",
+            score: 76,
+            scored_at: ended.toISOString(),
+            scorecard: {
+              overall: 76,
+              skills: skills.map(([skill, score, evidence]) => ({
+                skill,
+                score,
+                evidence,
+                note: `You showed ${skill.replace("_", " ")} with a real example.`,
+              })),
+              strengths: ["You checked your numbers against another source."],
+              improvements: ["Say what you would automate next time."],
+              questions: [
+                {
+                  n: 1,
+                  topic: "The sales dashboard",
+                  stronger: "Name the users and what changed.",
+                },
+              ],
+              model: "e2e-seed",
+              rubric: "2026-12-07",
+            },
+          }
+        : { score_status: "skipped" }),
+    })
+    .select("id")
+    .single()
+  if (error) throw error
+  return data.id as string
+}
