@@ -9,6 +9,9 @@ export const DAILY_CAPS: Record<string, number> = {
   cv_edit: 60,
   facts_extract: 30,
   job_draft: 30,
+  // One per interview (3 practice a day, verification every 30 days), with
+  // room for an agent retry.
+  interview_plan: 8,
 }
 
 /** Tasks not listed get this cap. */

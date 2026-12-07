@@ -3,6 +3,7 @@
  * live in public.interview_create (covered by pgTAP); `limit` lets a test make
  * the next start fail with a given reason. Never imported by app code.
  */
+import { toBackground } from "../modules/interviews/background.js"
 import type { LiveKitGateway } from "../modules/interviews/livekit.js"
 import {
   InterviewLimitError,
@@ -62,6 +63,19 @@ export function memoryInterviews(names: Record<string, string> = {}) {
     async firstName(userId) {
       return names[userId]?.split(" ")[0] ?? null
     },
+    async background() {
+      return toBackground(
+        {
+          target_roles: ["Data Analyst"],
+          countries: ["AE"],
+          experience_level: "fresher",
+          education_level: "bachelors",
+          pathways: ["job"],
+        },
+        { skills: [{ skills: ["SQL"] }] },
+        []
+      )
+    },
     async markStarted(id, model) {
       const row = rows.get(id)
       if (!row || row.status !== "created") return false
@@ -77,6 +91,7 @@ export function memoryInterviews(names: Record<string, string> = {}) {
         duration_s: report.durationS,
         end_reason: report.reason || null,
         transcript: report.transcript,
+        plan: report.plan ?? null,
       })
       return (await store.get(id))!
     },

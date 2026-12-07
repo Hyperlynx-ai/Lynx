@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { InterviewFinishedInput, InterviewStatus } from "../../shared/interviews.js"
+import { type Background, PLAN_FACT_CATEGORIES, toBackground } from "./background.js"
 
 /** Refusals from public.interview_create, by their message. */
 export class InterviewLimitError extends Error {
@@ -67,6 +68,8 @@ export interface InterviewStore {
   keyHash(id: string): Promise<string | null>
   listForCandidate(userId: string): Promise<InterviewRow[]>
   firstName(userId: string): Promise<string | null>
+  /** What the interview planner may know about the candidate (5.3). */
+  background(userId: string): Promise<Background>
   /** created -> live. Returns false if it wasn't waiting to start. */
   markStarted(id: string, model: string): Promise<boolean>
   /** created/live -> the reported end. Returns the row, or null if it had already ended. */
@@ -150,6 +153,46 @@ export function createSupabaseInterviewStore(db: SupabaseClient): InterviewStore
       const full = (data as { full_name: string | null } | null)?.full_name?.trim()
       return full ? (full.split(/\s+/)[0] ?? null) : null
     },
+    async background(userId) {
+      const [profile, facts] = await Promise.all([
+        db
+          .from("candidates")
+          .select(
+            "target_roles, countries, experience_level, education_level, pathways, matching_cv_version_id"
+          )
+          .eq("user_id", userId)
+          .maybeSingle(),
+        db
+          .from("lynx_facts")
+          .select("text")
+          .eq("user_id", userId)
+          .in("category", [...PLAN_FACT_CATEGORIES])
+          .order("updated_at", { ascending: false })
+          .limit(20),
+      ])
+      if (profile.error) throw profile.error
+      if (facts.error) throw facts.error
+      const candidate = profile.data as
+        (Parameters<typeof toBackground>[0] & { matching_cv_version_id: string | null }) | null
+      // The CV chosen for matching, else the newest parsed one.
+      const versions = db
+        .from("cv_versions")
+        .select("data, cvs!inner(status)")
+        .eq("user_id", userId)
+      const cv = await (
+        candidate?.matching_cv_version_id
+          ? versions.eq("id", candidate.matching_cv_version_id)
+          : versions.eq("cvs.status", "parsed").order("created_at", { ascending: false })
+      )
+        .limit(1)
+        .maybeSingle()
+      if (cv.error) throw cv.error
+      return toBackground(
+        candidate,
+        (cv.data as { data: Record<string, unknown> } | null)?.data ?? null,
+        ((facts.data ?? []) as { text: string }[]).map((f) => f.text)
+      )
+    },
     async markStarted(id, model) {
       const { data, error } = await db
         .from("interviews")
@@ -169,6 +212,7 @@ export function createSupabaseInterviewStore(db: SupabaseClient): InterviewStore
           duration_s: report.durationS,
           end_reason: report.reason || null,
           transcript: report.transcript,
+          plan: report.plan ?? null,
         })
         .eq("id", id)
         .in("status", ["created", "live"])
