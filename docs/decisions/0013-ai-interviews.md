@@ -96,6 +96,31 @@ Recordings are kept 30 days until Supabase Pro, then the policy's 180 days.
 interview scoring 70/100 or more with no proctoring flag left unreviewed,
 shown with its date, valid 12 months.
 
+Built in 5.4 as a focused scorecard (owner, 2026-12-07). Each track has five
+skills, communication first (`SCORE_SKILLS` in `packages/shared`; their
+meanings in `services/ai/lynx_ai/interview_score.py`). `services/ai`'s
+`interview_score` task reads the transcript with the questions asked and
+rates each skill from 1 to 5 against fixed anchors, relative to the
+candidate's level, with a quote as evidence and a one-line note; it adds up
+to three strengths, three things to work on and, per main question, what a
+stronger answer would add. Code checks the model's work: exactly the track's
+skills, each once, and a quote is kept only when its words appear in that
+order in what the candidate said. `apps/api` computes the overall score
+(mean of the skills x 20, so 0-100) and stores the scorecard on the
+interview (`score`, `scorecard`, `scored_at`, rubric version
+`SCORE_RUBRIC`). There is no verdict or label (AI-05); the score is
+guidance. Scoring runs when the candidate first opens an ended interview
+(`POST /me/interviews/:id/score`, synchronous like CV parsing, since Vercel
+has no background jobs), guarded by a lock (`score_status` "scoring", stale
+after 5 minutes) so it runs once; a failure can be retried and each try is
+an `ai_calls` row (capped at 6 a day). An interview where the candidate said
+fewer than 60 words or answered fewer than two times is marked "too short"
+without an AI call. The badge is worked out when read (`verifiedUntil`),
+never stored, so the 12 months and the proctoring hold (5.6) need no job.
+Recruiters see, in the applicant panel of their own jobs, the newest shared
+verification interview: the badge, the overall and skill scores and the
+date, never the transcript or the coaching text.
+
 **Proctoring (5.6)** (owner): flag, never fail (AI-05). Events with times,
 small snapshots only at flagged moments, an integrity summary (clear, minor,
 needs review) on the scorecard, and an admin review queue; "needs review"
@@ -121,3 +146,7 @@ exists. The video avatar (5.8) is left out for now.
   slow or down, interviews use Lynx's own questions and aren't grounded in
   the CV. The pipeline and OpenAI modes are as untested as Gemini Live
   (KL-42).
+- Scores appear only once the candidate opens the ended interview (KL-43),
+  and come from free models (KL-44); the evals in
+  `services/ai/evals/interview_score.py` check the scoring on synthetic
+  transcripts.

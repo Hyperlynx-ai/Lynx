@@ -204,7 +204,11 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   deploys from `main` (#92, #96). 5.2 (interviews page, consent, camera and
   microphone check, the room, end screen, transcript page) is done (#97).
   5.3 (question plans from the CV and profile, adaptive difficulty, the
-  realtime and pipeline modes) is in review on `feat/p5-interview-brain`.
+  realtime and pipeline modes) is done (#98). 5.4 (the scorecard: five
+  skills per track scored 1-5 with quotes, overall /100, coaching, the
+  "Lynx Verified" badge at 70+ for 12 months, and the badge and scores in
+  the recruiter's applicant panel) is in review on `feat/p5-scorecard`;
+  scoring runs when the candidate opens the ended interview (KL-43).
   The room and both modes are untested until the Gemini key arrives (KL-36,
   KL-42); don't spend LiveKit Inference credits on tests.
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
@@ -234,7 +238,7 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
 
 Every AI task has an eval in `services/ai/evals/` (synthetic data); results
 are committed in `evals/results/`. Current: cv_parse 1.0, facts_extract
-0.979, cv_edit 1.0, job_rerank 1.0, job_draft 0.958, interview_plan 1.0 (about 50 s a plan on MiniMax). Run one after any prompt or model change
+0.979, cv_edit 1.0, job_rerank 1.0, job_draft 0.958, interview_plan 1.0 (about 50 s a plan on MiniMax), interview_score 0.993 (60-80 s a scorecard on MiniMax). Run one after any prompt or model change
 and commit the result; quotas are small, so run them one at a time. A new AI
 task (for example Phase 4's job-description drafting) needs its prompt file,
 a `models.yaml` entry (protected area) and an eval.
