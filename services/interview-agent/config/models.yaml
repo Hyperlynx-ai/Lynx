@@ -81,13 +81,14 @@ tasks:
 
   # The questions for one interview from the candidate's profile and CV
   # (chunk 5.3, POST /v1/interviews/plan). apps/api calls it once when Lynx
-  # starts an interview; the agent uses its own plan if this fails, so the
-  # time limits are short.
+  # starts an interview, and the plan is needed about two minutes later; the
+  # agent stops waiting after 120 s and uses its own questions. Measured
+  # 2026-12-07 (one plan, about 650 output tokens): MiniMax ~52 s, Gemini
+  # Flash ~16 s; GLM 5.3 Flash didn't answer within 200 s, so it is left out.
   interview_plan:
     model: compat:nvidia/minimaxai/minimax-m3.1-flash
-    timeout_s: 25
+    timeout_s: 60
     fallbacks:
-      - compat:nvidia/z-ai/glm-5.3-flash
       - google:gemini-3.6-flash
 
   # Lynx's interviewer (Phase 5, ADR 0013). Read by services/interview-agent,

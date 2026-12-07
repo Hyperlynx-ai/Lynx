@@ -19,7 +19,7 @@ log = logging.getLogger("lynx.interview")
 EndStatus = Literal["completed", "abandoned", "no_show", "failed"]
 
 #: services/ai tries up to three models (25 s each) before giving up.
-PLAN_TIMEOUT_SECONDS = 80.0
+PLAN_TIMEOUT_SECONDS = 120.0
 
 
 @dataclass(frozen=True)
