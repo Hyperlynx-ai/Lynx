@@ -297,14 +297,44 @@ All on `bg-surface`, 1px `border`, 0 radius, `shadow-popover`.
 
 ## Interview room (Phase 5)
 
-- Full-screen black; the candidate's camera in a 16:9 frame with a hairline
-  border; Lynx as a calm visual (a mint waveform or bar band reacting to
-  speech, the marketing bar-band motif), not a fake face.
-- Status row: recording dot (`error` red, pulsing slowly only while
-  recording), elapsed time in mono, question "2 of 6".
-- Controls in one row at the bottom: mute, camera, end (`heroSecondary`, not
-  red fill), all with labels for screen readers.
+Setup runs on one page (`/app/interviews/new`, built in 5.2) in four steps:
+consent, device check, room, end screen.
+
+- **Choosing an interview** (`/app/interviews`): kind and track are radio
+  groups drawn as `ChoiceCard`s (a ruled box per option, native radio,
+  `has-checked` mint border and dot, a `text-small` note under the
+  description such as "2 of 3 left today"; a disabled option says when it
+  comes back). One `heroPrimary` "Set up interview" under them.
+- **Consent:** `Headline` + lede, then one `Panel` with a ruled list of
+  plain facts (who hears and sees the candidate, what is kept, who sees the
+  results), the share choice for verification (on by default), the required
+  consent `Checkbox`, and `heroPrimary` "Check camera and microphone",
+  disabled until consent. Describe only what happens today: recording and
+  proctoring add their own lines when they ship.
+- **Device check:** mirrored 16:9 camera preview (hairline, `bg-surface`)
+  beside a ruled list of checks (Camera, Microphone with a 4px mint level
+  meter, Light, Sharpness, Framing), each a label and a `Badge`: `accent`
+  when fine, `warning` with a one-line tip when it could be better, `neutral`
+  while waiting. Light, sharpness and framing are advice and never block the
+  start; a blocked or missing device is an error `Notice` with "Try again".
+  Device `Select`s appear only when there is more than one.
+- **Room:** full-screen black over the app shell; the candidate's camera in
+  a 16:9 frame with a hairline border; Lynx as a calm visual (seven mint bars
+  reacting to its voice, the marketing bar-band motif), not a fake face.
+- Status row: "Lynx" with a state `Badge` (listening, thinking, speaking),
+  elapsed time in mono against the planned length ("03:12 / 12:00"). Later:
+  the question "2 of 6" (5.3) and a recording dot (`error` red, pulsing
+  slowly only while recording, 5.5).
+- Captions under the tiles (`aria-live="polite"`): Lynx's latest line in
+  `text-lede`, the candidate's in `text-body` grey; a toggle turns them off.
+- Controls in one row at the bottom: mute, camera, captions, end
+  (`heroSecondary`, not red fill), all with labels for screen readers. End
+  asks once inline ("End the interview now? It still counts...").
 - Proctoring notices are info `Notice`s, never alarms.
+- **End screen:** `Headline` saying how it ended (finished, ended early,
+  didn't work, connection dropped), a `LoadingState` while Lynx saves the
+  transcript, the length in mono, then "Read the transcript" (`heroPrimary`)
+  and "Back to interviews".
 
 ## Marketing blocks
 
