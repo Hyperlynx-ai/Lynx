@@ -12,11 +12,23 @@ import {
   InterviewStatus,
   InterviewTrack,
   PlannedQuestion,
+  Scorecard,
+  ScoreStatus,
   StartInterviewInput,
   TranscriptEntry,
+  verifiedUntil,
 } from "../../shared/interviews.js"
 import { type AiClient, AiError } from "../ai/client.js"
 import type { LiveKitGateway } from "./livekit.js"
+import {
+  enoughToScore,
+  parseTranscript,
+  SCORABLE,
+  scoreRequest,
+  ScoreReply,
+  SCORING_STALE_MS,
+  toScorecard,
+} from "./scoring.js"
 import { InterviewLimitError, type InterviewRow, type InterviewStore } from "./store.js"
 
 const ErrorResponse = z.object({ error: z.string() })
@@ -35,7 +47,28 @@ const Interview = z.object({
   endedAt: z.string().nullable(),
   durationS: z.number().nullable(),
   createdAt: z.string(),
+  /** Scoring (5.4): null until the candidate first opens the ended interview. */
+  scoreStatus: ScoreStatus.nullable(),
+  score: z.number().nullable(),
+  /** When "Lynx Verified" from this interview ends, or null if it doesn't give it. */
+  verifiedUntil: z.string().nullable(),
 })
+
+const parseScorecard = (raw: unknown) =>
+  Scorecard.nullable()
+    .catch(null)
+    .parse(raw ?? null)
+
+const verifiedFrom = (row: InterviewRow, now = Date.now()) =>
+  verifiedUntil(
+    {
+      kind: row.kind,
+      status: row.status,
+      score: row.score_status === "done" ? row.score : null,
+      endedAt: row.ended_at,
+    },
+    now
+  )
 
 const toInterview = (row: InterviewRow): z.infer<typeof Interview> => ({
   id: row.id,
@@ -48,6 +81,31 @@ const toInterview = (row: InterviewRow): z.infer<typeof Interview> => ({
   endedAt: row.ended_at,
   durationS: row.duration_s,
   createdAt: row.created_at,
+  scoreStatus: row.score_status,
+  score: row.score_status === "done" ? row.score : null,
+  verifiedUntil: verifiedFrom(row)?.toISOString() ?? null,
+})
+
+/** The candidate's current "Lynx Verified" interview, if any (newest first in `rows`). */
+export function currentVerification(rows: InterviewRow[], now = Date.now()) {
+  for (const row of rows) {
+    const until = verifiedFrom(row, now)
+    if (until) return { interviewId: row.id, score: row.score!, until: until.toISOString() }
+  }
+  return null
+}
+
+const Verified = z.object({ interviewId: z.string(), score: z.number(), until: z.string() })
+
+const InterviewDetail = Interview.extend({
+  transcript: z.array(TranscriptEntry),
+  scorecard: Scorecard.nullable(),
+})
+
+const detail = (row: InterviewRow): z.infer<typeof InterviewDetail> => ({
+  ...toInterview(row),
+  transcript: parseTranscript(row.transcript),
+  scorecard: row.score_status === "done" ? parseScorecard(row.scorecard) : null,
 })
 
 /** SHA-256 (hex) of an interview's agent key. */
@@ -188,7 +246,7 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
         ...doc,
         summary: "The candidate's interviews, newest first",
         response: {
-          200: z.object({ interviews: z.array(Interview) }),
+          200: z.object({ interviews: z.array(Interview), verified: Verified.nullable() }),
           403: ErrorResponse,
           503: ErrorResponse,
         },
@@ -197,7 +255,7 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
     async (request, reply) => {
       if (!store) return reply.code(503).send({ error: "interviews_not_configured" })
       const rows = await store.listForCandidate(request.user!.id)
-      return { interviews: rows.map(toInterview) }
+      return { interviews: rows.map(toInterview), verified: currentVerification(rows) }
     }
   )
 
@@ -207,10 +265,10 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
       preHandler: candidate,
       schema: {
         ...doc,
-        summary: "One of the candidate's interviews, with its transcript",
+        summary: "One of the candidate's interviews, with its transcript and scorecard",
         params: z.object({ id: z.uuid() }),
         response: {
-          200: z.object({ interview: Interview.extend({ transcript: z.array(TranscriptEntry) }) }),
+          200: z.object({ interview: InterviewDetail }),
           403: ErrorResponse,
           404: ErrorResponse,
           503: ErrorResponse,
@@ -223,8 +281,84 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
       if (!row || row.candidate_id !== request.user!.id) {
         return reply.code(404).send({ error: "not_found" })
       }
-      const transcript = z.array(TranscriptEntry).catch([]).parse(row.transcript)
-      return { interview: { ...toInterview(row), transcript } }
+      return { interview: detail(row) }
+    }
+  )
+
+  app.post(
+    "/me/interviews/:id/score",
+    {
+      preHandler: candidate,
+      schema: {
+        ...doc,
+        summary:
+          "Score an ended interview (5.4). Runs once; the page calls it when the candidate opens the interview",
+        params: z.object({ id: z.uuid() }),
+        response: {
+          200: z.object({ interview: InterviewDetail }),
+          403: ErrorResponse,
+          404: ErrorResponse,
+          409: ErrorResponse,
+          429: ErrorResponse,
+          502: ErrorResponse,
+          503: ErrorResponse,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!store) return reply.code(503).send({ error: "interviews_not_configured" })
+      const userId = request.user!.id
+      const row = await store.get(request.params.id)
+      if (!row || row.candidate_id !== userId) return reply.code(404).send({ error: "not_found" })
+      if (!(SCORABLE as readonly string[]).includes(row.status)) {
+        return reply.code(409).send({ error: "not_scorable" })
+      }
+      if (row.score_status === "done" || row.score_status === "skipped") {
+        return { interview: detail(row) }
+      }
+      if (!aiClient) return reply.code(503).send({ error: "ai_not_configured" })
+
+      const staleBefore = new Date(Date.now() - SCORING_STALE_MS).toISOString()
+      if (!(await store.claimScoring(row.id, staleBefore))) {
+        return reply.code(409).send({ error: "scoring_in_progress" })
+      }
+      const transcript = parseTranscript(row.transcript)
+      // Too little said: no AI call, and no score.
+      if (!enoughToScore(transcript)) {
+        return { interview: detail((await store.saveScore(row.id, { status: "skipped" }))!) }
+      }
+
+      let saved: InterviewRow | null
+      try {
+        const answer = await aiClient.call(
+          "interview_score",
+          "/v1/interviews/score",
+          scoreRequest(row, transcript, await store.plan(row.id)),
+          userId,
+          ScoreReply
+        )
+        const card = toScorecard(InterviewTrack.parse(row.track), answer)
+        saved = await store.saveScore(
+          row.id,
+          card ? { status: "done", score: card.overall, scorecard: card } : { status: "skipped" }
+        )
+      } catch (error) {
+        await store.saveScore(row.id, { status: "failed" })
+        if (error instanceof AiError) {
+          if (error.code === "capped") return reply.code(429).send({ error: "daily_limit" })
+          if (error.code === "not_configured") {
+            return reply.code(503).send({ error: "ai_not_configured" })
+          }
+          request.log.warn({ interviewId: row.id }, "interview scoring failed")
+          return reply.code(502).send({ error: "scoring_failed" })
+        }
+        if (error instanceof z.ZodError) {
+          request.log.warn({ interviewId: row.id }, "interview scorecard didn't fit")
+          return reply.code(502).send({ error: "scoring_failed" })
+        }
+        throw error
+      }
+      return { interview: detail(saved!) }
     }
   )
 

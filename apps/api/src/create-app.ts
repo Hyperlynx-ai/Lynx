@@ -259,6 +259,7 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     applicationStore,
     recruiterStore,
     postingStore,
+    interviewStore,
   })
   await app.register(interviewRoutes, {
     requireUser,

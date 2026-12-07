@@ -11013,6 +11013,62 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "interview": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "track": {
+                              "type": "string",
+                              "enum": [
+                                "behavioral",
+                                "technical",
+                                "global_fit",
+                                "career_coach"
+                              ]
+                            },
+                            "endedAt": {
+                              "type": "string"
+                            },
+                            "score": {
+                              "type": "number"
+                            },
+                            "verifiedUntil": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "skills": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "skill": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "score": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "skill",
+                                  "label",
+                                  "score"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "track",
+                            "endedAt",
+                            "score",
+                            "verifiedUntil",
+                            "skills"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -11028,7 +11084,8 @@
                         "contact",
                         "profile",
                         "cv",
-                        "history"
+                        "history",
+                        "interview"
                       ],
                       "additionalProperties": false
                     }
@@ -11562,6 +11619,24 @@
                         },
                         "createdAt": {
                           "type": "string"
+                        },
+                        "scoreStatus": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "scoring",
+                            "done",
+                            "failed",
+                            "skipped"
+                          ]
+                        },
+                        "score": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "verifiedUntil": {
+                          "nullable": true,
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -11574,7 +11649,10 @@
                         "startedAt",
                         "endedAt",
                         "durationS",
-                        "createdAt"
+                        "createdAt",
+                        "scoreStatus",
+                        "score",
+                        "verifiedUntil"
                       ],
                       "additionalProperties": false
                     },
@@ -11794,6 +11872,24 @@
                           },
                           "createdAt": {
                             "type": "string"
+                          },
+                          "scoreStatus": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "scoring",
+                              "done",
+                              "failed",
+                              "skipped"
+                            ]
+                          },
+                          "score": {
+                            "nullable": true,
+                            "type": "number"
+                          },
+                          "verifiedUntil": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -11806,14 +11902,39 @@
                           "startedAt",
                           "endedAt",
                           "durationS",
-                          "createdAt"
+                          "createdAt",
+                          "scoreStatus",
+                          "score",
+                          "verifiedUntil"
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "verified": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "interviewId": {
+                          "type": "string"
+                        },
+                        "score": {
+                          "type": "number"
+                        },
+                        "until": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "interviewId",
+                        "score",
+                        "until"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
-                    "interviews"
+                    "interviews",
+                    "verified"
                   ],
                   "additionalProperties": false
                 }
@@ -11863,7 +11984,7 @@
     },
     "/me/interviews/{id}": {
       "get": {
-        "summary": "One of the candidate's interviews, with its transcript",
+        "summary": "One of the candidate's interviews, with its transcript and scorecard",
         "tags": [
           "candidate"
         ],
@@ -11947,6 +12068,24 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "scoreStatus": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "scoring",
+                            "done",
+                            "failed",
+                            "skipped"
+                          ]
+                        },
+                        "score": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "verifiedUntil": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "transcript": {
                           "type": "array",
                           "items": {
@@ -11976,6 +12115,123 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "scorecard": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "overall": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "skills": {
+                              "minItems": 1,
+                              "maxItems": 5,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "skill": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 40
+                                  },
+                                  "score": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 5
+                                  },
+                                  "evidence": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  },
+                                  "note": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  }
+                                },
+                                "required": [
+                                  "skill",
+                                  "score",
+                                  "evidence",
+                                  "note"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "strengths": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              }
+                            },
+                            "improvements": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              }
+                            },
+                            "questions": {
+                              "maxItems": 6,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "n": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 6
+                                  },
+                                  "topic": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 100
+                                  },
+                                  "stronger": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 400
+                                  }
+                                },
+                                "required": [
+                                  "n",
+                                  "topic",
+                                  "stronger"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "model": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "rubric": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 20
+                            }
+                          },
+                          "required": [
+                            "overall",
+                            "skills",
+                            "strengths",
+                            "improvements",
+                            "questions",
+                            "model",
+                            "rubric"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -11989,7 +12245,11 @@
                         "endedAt",
                         "durationS",
                         "createdAt",
-                        "transcript"
+                        "scoreStatus",
+                        "score",
+                        "verifiedUntil",
+                        "transcript",
+                        "scorecard"
                       ],
                       "additionalProperties": false
                     }
@@ -12022,6 +12282,403 @@
             }
           },
           "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/interviews/{id}/score": {
+      "post": {
+        "summary": "Score an ended interview (5.4). Runs once; the page calls it when the candidate opens the interview",
+        "tags": [
+          "candidate"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "interview": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "practice",
+                            "verification",
+                            "job"
+                          ]
+                        },
+                        "track": {
+                          "type": "string",
+                          "enum": [
+                            "behavioral",
+                            "technical",
+                            "global_fit",
+                            "career_coach"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "created",
+                            "live",
+                            "completed",
+                            "no_show",
+                            "failed",
+                            "abandoned"
+                          ]
+                        },
+                        "shareResults": {
+                          "type": "boolean"
+                        },
+                        "shareRecording": {
+                          "type": "boolean"
+                        },
+                        "startedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "endedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "durationS": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "scoreStatus": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "scoring",
+                            "done",
+                            "failed",
+                            "skipped"
+                          ]
+                        },
+                        "score": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "verifiedUntil": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "transcript": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "interviewer",
+                                  "candidate"
+                                ]
+                              },
+                              "text": {
+                                "type": "string",
+                                "maxLength": 4000
+                              },
+                              "at": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 86400
+                              }
+                            },
+                            "required": [
+                              "role",
+                              "text",
+                              "at"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "scorecard": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "overall": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "skills": {
+                              "minItems": 1,
+                              "maxItems": 5,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "skill": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 40
+                                  },
+                                  "score": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 5
+                                  },
+                                  "evidence": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  },
+                                  "note": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  }
+                                },
+                                "required": [
+                                  "skill",
+                                  "score",
+                                  "evidence",
+                                  "note"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "strengths": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              }
+                            },
+                            "improvements": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              }
+                            },
+                            "questions": {
+                              "maxItems": 6,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "n": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 6
+                                  },
+                                  "topic": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 100
+                                  },
+                                  "stronger": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 400
+                                  }
+                                },
+                                "required": [
+                                  "n",
+                                  "topic",
+                                  "stronger"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "model": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "rubric": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 20
+                            }
+                          },
+                          "required": [
+                            "overall",
+                            "skills",
+                            "strengths",
+                            "improvements",
+                            "questions",
+                            "model",
+                            "rubric"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "track",
+                        "status",
+                        "shareResults",
+                        "shareRecording",
+                        "startedAt",
+                        "endedAt",
+                        "durationS",
+                        "createdAt",
+                        "scoreStatus",
+                        "score",
+                        "verifiedUntil",
+                        "transcript",
+                        "scorecard"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "interview"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "502": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -12172,6 +12829,266 @@
             }
           },
           "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/interviews/{id}/plan": {
+      "get": {
+        "summary": "The questions for this interview, from the candidate's profile and CV (5.3)",
+        "tags": [
+          "interview-agent"
+        ],
+        "description": "Calls services/ai once (logged in ai_calls, counted against the candidate's daily cap). The agent uses its own plan when this fails.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plan": {
+                      "type": "object",
+                      "properties": {
+                        "fieldOfWork": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "student",
+                            "fresher",
+                            "junior",
+                            "mid",
+                            "senior"
+                          ]
+                        },
+                        "strengths": {
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          }
+                        },
+                        "gaps": {
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          }
+                        },
+                        "claims": {
+                          "maxItems": 2,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "questions": {
+                          "minItems": 5,
+                          "maxItems": 5,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "stage": {
+                                "type": "string",
+                                "enum": [
+                                  "cv",
+                                  "track",
+                                  "motivation"
+                                ]
+                              },
+                              "topic": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              "easier": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              },
+                              "standard": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              },
+                              "harder": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              }
+                            },
+                            "required": [
+                              "stage",
+                              "topic",
+                              "easier",
+                              "standard",
+                              "harder"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "fieldOfWork",
+                        "level",
+                        "strengths",
+                        "gaps",
+                        "claims",
+                        "questions"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "plan"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "502": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -12409,6 +13326,160 @@
                   "reason": {
                     "type": "string",
                     "maxLength": 60
+                  },
+                  "plan": {
+                    "type": "object",
+                    "properties": {
+                      "fieldOfWork": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "level": {
+                        "type": "string",
+                        "enum": [
+                          "student",
+                          "fresher",
+                          "junior",
+                          "mid",
+                          "senior"
+                        ]
+                      },
+                      "strengths": {
+                        "maxItems": 4,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        }
+                      },
+                      "gaps": {
+                        "maxItems": 3,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        }
+                      },
+                      "claims": {
+                        "maxItems": 2,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        }
+                      },
+                      "questions": {
+                        "minItems": 5,
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "stage": {
+                              "type": "string",
+                              "enum": [
+                                "cv",
+                                "track",
+                                "motivation"
+                              ]
+                            },
+                            "topic": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "easier": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 300
+                            },
+                            "standard": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 300
+                            },
+                            "harder": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 300
+                            }
+                          },
+                          "required": [
+                            "stage",
+                            "topic",
+                            "easier",
+                            "standard",
+                            "harder"
+                          ]
+                        }
+                      },
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "ai",
+                          "fallback"
+                        ]
+                      },
+                      "asked": {
+                        "maxItems": 6,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "n": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 6
+                            },
+                            "topic": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "level": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 3
+                            },
+                            "previous": {
+                              "type": "string",
+                              "enum": [
+                                "strong",
+                                "adequate",
+                                "weak",
+                                "none"
+                              ]
+                            },
+                            "at": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 86400
+                            }
+                          },
+                          "required": [
+                            "n",
+                            "topic",
+                            "level",
+                            "previous",
+                            "at"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "fieldOfWork",
+                      "level",
+                      "strengths",
+                      "gaps",
+                      "claims",
+                      "questions",
+                      "source",
+                      "asked"
+                    ]
                   }
                 },
                 "required": [
