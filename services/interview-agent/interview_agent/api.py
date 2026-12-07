@@ -8,7 +8,7 @@ transcript when it ends. apps/api checks the key against its hash.
 import asyncio
 import logging
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
 import httpx
 
@@ -17,6 +17,9 @@ from .job import InterviewJob
 log = logging.getLogger("lynx.interview")
 
 EndStatus = Literal["completed", "abandoned", "no_show", "failed"]
+
+#: services/ai tries up to three models (25 s each) before giving up.
+PLAN_TIMEOUT_SECONDS = 80.0
 
 
 @dataclass(frozen=True)
@@ -48,19 +51,28 @@ class LynxApi:
     async def aclose(self) -> None:
         await self._client.aclose()
 
-    async def _request(self, method: str, path: str, json: object = None) -> httpx.Response:
-        """Up to three tries on network errors and 5xx; 4xx fails at once."""
+    async def _request(
+        self,
+        method: str,
+        path: str,
+        json: object = None,
+        tries: int = 3,
+        http_timeout_s: float | None = None,
+    ) -> httpx.Response:
+        """Up to `tries` tries on network errors and 5xx; 4xx fails at once."""
         last: Exception | None = None
-        for attempt in range(3):
+        for attempt in range(tries):
             try:
-                res = await self._client.request(method, path, json=json)
+                res = await self._client.request(
+                    method, path, json=json, timeout=http_timeout_s or httpx.USE_CLIENT_DEFAULT
+                )
                 if res.status_code < 500:
                     res.raise_for_status()
                     return res
                 last = httpx.HTTPStatusError("server error", request=res.request, response=res)
             except httpx.TransportError as error:
                 last = error
-            if attempt < 2:
+            if attempt < tries - 1:
                 await asyncio.sleep(self._retry_delay * (attempt + 1))
         assert last is not None
         raise last
@@ -75,6 +87,12 @@ class LynxApi:
             candidate_identity=str(data["candidateIdentity"]),
         )
 
+    async def plan(self, http_timeout_s: float = PLAN_TIMEOUT_SECONDS) -> dict[str, Any]:
+        """The questions services/ai planned from the candidate's CV and profile
+        (5.3). One try only: each try is an AI call on the candidate's daily cap."""
+        res = await self._request("GET", "/plan", tries=1, http_timeout_s=http_timeout_s)
+        return dict(res.json()["plan"])
+
     async def started(self, model: str) -> None:
         await self._request("POST", "/started", {"model": model})
 
@@ -84,14 +102,14 @@ class LynxApi:
         transcript: list[dict[str, object]],
         duration_s: int,
         reason: str,
+        plan: dict[str, Any] | None = None,
     ) -> None:
-        await self._request(
-            "POST",
-            "/finished",
-            {
-                "status": status,
-                "transcript": transcript,
-                "durationS": max(0, duration_s),
-                "reason": reason[:60],
-            },
-        )
+        body: dict[str, Any] = {
+            "status": status,
+            "transcript": transcript,
+            "durationS": max(0, duration_s),
+            "reason": reason[:60],
+        }
+        if plan is not None:
+            body["plan"] = plan
+        await self._request("POST", "/finished", body)

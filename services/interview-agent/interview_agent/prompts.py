@@ -25,7 +25,21 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8").strip()
 
 
-def instructions(context: InterviewContext, prompts_dir: Path = PROMPTS_DIR) -> str:
+#: What Lynx is told about the camera, by whether its model can see it.
+CAMERA = {
+    True: (
+        "You can see their camera. Don't comment on their appearance, background "
+        "or surroundings, and never accuse them of anything."
+    ),
+    False: (
+        "You can't see their camera in this interview. Never say or suggest that you can see them."
+    ),
+}
+
+
+def instructions(
+    context: InterviewContext, prompts_dir: Path = PROMPTS_DIR, *, sees_camera: bool = True
+) -> str:
     """The interviewer prompt with the interview's details filled in. Only the
     first name reaches the model (no other personal data in the prompt)."""
     if context.track not in TRACK_LABELS:
@@ -37,6 +51,7 @@ def instructions(context: InterviewContext, prompts_dir: Path = PROMPTS_DIR) -> 
         track_label=TRACK_LABELS[context.track],
         track_brief=_read(prompts_dir / "tracks" / f"{context.track}.md"),
         minutes=context.minutes,
+        camera=CAMERA[sees_camera],
     )
 
 
@@ -47,4 +62,7 @@ WRAP_UP = (
 )
 
 #: The model's first turn.
-OPENING = "Welcome the candidate as your instructions describe, then ask if they are ready."
+OPENING = (
+    "Welcome the candidate as your instructions describe, then ask if they are ready. "
+    "Don't ask an interview question yet: call next_question once they are ready."
+)
