@@ -11,6 +11,8 @@ __pycache__/
 dist/
 build/
 .next/
+# Copied from node_modules by apps/web/scripts/mediapipe-assets.mjs (15 MB)
+apps/web/public/mediapipe/
 .turbo/
 coverage/
 *.log

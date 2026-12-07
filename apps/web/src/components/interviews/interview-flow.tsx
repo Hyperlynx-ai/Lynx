@@ -1,0 +1,69 @@
+"use client"
+
+import dynamic from "next/dynamic"
+import { useState } from "react"
+
+import type { InterviewTrack } from "@lynx/shared/interviews"
+
+import { ConsentStep, type ConsentChoices } from "./consent-step"
+import { DeviceCheck, type ChosenDevices } from "./device-check"
+import { EndStep, type EndReason } from "./end-step"
+
+// The room pulls in LiveKit's client; load it only when an interview starts.
+const InterviewRoom = dynamic(() => import("./interview-room").then((m) => m.InterviewRoom), {
+  ssr: false,
+})
+
+type Kind = "practice" | "verification"
+
+type Step =
+  | { name: "consent" }
+  | { name: "devices"; choices: ConsentChoices }
+  | {
+      name: "room"
+      interviewId: string
+      serverUrl: string
+      token: string
+      devices: ChosenDevices
+    }
+  | { name: "ended"; interviewId: string; reason: EndReason }
+
+/**
+ * The interview, one step at a time on one page: the join token lives only
+ * in memory, and the camera permission from the check carries into the room.
+ */
+export function InterviewFlow({ kind, track }: { kind: Kind; track: InterviewTrack }) {
+  const [step, setStep] = useState<Step>({ name: "consent" })
+
+  switch (step.name) {
+    case "consent":
+      return (
+        <ConsentStep
+          kind={kind}
+          track={track}
+          onContinue={(choices) => setStep({ name: "devices", choices })}
+        />
+      )
+    case "devices":
+      return (
+        <DeviceCheck
+          kind={kind}
+          track={track}
+          choices={step.choices}
+          onBack={() => setStep({ name: "consent" })}
+          onStarted={(started, devices) => setStep({ name: "room", ...started, devices })}
+        />
+      )
+    case "room":
+      return (
+        <InterviewRoom
+          serverUrl={step.serverUrl}
+          token={step.token}
+          devices={step.devices}
+          onEnded={(reason) => setStep({ name: "ended", interviewId: step.interviewId, reason })}
+        />
+      )
+    case "ended":
+      return <EndStep interviewId={step.interviewId} reason={step.reason} />
+  }
+}
