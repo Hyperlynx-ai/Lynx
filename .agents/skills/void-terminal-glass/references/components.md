@@ -309,14 +309,19 @@ consent, device check, room, end screen.
   plain facts (who hears and sees the candidate, what is kept, who sees the
   results), the share choice for verification (on by default), the required
   consent `Checkbox`, and `heroPrimary` "Check camera and microphone",
-  disabled until consent. Describe only what happens today: recording and
-  proctoring add their own lines when they ship.
+  disabled until consent. Describe only what happens today. Verification
+  adds the recording fact (kept 30 days, who can watch it), an "Also share
+  the recording" `Checkbox` (off, disabled while results aren't shared) and
+  names the recording in the agree label (5.5); practice says it isn't
+  recorded. Proctoring adds its own line when it ships.
 - **Device check:** mirrored 16:9 camera preview (hairline, `bg-surface`)
   beside a ruled list of checks (Camera, Microphone with a 4px mint level
   meter, Light, Sharpness, Framing), each a label and a `Badge`: `accent`
   when fine, `warning` with a one-line tip when it could be better, `neutral`
   while waiting. Light, sharpness and framing are advice and never block the
   start; a blocked or missing device is an error `Notice` with "Try again".
+  A browser that can't record a verification interview gets an error
+  `Notice` and "Start interview" stays disabled.
   Device `Select`s appear only when there is more than one.
 - **Room:** full-screen black over the app shell; the candidate's camera in
   a 16:9 frame with a hairline border; Lynx as a calm visual (seven mint bars
@@ -325,8 +330,8 @@ consent, device check, room, end screen.
   the main question in `text-small` grey ("Question 2 of 6", "2 of 6" on
   phones; from Lynx's participant attributes, hidden until the first
   question), elapsed time in mono against the planned length ("03:12 /
-  12:00"). Later: a recording dot (`error` red, pulsing slowly only while
-  recording, 5.5).
+  12:00"). While recording (5.5): a red status dot (`size-2 rounded-pill
+  bg-error`, `motion-safe:animate-pulse`) and "Recording" in `text-small`.
 - Captions under the tiles (`aria-live="polite"`): Lynx's latest line in
   `text-lede`, the candidate's in `text-body` grey; a toggle turns them off.
 - Controls in one row at the bottom: mute, camera, captions, end
@@ -336,7 +341,12 @@ consent, device check, room, end screen.
 - **End screen:** `Headline` saying how it ended (finished, ended early,
   didn't work, connection dropped), a `LoadingState` while Lynx saves the
   transcript, the length in mono, then "See your scorecard" (`heroPrimary`)
-  and "Back to interviews".
+  and "Back to interviews". A verification interview's recording uploads
+  there (5.5): "Saving your recording (30 MB). Keep this page open." with
+  the percent in mono and a 4px progress bar (`bg-neutral-tint`, filled
+  `bg-accent`, `role="progressbar"`); saved is a mint dot and "Recording
+  saved"; a failure is an error `Notice` with "Upload again". The page warns
+  before it's closed until the file is saved.
 - **Scorecard** (5.4, on the interview page above the transcript): the
   overall score in mono at `text-title` with "/ 100" in mono grey, beside
   `Badge`s: `accent` with dot "Lynx Verified until 7 Dec 2027", or neutral
@@ -352,6 +362,15 @@ consent, device check, room, end screen.
   `LoadingState` and one line saying it takes a minute or two; a failure is
   an error `Notice` with "Score it again"; too little said is an
   `EmptyState` ("Too short to score").
+- **Recording** (5.5, verification, on the interview page between the
+  scorecard and the transcript): the browser's own `<video controls>` in a
+  16:9 frame (hairline `border`, `bg-surface`), then a `text-small` grey
+  line: "Kept until 7 Jan 2027, then deleted. You and the Hyperlynx team can
+  watch it" plus ", and so can recruiters you apply to" when shared.
+  Uploading, didn't upload, deleted and never saved are `EmptyState`s that
+  point to the transcript. **Sharing** follows: two `Checkbox`es (results;
+  "Also share the recording", disabled unless results are shared), each
+  saved on change; a failed save is an error `Notice`.
 - **Interviews list:** a "Lynx Verified" line above the table when the
   badge is current (accent `Badge`, the score in mono, a link to the
   interview, "valid until"); the table has a Score column in mono.
@@ -360,7 +379,9 @@ consent, device check, room, end screen.
   "Lynx Verified" `Badge` when current, the score in mono "/ 100" with the
   track and date in grey, a ruled list of skills with `SkillMeter`, and a
   `text-small` note that the scores are one input and the recruiter
-  decides. Never the transcript, quotes or coaching.
+  decides. Never the transcript, quotes or coaching. When the candidate
+  shares the recording (5.5), the same 16:9 `<video controls>` follows, with
+  a `text-small` line saying the candidate chose to share it.
 
 ## Marketing blocks
 

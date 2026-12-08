@@ -43,6 +43,7 @@ DNS), so new DNS records (e.g. for email sending) are added there.
 | `lynx-api` | `SUPABASE_SECRET_KEY` | production, preview (per project) | server-only; bypasses row-level security |
 | `lynx-api` | `SUPABASE_PUBLISHABLE_KEY` | production, preview (per project) | for queries made as the signed-in user (CVs and other candidate data) |
 | `lynx-api` | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | production, preview (same LiveKit project) | interviews (Phase 5): dispatching the agent and candidate tokens; without them starting an interview answers 503 |
+| `lynx-api` | `CRON_SECRET` | production | at least 16 random characters; Vercel sends it to the daily Cron job (`apps/api/vercel.json`, `GET /cron/recordings`) that deletes interview recordings after 30 days (5.5). Without it the job answers 503 and nothing is deleted. Vercel runs Cron jobs on production only |
 
 `S=sujaan-bhattacharyyas-projects`, then:
 - list: `vercel env ls --scope $S --project <project>`

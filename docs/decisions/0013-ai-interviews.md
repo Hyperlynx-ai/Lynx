@@ -92,6 +92,29 @@ and uploads to the private `interview-recordings` bucket, with consent. The
 free plan's 60 recording minutes a month would cover about 5 interviews.
 Recordings are kept 30 days until Supabase Pro, then the policy's 180 days.
 
+Built in 5.5 (owner, 2026-12-08): only verification interviews are recorded
+until we have paid storage (then every interview); for them the recording is
+required, not optional; and the candidate, the Hyperlynx team and recruiters
+the candidate shares it with can watch it. The room draws the camera onto an
+854x480 canvas at 15 frames a second and mixes the candidate's microphone
+with Lynx's voice (Web Audio) into one `MediaRecorder` file: WebM (VP8 and
+Opus), or MP4 on Safari, at about 330 kbps, so a 12-minute interview is
+about 30 MB; it stops before 45 MB (`RECORDING_MAX_BYTES`, under the
+bucket's 50 MB). A browser that can't record can't start a verification
+interview. After the room the end screen asks `apps/api` for a signed upload
+link (`POST /me/interviews/:id/recording`), uploads the file straight to
+Storage with progress, then has the API check it arrived
+(`POST .../recording/saved`). The file is `<candidate>/<interview>.webm` in
+`interview-recordings`, removed with the account. Playback is a signed link
+valid one hour, made when the page loads. Recruiters get one only when the
+candidate shares the recording, which needs the results shared too; the
+candidate changes both on the interview page
+(`PATCH /me/interviews/:id/sharing`, each change a `consents` row). A Vercel
+Cron job (`GET /cron/recordings`, daily, with `CRON_SECRET`) deletes
+recordings 30 days after they were saved (`RECORDING_KEEP_DAYS`) and marks
+them deleted; the transcript and scorecard stay. Consent version
+2026-12-08.1 adds `interview_recording` for verification interviews.
+
 **Scorecard and badge (5.4)** (owner): "Lynx Verified" for a verification
 interview scoring 70/100 or more with no proctoring flag left unreviewed,
 shown with its date, valid 12 months.
@@ -141,7 +164,11 @@ exists. The video avatar (5.8) is left out for now.
 - The candidate's voice and camera go to Google; with a free-tier key Google
   may use them, so only test data until a paid key (AI-02, KL-05).
 - Browser recording costs nothing on LiveKit but is lost if the browser
-  crashes mid-interview; LiveKit Egress remains the upgrade path.
+  crashes mid-interview or the page closes before the upload ends (KL-46);
+  LiveKit Egress remains the upgrade path. Like the room, it is untested in
+  a live interview (KL-47).
+- Free storage limits recordings to verification interviews, kept 30 days
+  (KL-48); the Hyperlynx team can't play them until 5.6 (KL-49).
 - Planned questions depend on free NVIDIA NIM models (KL-41); when they are
   slow or down, interviews use Lynx's own questions and aren't grounded in
   the CV. The pipeline and OpenAI modes are as untested as Gemini Live
