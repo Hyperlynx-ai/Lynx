@@ -4,7 +4,7 @@ import { buildApp } from "../../create-app.js"
 import { readEnv } from "../../env.js"
 import { memoryApplications } from "../../testing/applications.js"
 import { CANDIDATE, fakeAdmin, OTHER, testAuth } from "../../testing/helpers.js"
-import { memoryInterviews } from "../../testing/interviews.js"
+import { memoryInterviews, memoryRecordingFiles } from "../../testing/interviews.js"
 import { memoryPostings } from "../../testing/postings.js"
 import { memoryRecruiters } from "../../testing/recruiters.js"
 
@@ -74,6 +74,7 @@ async function setup() {
     matching: { [CANDIDATE]: CV },
   })
   const interviews = memoryInterviews()
+  const recordings = memoryRecordingFiles()
   const live = await buildApp(readEnv({ NODE_ENV: "test", AI_SERVICE_URL: "http://ai.test" }), {
     verifyToken: auth.verifyToken,
     supabaseAdmin: fakeAdmin(ROLES),
@@ -81,6 +82,7 @@ async function setup() {
     postingStore: postings.store,
     applicationStore: db.store,
     interviewStore: interviews.store,
+    recordingFiles: recordings.gateway,
   })
   const approve = () => {
     recruiters.companies.get(companyId)!.status = "approved"
@@ -94,7 +96,12 @@ async function setup() {
 /** A scored, ended interview of Nia's (5.4). */
 async function scoredInterview(
   interviews: ReturnType<typeof memoryInterviews>,
-  options: { kind: "practice" | "verification"; share: boolean; score: number }
+  options: {
+    kind: "practice" | "verification"
+    share: boolean
+    score: number
+    shareRecording?: boolean
+  }
 ) {
   const id = await interviews.store.create({
     userId: CANDIDATE,
@@ -103,7 +110,7 @@ async function scoredInterview(
     room: `room-${Math.random()}`,
     keyHash: "0".repeat(64),
     shareResults: options.share,
-    shareRecording: false,
+    shareRecording: options.shareRecording ?? false,
   })
   await interviews.store.finish(id, {
     status: "completed",
@@ -274,6 +281,32 @@ describe("interview results for recruiters (5.4)", () => {
     expect(shared.skills[1]).toEqual({ skill: "knowledge", label: "Field knowledge", score: 4 })
     // Scores only: no transcript, quotes or coaching.
     expect(JSON.stringify(shared)).not.toMatch(/My answer|Private coaching|Why\./)
+    expect(shared.recordingUrl).toBeNull()
+  })
+
+  it("links the recording only when the candidate shares it (5.5)", async () => {
+    const { app, ada, apply, approve, interviews } = await setup()
+    approve()
+    const id = (await apply(GOOD)).json().id
+    const details = async () =>
+      (await app.inject({ url: `/recruiter/applications/${id}`, headers: ada })).json().application
+        .interview
+    const iv = await scoredInterview(interviews, {
+      kind: "verification",
+      share: true,
+      shareRecording: true,
+      score: 80,
+    })
+    // Not uploaded yet: nothing to watch.
+    expect((await details()).recordingUrl).toBeNull()
+    const path = `${CANDIDATE}/${iv}.webm`
+    await interviews.store.requestRecording(iv, { path, mediaType: "video/webm", bytes: 100 })
+    await interviews.store.saveRecording(iv, { status: "ready", bytes: 100 })
+    expect((await details()).recordingUrl).toBe(`https://storage.test/play/${path}?expires=3600`)
+
+    // The candidate stops sharing the recording.
+    interviews.rows.get(iv)!.share_recording = false
+    expect((await details()).recordingUrl).toBeNull()
   })
 })
 

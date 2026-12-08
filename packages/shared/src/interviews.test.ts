@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest"
 
 import {
   INTERVIEW_TRACKS,
+  InterviewSharingInput,
+  isRecorded,
   overallScore,
+  RECORDING_MAX_BYTES,
+  recordingKeptUntil,
+  RecordingUploadInput,
   SCORE_SKILLS,
   Scorecard,
   VERIFIED_MIN_SCORE,
@@ -60,5 +65,34 @@ describe("Lynx Verified", () => {
 
   it("lasts 12 months", () => {
     expect(verifiedUntil({ ...verification, endedAt: "2025-12-01T10:00:00Z" }, NOW)).toBeNull()
+  })
+})
+
+describe("recordings (5.5)", () => {
+  it("records verification interviews only, for now", () => {
+    expect(isRecorded("verification")).toBe(true)
+    expect(isRecorded("practice")).toBe(false)
+  })
+
+  it("keeps a recording for 30 days", () => {
+    expect(recordingKeptUntil("2026-12-08T10:00:00Z").toISOString()).toBe(
+      "2027-01-07T10:00:00.000Z"
+    )
+  })
+
+  it("asks for at least one sharing choice", () => {
+    expect(InterviewSharingInput.safeParse({}).success).toBe(false)
+    expect(InterviewSharingInput.safeParse({ shareRecording: true }).success).toBe(true)
+  })
+
+  it("refuses uploads over the limit", () => {
+    const ok = { mediaType: "video/webm", bytes: RECORDING_MAX_BYTES }
+    expect(RecordingUploadInput.safeParse(ok).success).toBe(true)
+    expect(RecordingUploadInput.safeParse({ ...ok, bytes: RECORDING_MAX_BYTES + 1 }).success).toBe(
+      false
+    )
+    expect(RecordingUploadInput.safeParse({ ...ok, mediaType: "video/quicktime" }).success).toBe(
+      false
+    )
   })
 })

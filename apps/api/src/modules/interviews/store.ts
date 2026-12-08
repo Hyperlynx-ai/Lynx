@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type {
   InterviewFinishedInput,
   InterviewStatus,
+  RecordingMediaType,
+  RecordingStatus,
   Scorecard,
   ScoreStatus,
 } from "../../shared/interviews.js"
@@ -53,11 +55,22 @@ export type InterviewRow = {
   score: number | null
   scorecard: unknown
   scored_at: string | null
+  /** The recording (5.5): see recordings.ts. */
+  recording_status: RecordingStatus | null
+  recording_path: string | null
+  recording_media_type: string | null
+  recording_bytes: number | null
+  recording_requested_at: string | null
+  recording_saved_at: string | null
 }
 
 /** What scoring stores: a scorecard, or why there is none. */
 export type ScoreUpdate =
   { status: "done"; score: number; scorecard: Scorecard } | { status: "failed" | "skipped" }
+
+/** What happens to a recording after the browser asked to upload it. */
+export type RecordingUpdate =
+  { status: "ready"; bytes: number } | { status: "failed" } | { status: "deleted" }
 
 export type NewInterview = {
   userId: string
@@ -101,6 +114,22 @@ export interface InterviewStore {
   saveScore(id: string, update: ScoreUpdate): Promise<InterviewRow | null>
   /** A candidate's scored verification interviews they share with recruiters, newest first. */
   sharedVerifications(candidateId: string): Promise<InterviewRow[]>
+  /**
+   * Marks a recording as uploading to `path`, unless it is already saved or
+   * deleted. Returns whether the upload may go ahead.
+   */
+  requestRecording(
+    id: string,
+    upload: { path: string; mediaType: RecordingMediaType; bytes: number }
+  ): Promise<boolean>
+  saveRecording(id: string, update: RecordingUpdate): Promise<InterviewRow | null>
+  /** Recordings (and unfinished uploads) made before `before`, oldest first. */
+  recordingsToExpire(before: string, limit: number): Promise<{ id: string; path: string | null }[]>
+  /** The candidate's sharing choices for a verification interview. */
+  setSharing(
+    id: string,
+    sharing: { shareResults: boolean; shareRecording: boolean }
+  ): Promise<InterviewRow | null>
   /** One ai_calls row per interview (policy AI-07): no transcript, only the facts. */
   logAiCall(row: {
     userId: string
@@ -114,7 +143,9 @@ export interface InterviewStore {
 const COLUMNS =
   "id, candidate_id, kind, track, status, room_name, share_results, share_recording, model," +
   " started_at, ended_at, duration_s, end_reason, transcript, created_at," +
-  " score_status, scoring_started_at, score, scorecard, scored_at"
+  " score_status, scoring_started_at, score, scorecard, scored_at," +
+  " recording_status, recording_path, recording_media_type, recording_bytes," +
+  " recording_requested_at, recording_saved_at"
 
 export function createSupabaseInterviewStore(db: SupabaseClient): InterviewStore {
   return {
@@ -304,6 +335,70 @@ export function createSupabaseInterviewStore(db: SupabaseClient): InterviewStore
         .limit(5)
       if (error) throw error
       return (data ?? []) as unknown as InterviewRow[]
+    },
+    async requestRecording(id, upload) {
+      const { data, error } = await db
+        .from("interviews")
+        .update({
+          recording_status: "uploading",
+          recording_path: upload.path,
+          recording_media_type: upload.mediaType,
+          recording_bytes: upload.bytes,
+          recording_requested_at: new Date().toISOString(),
+          recording_saved_at: null,
+        })
+        .eq("id", id)
+        .or("recording_status.is.null,recording_status.in.(uploading,failed)")
+        .select("id")
+      if (error) throw error
+      return (data ?? []).length > 0
+    },
+    async saveRecording(id, update) {
+      const { data, error } = await db
+        .from("interviews")
+        .update(
+          update.status === "ready"
+            ? {
+                recording_status: "ready",
+                recording_bytes: update.bytes,
+                recording_saved_at: new Date().toISOString(),
+              }
+            : { recording_status: update.status }
+        )
+        .eq("id", id)
+        .select(COLUMNS)
+        .maybeSingle()
+      if (error) throw error
+      return (data as unknown as InterviewRow | null) ?? null
+    },
+    async recordingsToExpire(before, limit) {
+      // Saved ones by when they were saved, unfinished ones by when they were asked for.
+      const { data, error } = await db
+        .from("interviews")
+        .select("id, recording_path, recording_saved_at, recording_requested_at")
+        .in("recording_status", ["uploading", "ready", "failed"])
+        .or(
+          `recording_saved_at.lt.${before},` +
+            `and(recording_saved_at.is.null,recording_requested_at.lt.${before})`
+        )
+        .order("recording_requested_at", { ascending: true })
+        .limit(limit)
+      if (error) throw error
+      return ((data ?? []) as { id: string; recording_path: string | null }[]).map((r) => ({
+        id: r.id,
+        path: r.recording_path,
+      }))
+    },
+    async setSharing(id, sharing) {
+      const { data, error } = await db
+        .from("interviews")
+        .update({ share_results: sharing.shareResults, share_recording: sharing.shareRecording })
+        .eq("id", id)
+        .eq("kind", "verification")
+        .select(COLUMNS)
+        .maybeSingle()
+      if (error) throw error
+      return (data as unknown as InterviewRow | null) ?? null
     },
     async logAiCall(row) {
       const { error } = await db.from("ai_calls").insert({

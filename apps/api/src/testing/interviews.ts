@@ -5,6 +5,7 @@
  */
 import { toBackground } from "../modules/interviews/background.js"
 import type { LiveKitGateway } from "../modules/interviews/livekit.js"
+import type { RecordingFiles } from "../modules/interviews/recordings.js"
 import {
   InterviewLimitError,
   type InterviewRow,
@@ -45,6 +46,12 @@ export function memoryInterviews(names: Record<string, string> = {}) {
         score: null,
         scorecard: null,
         scored_at: null,
+        recording_status: null,
+        recording_path: null,
+        recording_media_type: null,
+        recording_bytes: null,
+        recording_requested_at: null,
+        recording_saved_at: null,
       })
       return id
     },
@@ -141,11 +148,84 @@ export function memoryInterviews(names: Record<string, string> = {}) {
         )
         .sort((a, b) => (b.ended_at ?? "").localeCompare(a.ended_at ?? ""))
     },
+    async requestRecording(id, upload) {
+      const row = rows.get(id)
+      if (!row || row.recording_status === "ready" || row.recording_status === "deleted") {
+        return false
+      }
+      Object.assign(row, {
+        recording_status: "uploading",
+        recording_path: upload.path,
+        recording_media_type: upload.mediaType,
+        recording_bytes: upload.bytes,
+        recording_requested_at: new Date().toISOString(),
+        recording_saved_at: null,
+      })
+      return true
+    },
+    async saveRecording(id, update) {
+      const row = rows.get(id)
+      if (!row) return null
+      Object.assign(
+        row,
+        update.status === "ready"
+          ? {
+              recording_status: "ready",
+              recording_bytes: update.bytes,
+              recording_saved_at: new Date().toISOString(),
+            }
+          : { recording_status: update.status }
+      )
+      return store.get(id)
+    },
+    async recordingsToExpire(before, limit) {
+      return [...rows.values()]
+        .filter(
+          (r) =>
+            ["uploading", "ready", "failed"].includes(r.recording_status ?? "") &&
+            (r.recording_saved_at ?? r.recording_requested_at ?? "") < before
+        )
+        .slice(0, limit)
+        .map((r) => ({ id: r.id, path: r.recording_path }))
+    },
+    async setSharing(id, sharing) {
+      const row = rows.get(id)
+      if (!row || row.kind !== "verification") return null
+      Object.assign(row, {
+        share_results: sharing.shareResults,
+        share_recording: sharing.shareRecording,
+      })
+      return store.get(id)
+    },
     async logAiCall(row) {
       aiCalls.push(row)
     },
   }
   return { store, rows, consents, aiCalls, state }
+}
+
+/** Recording files in memory: what the browser "uploaded", by path. */
+export function memoryRecordingFiles() {
+  const files = new Map<string, number>()
+  const removed: string[] = []
+  const gateway: RecordingFiles = {
+    async uploadUrl(path) {
+      return `https://storage.test/upload/${path}?token=t`
+    },
+    async size(path) {
+      return files.get(path) ?? null
+    },
+    async playbackUrl(path, seconds) {
+      return `https://storage.test/play/${path}?expires=${seconds}`
+    },
+    async remove(paths) {
+      for (const path of paths) {
+        files.delete(path)
+        removed.push(path)
+      }
+    },
+  }
+  return { gateway, files, removed }
 }
 
 export function fakeLiveKit() {

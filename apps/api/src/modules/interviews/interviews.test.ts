@@ -82,7 +82,7 @@ describe("starting an interview", () => {
     expect(ctx.lk.dispatches[0]!.room).toBe(ctx.lk.tokens[0]!.room)
     expect(ctx.lk.tokens[0]!.name).toBe("Asha")
     expect(ctx.db.consents).toEqual([
-      { userId: CANDIDATE, kind: "interview", granted: true, version: "2026-12-07.2" },
+      { userId: CANDIDATE, kind: "interview", granted: true, version: "2026-12-08.1" },
     ])
   })
 
@@ -92,6 +92,7 @@ describe("starting an interview", () => {
     expect(res.json().interview).toMatchObject({ shareResults: true, shareRecording: false })
     expect(ctx.db.consents.map((c) => [c.kind, c.granted])).toEqual([
       ["interview", true],
+      ["interview_recording", true],
       ["interview_share_results", true],
       ["interview_share_recording", false],
     ])

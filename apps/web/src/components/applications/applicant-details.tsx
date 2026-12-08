@@ -7,7 +7,7 @@ import {
   VISA_STATUSES,
 } from "@lynx/shared/candidate"
 import { CvData } from "@lynx/shared/cv"
-import { INTERVIEW_TRACKS } from "@lynx/shared/interviews"
+import { INTERVIEW_TRACKS, RECORDING_KEEP_DAYS } from "@lynx/shared/interviews"
 import { Badge } from "@lynx/ui/components/badge"
 import { Notice } from "@lynx/ui/components/notice"
 
@@ -58,7 +58,7 @@ function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
 /**
  * Everything the company sees about one applicant (applying is consent,
  * ADR 0012): stage and moves, contact details, profile, Lynx's verification
- * interview when the candidate shares it (5.4), answers, the note, the CV
+ * interview when the candidate shares it (5.4) with its recording (5.5), answers, the note, the CV
  * sent and the history.
  */
 export function ApplicantDetails({ a }: { a: Details }) {
@@ -179,6 +179,23 @@ export function ApplicantDetails({ a }: { a: Details }) {
             Scored by Lynx from a spoken interview, each skill from 1 to 5. Lynx Verified means a
             score of 70 or more in the last 12 months. Use it as one input: you decide.
           </p>
+          {a.interview.recordingUrl ? (
+            <div className="flex flex-col gap-2">
+              <video
+                controls
+                playsInline
+                preload="metadata"
+                src={a.interview.recordingUrl}
+                aria-label="Recording of the candidate's interview"
+                className="aspect-video w-full border border-border bg-surface"
+              />
+              <p className="text-small text-text-secondary">
+                The candidate chose to share this recording. It&apos;s kept for{" "}
+                {RECORDING_KEEP_DAYS} days after the interview; reopen the applicant if it stops
+                playing.
+              </p>
+            </div>
+          ) : null}
         </Section>
       ) : null}
 

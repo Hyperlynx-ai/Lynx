@@ -11059,6 +11059,10 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "recordingUrl": {
+                              "nullable": true,
+                              "type": "string"
                             }
                           },
                           "required": [
@@ -11066,7 +11070,8 @@
                             "endedAt",
                             "score",
                             "verifiedUntil",
-                            "skills"
+                            "skills",
+                            "recordingUrl"
                           ],
                           "additionalProperties": false
                         }
@@ -11637,6 +11642,16 @@
                         "verifiedUntil": {
                           "nullable": true,
                           "type": "string"
+                        },
+                        "recordingStatus": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "uploading",
+                            "ready",
+                            "failed",
+                            "deleted"
+                          ]
                         }
                       },
                       "required": [
@@ -11652,7 +11667,8 @@
                         "createdAt",
                         "scoreStatus",
                         "score",
-                        "verifiedUntil"
+                        "verifiedUntil",
+                        "recordingStatus"
                       ],
                       "additionalProperties": false
                     },
@@ -11890,6 +11906,16 @@
                           "verifiedUntil": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "recordingStatus": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "uploading",
+                              "ready",
+                              "failed",
+                              "deleted"
+                            ]
                           }
                         },
                         "required": [
@@ -11905,7 +11931,8 @@
                           "createdAt",
                           "scoreStatus",
                           "score",
-                          "verifiedUntil"
+                          "verifiedUntil",
+                          "recordingStatus"
                         ],
                         "additionalProperties": false
                       }
@@ -12086,6 +12113,16 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "recordingStatus": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "uploading",
+                            "ready",
+                            "failed",
+                            "deleted"
+                          ]
+                        },
                         "transcript": {
                           "type": "array",
                           "items": {
@@ -12232,6 +12269,49 @@
                             "rubric"
                           ],
                           "additionalProperties": false
+                        },
+                        "recording": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "uploading",
+                                "ready",
+                                "failed",
+                                "deleted"
+                              ]
+                            },
+                            "mediaType": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "video/webm",
+                                "video/mp4"
+                              ]
+                            },
+                            "bytes": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "keptUntil": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "url": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "mediaType",
+                            "bytes",
+                            "keptUntil",
+                            "url"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -12248,8 +12328,10 @@
                         "scoreStatus",
                         "score",
                         "verifiedUntil",
+                        "recordingStatus",
                         "transcript",
-                        "scorecard"
+                        "scorecard",
+                        "recording"
                       ],
                       "additionalProperties": false
                     }
@@ -12426,6 +12508,16 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "recordingStatus": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "uploading",
+                            "ready",
+                            "failed",
+                            "deleted"
+                          ]
+                        },
                         "transcript": {
                           "type": "array",
                           "items": {
@@ -12572,6 +12664,49 @@
                             "rubric"
                           ],
                           "additionalProperties": false
+                        },
+                        "recording": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "uploading",
+                                "ready",
+                                "failed",
+                                "deleted"
+                              ]
+                            },
+                            "mediaType": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "video/webm",
+                                "video/mp4"
+                              ]
+                            },
+                            "bytes": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "keptUntil": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "url": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "mediaType",
+                            "bytes",
+                            "keptUntil",
+                            "url"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -12588,8 +12723,10 @@
                         "scoreStatus",
                         "score",
                         "verifiedUntil",
+                        "recordingStatus",
                         "transcript",
-                        "scorecard"
+                        "scorecard",
+                        "recording"
                       ],
                       "additionalProperties": false
                     }
@@ -12679,6 +12816,1069 @@
             }
           },
           "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/interviews/{id}/recording": {
+      "post": {
+        "summary": "A signed link to upload the interview's recording to (5.5); the browser uploads to Storage directly",
+        "tags": [
+          "candidate"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mediaType": {
+                    "type": "string",
+                    "enum": [
+                      "video/webm",
+                      "video/mp4"
+                    ]
+                  },
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 47185920
+                  }
+                },
+                "required": [
+                  "mediaType",
+                  "bytes"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uploadUrl": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "uploadUrl"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/interviews/{id}/recording/saved": {
+      "post": {
+        "summary": "The browser finished uploading the recording: checks the file and keeps it (5.5)",
+        "tags": [
+          "candidate"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "interview": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "practice",
+                            "verification",
+                            "job"
+                          ]
+                        },
+                        "track": {
+                          "type": "string",
+                          "enum": [
+                            "behavioral",
+                            "technical",
+                            "global_fit",
+                            "career_coach"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "created",
+                            "live",
+                            "completed",
+                            "no_show",
+                            "failed",
+                            "abandoned"
+                          ]
+                        },
+                        "shareResults": {
+                          "type": "boolean"
+                        },
+                        "shareRecording": {
+                          "type": "boolean"
+                        },
+                        "startedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "endedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "durationS": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "scoreStatus": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "scoring",
+                            "done",
+                            "failed",
+                            "skipped"
+                          ]
+                        },
+                        "score": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "verifiedUntil": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "recordingStatus": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "uploading",
+                            "ready",
+                            "failed",
+                            "deleted"
+                          ]
+                        },
+                        "transcript": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "interviewer",
+                                  "candidate"
+                                ]
+                              },
+                              "text": {
+                                "type": "string",
+                                "maxLength": 4000
+                              },
+                              "at": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 86400
+                              }
+                            },
+                            "required": [
+                              "role",
+                              "text",
+                              "at"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "scorecard": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "overall": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "skills": {
+                              "minItems": 1,
+                              "maxItems": 5,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "skill": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 40
+                                  },
+                                  "score": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 5
+                                  },
+                                  "evidence": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  },
+                                  "note": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  }
+                                },
+                                "required": [
+                                  "skill",
+                                  "score",
+                                  "evidence",
+                                  "note"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "strengths": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              }
+                            },
+                            "improvements": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              }
+                            },
+                            "questions": {
+                              "maxItems": 6,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "n": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 6
+                                  },
+                                  "topic": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 100
+                                  },
+                                  "stronger": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 400
+                                  }
+                                },
+                                "required": [
+                                  "n",
+                                  "topic",
+                                  "stronger"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "model": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "rubric": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 20
+                            }
+                          },
+                          "required": [
+                            "overall",
+                            "skills",
+                            "strengths",
+                            "improvements",
+                            "questions",
+                            "model",
+                            "rubric"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "recording": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "uploading",
+                                "ready",
+                                "failed",
+                                "deleted"
+                              ]
+                            },
+                            "mediaType": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "video/webm",
+                                "video/mp4"
+                              ]
+                            },
+                            "bytes": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "keptUntil": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "url": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "mediaType",
+                            "bytes",
+                            "keptUntil",
+                            "url"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "track",
+                        "status",
+                        "shareResults",
+                        "shareRecording",
+                        "startedAt",
+                        "endedAt",
+                        "durationS",
+                        "createdAt",
+                        "scoreStatus",
+                        "score",
+                        "verifiedUntil",
+                        "recordingStatus",
+                        "transcript",
+                        "scorecard",
+                        "recording"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "interview"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/interviews/{id}/sharing": {
+      "patch": {
+        "summary": "Change whether recruiters see a verification interview's results and recording (5.5)",
+        "tags": [
+          "candidate"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "shareResults": {
+                    "type": "boolean"
+                  },
+                  "shareRecording": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "interview": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "practice",
+                            "verification",
+                            "job"
+                          ]
+                        },
+                        "track": {
+                          "type": "string",
+                          "enum": [
+                            "behavioral",
+                            "technical",
+                            "global_fit",
+                            "career_coach"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "created",
+                            "live",
+                            "completed",
+                            "no_show",
+                            "failed",
+                            "abandoned"
+                          ]
+                        },
+                        "shareResults": {
+                          "type": "boolean"
+                        },
+                        "shareRecording": {
+                          "type": "boolean"
+                        },
+                        "startedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "endedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "durationS": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "scoreStatus": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "scoring",
+                            "done",
+                            "failed",
+                            "skipped"
+                          ]
+                        },
+                        "score": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "verifiedUntil": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "recordingStatus": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "uploading",
+                            "ready",
+                            "failed",
+                            "deleted"
+                          ]
+                        },
+                        "transcript": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "interviewer",
+                                  "candidate"
+                                ]
+                              },
+                              "text": {
+                                "type": "string",
+                                "maxLength": 4000
+                              },
+                              "at": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 86400
+                              }
+                            },
+                            "required": [
+                              "role",
+                              "text",
+                              "at"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "scorecard": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "overall": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "skills": {
+                              "minItems": 1,
+                              "maxItems": 5,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "skill": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 40
+                                  },
+                                  "score": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 5
+                                  },
+                                  "evidence": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  },
+                                  "note": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  }
+                                },
+                                "required": [
+                                  "skill",
+                                  "score",
+                                  "evidence",
+                                  "note"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "strengths": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              }
+                            },
+                            "improvements": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              }
+                            },
+                            "questions": {
+                              "maxItems": 6,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "n": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 6
+                                  },
+                                  "topic": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 100
+                                  },
+                                  "stronger": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 400
+                                  }
+                                },
+                                "required": [
+                                  "n",
+                                  "topic",
+                                  "stronger"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "model": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            "rubric": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 20
+                            }
+                          },
+                          "required": [
+                            "overall",
+                            "skills",
+                            "strengths",
+                            "improvements",
+                            "questions",
+                            "model",
+                            "rubric"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "recording": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "uploading",
+                                "ready",
+                                "failed",
+                                "deleted"
+                              ]
+                            },
+                            "mediaType": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "video/webm",
+                                "video/mp4"
+                              ]
+                            },
+                            "bytes": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "keptUntil": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "url": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "mediaType",
+                            "bytes",
+                            "keptUntil",
+                            "url"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "track",
+                        "status",
+                        "shareResults",
+                        "shareRecording",
+                        "startedAt",
+                        "endedAt",
+                        "durationS",
+                        "createdAt",
+                        "scoreStatus",
+                        "score",
+                        "verifiedUntil",
+                        "recordingStatus",
+                        "transcript",
+                        "scorecard",
+                        "recording"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "interview"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cron/recordings": {
+      "get": {
+        "summary": "Daily (Vercel Cron): deletes interview recordings past their retention (5.5)",
+        "tags": [
+          "jobs"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deleted": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "deleted"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
             "description": "Default Response",
             "content": {
               "application/json": {

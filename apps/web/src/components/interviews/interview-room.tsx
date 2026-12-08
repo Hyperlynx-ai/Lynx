@@ -11,7 +11,7 @@ import {
   VideoTrack,
 } from "@livekit/components-react"
 import { Captions, CaptionsOff, Mic, MicOff, PhoneOff, Video, VideoOff } from "lucide-react"
-import { ConnectionState, Room, TokenSource } from "livekit-client"
+import { ConnectionState, Room, TokenSource, Track } from "livekit-client"
 import { useEffect, useMemo, useRef, useState } from "react"
 
 import { Badge } from "@lynx/ui/components/badge"
@@ -19,6 +19,7 @@ import { Button } from "@lynx/ui/components/button"
 import { Notice } from "@lynx/ui/components/notice"
 
 import { clock, PLANNED_SECONDS, questionOf } from "@/lib/interviews/copy"
+import { InterviewRecorder, type Recording } from "@/lib/interviews/recorder"
 
 import type { ChosenDevices } from "./device-check"
 import type { EndReason } from "./end-step"
@@ -28,7 +29,9 @@ type Props = {
   serverUrl: string
   token: string
   devices: ChosenDevices
-  onEnded: (reason: EndReason) => void
+  /** Record the interview in the browser (verification interviews, 5.5). */
+  record: boolean
+  onEnded: (reason: EndReason, recording: Recording | null) => void
 }
 
 /** How long Lynx may take to join and get ready before we give up (LiveKit's default is 20 s). */
@@ -53,7 +56,7 @@ const AGENT_STATE_TEXT: Record<string, string> = {
  * Full screen over the app; the candidate's camera, Lynx's voice as a bar
  * band, live captions, and the controls in one row (components.md).
  */
-export function InterviewRoom({ serverUrl, token, devices, onEnded }: Props) {
+export function InterviewRoom({ serverUrl, token, devices, record, onEnded }: Props) {
   const [room] = useState(
     () =>
       new Room({
@@ -99,7 +102,12 @@ export function InterviewRoom({ serverUrl, token, devices, onEnded }: Props) {
   return (
     <SessionProvider session={session}>
       <RoomAudioRenderer />
-      <RoomView session={session} failedToConnect={failedToConnect} onEnded={onEnded} />
+      <RoomView
+        session={session}
+        failedToConnect={failedToConnect}
+        record={record}
+        onEnded={onEnded}
+      />
     </SessionProvider>
   )
 }
@@ -107,11 +115,13 @@ export function InterviewRoom({ serverUrl, token, devices, onEnded }: Props) {
 function RoomView({
   session,
   failedToConnect,
+  record,
   onEnded,
 }: {
   session: ReturnType<typeof useSession>
   failedToConnect: boolean
-  onEnded: (reason: EndReason) => void
+  record: boolean
+  onEnded: (reason: EndReason, recording: Recording | null) => void
 }) {
   const agent = useAgent(session)
   const { messages } = useSessionMessages(session)
@@ -124,11 +134,19 @@ function RoomView({
   const talked = useRef(false)
   const wasConnected = useRef(false)
   const ended = useRef(false)
+  const recording = useRecording(
+    record && agent.isConnected,
+    localParticipant,
+    agent.microphoneTrack
+  )
 
   function finish(reason: EndReason) {
     if (ended.current) return
     ended.current = true
-    void session.end().finally(() => onEnded(reason))
+    const saved = recording.stop()
+    void Promise.all([session.end().catch(() => undefined), saved]).then(([, file]) =>
+      onEnded(reason, file)
+    )
   }
 
   // The clock starts when Lynx is ready to talk.
@@ -194,6 +212,15 @@ function RoomView({
           </Badge>
         </p>
         <div className="flex items-center gap-gap-md">
+          {recording.on ? (
+            <p className="flex items-center gap-2 text-small text-text-secondary">
+              <span
+                aria-hidden="true"
+                className="size-2 shrink-0 rounded-pill bg-error motion-safe:animate-pulse"
+              />
+              <span className="sr-only sm:not-sr-only">Recording</span>
+            </p>
+          ) : null}
           {question ? (
             <p className="text-small text-text-secondary tabular">
               <span className="sr-only sm:not-sr-only">Question </span>
@@ -216,7 +243,10 @@ function RoomView({
               type="button"
               variant="heroSecondary"
               className="mt-3"
-              onClick={() => void startAudio()}
+              onClick={() => {
+                void startAudio()
+                recording.resume()
+              }}
             >
               Turn on sound
             </Button>
@@ -322,4 +352,61 @@ function RoomView({
       </footer>
     </section>
   )
+}
+
+type AgentAudio = ReturnType<typeof useAgent>["microphoneTrack"]
+
+/**
+ * Records the interview while `active` (Lynx has joined a verification
+ * interview), feeding the recorder the current camera and both voices. The
+ * tracks are looked up every second rather than from renders, because LiveKit
+ * swaps the camera's track when it is turned off and on.
+ */
+function useRecording(
+  active: boolean,
+  localParticipant: ReturnType<typeof useLocalParticipant>["localParticipant"],
+  lynxAudio: AgentAudio
+) {
+  const [recorder, setRecorder] = useState<InterviewRecorder | null>(null)
+  const sources = useRef({ localParticipant, lynxAudio })
+  sources.current = { localParticipant, lynxAudio }
+  const created = useRef(false)
+
+  useEffect(() => {
+    if (!active || created.current) return
+    created.current = true
+    const made = InterviewRecorder.create()
+    if (!made) return
+    made.start()
+    setRecorder(made)
+  }, [active])
+
+  useEffect(() => {
+    if (!recorder) return
+    const sync = () => {
+      const { localParticipant: me, lynxAudio: lynx } = sources.current
+      const camera = me.getTrackPublication(Track.Source.Camera)
+      recorder.setCamera(
+        camera && !camera.isMuted ? (camera.track?.mediaStreamTrack ?? null) : null
+      )
+      const mic = me.getTrackPublication(Track.Source.Microphone)
+      recorder.setVoice("candidate", mic?.track?.mediaStreamTrack ?? null)
+      recorder.setVoice("lynx", lynx?.publication?.track?.mediaStreamTrack ?? null)
+    }
+    sync()
+    const timer = setInterval(sync, 1000)
+    return () => clearInterval(timer)
+  }, [recorder])
+
+  // Leaving the room without finishing (the page closes) frees the recorder.
+  const latest = useRef(recorder)
+  latest.current = recorder
+  useEffect(() => () => latest.current?.close(), [])
+
+  return {
+    on: recorder !== null,
+    resume: () => recorder?.resume(),
+    stop: (): Promise<Recording | null> =>
+      latest.current ? latest.current.stop().catch(() => null) : Promise.resolve(null),
+  }
 }

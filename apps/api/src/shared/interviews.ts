@@ -254,3 +254,61 @@ export function verifiedUntil(
   const until = new Date(Date.parse(interview.endedAt) + VERIFIED_VALID_DAYS * 86_400_000)
   return until.getTime() > now ? until : null
 }
+
+// Recordings (chunk 5.5, ADR 0013) ---------------------------------------------
+
+/**
+ * Which interviews are recorded: verification only until there is paid
+ * storage, then every interview (owner, 2026-12-08). Recording is part of
+ * the verification consent: it can't be switched off (the badge always has
+ * a recording an admin can review).
+ */
+export const RECORDED_KINDS: readonly string[] = ["verification"]
+export const isRecorded = (kind: string) => RECORDED_KINDS.includes(kind)
+
+/** Kept this long after the interview, then deleted (30 days until Supabase Pro, then 180). */
+export const RECORDING_KEEP_DAYS = 30
+
+/**
+ * The largest recording we upload. Supabase's free plan takes files up to
+ * 50 MB; the browser records about 330 kbit/s (about 30 MB for 12 minutes)
+ * and stops recording before this.
+ */
+export const RECORDING_MAX_BYTES = 45 * 1024 * 1024
+
+/** What the browser records: WebM (Chrome, Firefox, Edge) or MP4 (Safari). */
+export const RECORDING_MEDIA_TYPES = ["video/webm", "video/mp4"] as const
+export const RecordingMediaType = z.enum(RECORDING_MEDIA_TYPES)
+export type RecordingMediaType = z.infer<typeof RecordingMediaType>
+
+export const RECORDING_STATUSES = {
+  uploading: "Uploading",
+  ready: "Saved",
+  failed: "Didn't upload",
+  deleted: "Deleted",
+} as const
+export const RecordingStatus = z.enum(keys(RECORDING_STATUSES))
+export type RecordingStatus = z.infer<typeof RecordingStatus>
+
+/** When a recording made at `at` (the interview's end) is deleted. */
+export function recordingKeptUntil(at: string | Date): Date {
+  return new Date(new Date(at).getTime() + RECORDING_KEEP_DAYS * 86_400_000)
+}
+
+/** The candidate's sharing choices for a verification interview, changeable later. */
+export const InterviewSharingInput = z
+  .object({
+    shareResults: z.boolean().optional(),
+    shareRecording: z.boolean().optional(),
+  })
+  .refine((v) => v.shareResults !== undefined || v.shareRecording !== undefined, {
+    message: "Change at least one choice",
+  })
+export type InterviewSharingInput = z.infer<typeof InterviewSharingInput>
+
+/** What the browser tells apps/api before uploading a recording. */
+export const RecordingUploadInput = z.object({
+  mediaType: RecordingMediaType,
+  bytes: z.number().int().min(1).max(RECORDING_MAX_BYTES),
+})
+export type RecordingUploadInput = z.infer<typeof RecordingUploadInput>

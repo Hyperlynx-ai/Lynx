@@ -4,7 +4,7 @@ Read this first if you are an agent (or a teammate) picking up the work. It
 summarises the state of the project, what comes next, how we work, and the
 traps we already fell into. Everything else lives in the repository:
 `AGENTS.md` (rules for every agent), `docs/roadmap.md` (all phases and
-chunks), `docs/known-limitations.md` (KL-01…KL-42), `docs/decisions/`
+chunks), `docs/known-limitations.md` (KL-01…KL-49), `docs/decisions/`
 (ADRs 0001–0013), `docs/policies/`, `infra/README.md` (accounts, projects,
 environment variables, workflows, Vercel quirks).
 
@@ -60,7 +60,7 @@ Inngest (ADR 0011).
   added, what was checked. End with the Claude Code line. Commits end with
   a `Co-Authored-By:` line for the agent.
 - **Log every limitation** you can't resolve now in
-  `docs/known-limitations.md` (next free number: **KL-41**) in the same PR.
+  `docs/known-limitations.md` (next free number: **KL-50**) in the same PR.
 - Update `docs/roadmap.md` chunk status (In review / Done) in each PR.
 - **Never edit a migration that was applied** (even locally merged ones):
   add a new one. `node scripts/check-migrations.mjs origin/main` checks it.
@@ -207,8 +207,12 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   realtime and pipeline modes) is done (#98). 5.4 (the scorecard: five
   skills per track scored 1-5 with quotes, overall /100, coaching, the
   "Lynx Verified" badge at 70+ for 12 months, and the badge and scores in
-  the recruiter's applicant panel) is in review on `feat/p5-scorecard`;
-  scoring runs when the candidate opens the ended interview (KL-43).
+  the recruiter's applicant panel) is done (#99); scoring runs when the
+  candidate opens the ended interview (KL-43). 5.5 (verification interviews
+  recorded in the browser at 480p, uploaded after the room, played through
+  signed links, shared with recruiters only if the candidate chooses, deleted
+  after 30 days by a Vercel Cron job) is in review on `feat/p5-recording`;
+  the clean-up needs `CRON_SECRET` in `lynx-api` (KL-46 to KL-49).
   The room and both modes are untested until the Gemini key arrives (KL-36,
   KL-42); don't spend LiveKit Inference credits on tests.
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)

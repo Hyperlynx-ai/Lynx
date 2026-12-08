@@ -1,15 +1,17 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
-import { INTERVIEW_TRACKS } from "@lynx/shared/interviews"
+import { INTERVIEW_TRACKS, isRecorded } from "@lynx/shared/interviews"
 import { Badge } from "@lynx/ui/components/badge"
 import { Button } from "@lynx/ui/components/button"
 import { Headline } from "@lynx/ui/components/headline"
 import { Notice } from "@lynx/ui/components/notice"
 import { EmptyState } from "@lynx/ui/components/states"
 
+import { RecordingPanel } from "@/components/interviews/recording-panel"
 import { ScoreRunner } from "@/components/interviews/score-runner"
 import { ScorecardView } from "@/components/interviews/scorecard"
+import { SharingChoices } from "@/components/interviews/sharing-choices"
 import { getInterview } from "@/lib/interviews/api"
 import { clock, day, STATUS_TONES, statusLabel } from "@/lib/interviews/copy"
 
@@ -26,7 +28,11 @@ const breadcrumb = (
   </p>
 )
 
-/** One interview: what it was, how it ended, Lynx's scorecard (5.4) and the transcript (5.2). */
+/**
+ * One interview: what it was, how it ended, Lynx's scorecard (5.4), the
+ * recording and sharing choices of a verification interview (5.5), and the
+ * transcript (5.2).
+ */
 export default async function InterviewPage({ params }: Props) {
   const { id } = await params
   const { data, status } = /^[0-9a-f-]{36}$/i.test(id)
@@ -105,6 +111,28 @@ export default async function InterviewPage({ params }: Props) {
           ) : (
             <ScoreRunner interviewId={i.id} status={i.scoreStatus} />
           )}
+        </section>
+      ) : null}
+
+      {isRecorded(i.kind) && i.status !== "created" ? (
+        <section aria-labelledby="recording-heading" className="flex flex-col gap-gap-sm">
+          <h2 id="recording-heading" className="mt-4 text-heading text-text-primary">
+            Recording
+          </h2>
+          <RecordingPanel recording={i.recording} shared={i.shareResults && i.shareRecording} />
+        </section>
+      ) : null}
+
+      {i.kind === "verification" ? (
+        <section aria-labelledby="sharing-heading" className="flex flex-col gap-gap-sm">
+          <h2 id="sharing-heading" className="mt-4 text-heading text-text-primary">
+            Sharing
+          </h2>
+          <SharingChoices
+            interviewId={i.id}
+            shareResults={i.shareResults}
+            shareRecording={i.shareRecording}
+          />
         </section>
       ) : null}
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import { INTERVIEW_TRACKS, type InterviewTrack } from "@lynx/shared/interviews"
+import { INTERVIEW_TRACKS, type InterviewTrack, isRecorded } from "@lynx/shared/interviews"
 import { Badge } from "@lynx/ui/components/badge"
 import { Button } from "@lynx/ui/components/button"
 import { Field } from "@lynx/ui/components/field"
@@ -11,6 +11,7 @@ import { Notice } from "@lynx/ui/components/notice"
 import { Select } from "@lynx/ui/components/select"
 
 import { startInterview } from "@/lib/interviews/actions"
+import { pickFormat } from "@/lib/interviews/recorder"
 import {
   edgeVariance,
   type FaceBox,
@@ -235,7 +236,7 @@ export function DeviceCheck({ kind, track, choices, onBack, onStarted }: Props) 
       track,
       consent: true,
       shareResults: choices.shareResults,
-      shareRecording: false,
+      shareRecording: choices.shareRecording,
     })
     if (!result.ok) {
       setError(startError(result.error))
@@ -253,6 +254,8 @@ export function DeviceCheck({ kind, track, choices, onBack, onStarted }: Props) 
   const problem =
     media.status in MEDIA_ERRORS ? MEDIA_ERRORS[media.status as keyof typeof MEDIA_ERRORS] : null
   const ready = media.status === "ready"
+  // Verification interviews are recorded (5.5): the browser must be able to.
+  const [canRecord] = useState(() => !isRecorded(kind) || pickFormat() !== null)
   const currentCamera = stream?.getVideoTracks()[0]?.getSettings().deviceId ?? ""
   const currentMic = stream?.getAudioTracks()[0]?.getSettings().deviceId ?? ""
 
@@ -393,6 +396,13 @@ export function DeviceCheck({ kind, track, choices, onBack, onStarted }: Props) 
         </div>
       ) : null}
 
+      {!canRecord ? (
+        <Notice tone="error" title="This browser can't record the interview">
+          Verification interviews are recorded. Use a recent Chrome, Edge, Firefox or Safari, or
+          take a practice interview instead.
+        </Notice>
+      ) : null}
+
       {error ? (
         <Notice tone="error" title="The interview didn't start">
           {error}
@@ -403,7 +413,7 @@ export function DeviceCheck({ kind, track, choices, onBack, onStarted }: Props) 
         <Button
           type="button"
           variant="heroPrimary"
-          disabled={!ready || starting}
+          disabled={!ready || starting || !canRecord}
           onClick={() => void start()}
         >
           {starting ? "Starting…" : "Start interview"}

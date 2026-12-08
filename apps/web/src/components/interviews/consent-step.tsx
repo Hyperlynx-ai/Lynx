@@ -8,13 +8,15 @@ import {
   INTERVIEW_QUESTIONS,
   INTERVIEW_TRACKS,
   type InterviewTrack,
+  isRecorded,
+  RECORDING_KEEP_DAYS,
 } from "@lynx/shared/interviews"
 import { Button } from "@lynx/ui/components/button"
 import { Checkbox } from "@lynx/ui/components/checkbox"
 import { Headline } from "@lynx/ui/components/headline"
 import { Panel } from "@lynx/ui/components/panel"
 
-export type ConsentChoices = { shareResults: boolean }
+export type ConsentChoices = { shareResults: boolean; shareRecording: boolean }
 
 type Props = {
   kind: "practice" | "verification"
@@ -24,20 +26,24 @@ type Props = {
 
 /**
  * What happens in the interview and the candidate's consent (policy PRIV-03).
- * Only what happens today is described: recording (5.5) and proctoring (5.6)
- * add their own lines and consents when they arrive. The wording's version is
- * INTERVIEW_CONSENT_VERSION in apps/api.
+ * Only what happens today is described: verification interviews are recorded
+ * (5.5, part of the consent); proctoring (5.6) adds its own line when it
+ * arrives. The wording's version is INTERVIEW_CONSENT_VERSION in apps/api.
  */
 export function ConsentStep({ kind, track, onContinue }: Props) {
   const [agreed, setAgreed] = useState(false)
   const [shareResults, setShareResults] = useState(true)
+  const [shareRecording, setShareRecording] = useState(false)
   const verification = kind === "verification"
+  const recorded = isRecorded(kind)
 
   const facts = [
     `Lynx, our AI interviewer, talks with you by voice for about ${INTERVIEW_MINUTES} minutes and asks ${INTERVIEW_QUESTIONS} main questions, with follow-ups. Answer as you would in a real interview.`,
     "Lynx hears your microphone and sees your camera. Both are sent to Google's Gemini model, which runs the interview.",
     "Lynx picks the questions from your profile and CV. An AI model reads them to plan the interview, without your name or contact details.",
-    "We keep a written transcript of what you and Lynx said. Audio and video aren't saved.",
+    recorded
+      ? `We keep a written transcript of what you and Lynx said, and your browser records this interview (your camera and both voices). We keep the recording for ${RECORDING_KEEP_DAYS} days; you and the Hyperlynx team can watch it.`
+      : "We keep a written transcript of what you and Lynx said. Practice interviews aren't recorded.",
     verification
       ? "You decide below whether recruiters on Hyperlynx can see the results."
       : "Practice interviews are private: recruiters never see them.",
@@ -64,17 +70,30 @@ export function ConsentStep({ kind, track, onContinue }: Props) {
           ))}
         </ul>
         {verification ? (
-          <Checkbox
-            checked={shareResults}
-            onChange={(e) => setShareResults(e.target.checked)}
-            label="Share my results with recruiters"
-            description="Recruiters can see how the interview went when they look at your profile. Leave it off to keep the results to yourself."
-          />
+          <div className="flex flex-col gap-gap-sm">
+            <Checkbox
+              checked={shareResults}
+              onChange={(e) => setShareResults(e.target.checked)}
+              label="Share my results with recruiters"
+              description="Recruiters you apply to see your score and the Lynx Verified badge. Leave it off to keep the results to yourself."
+            />
+            <Checkbox
+              checked={shareResults && shareRecording}
+              disabled={!shareResults}
+              onChange={(e) => setShareRecording(e.target.checked)}
+              label="Also share the recording"
+              description="Recruiters you apply to can watch it. You can change both choices later on the interview's page."
+            />
+          </div>
         ) : null}
         <Checkbox
           checked={agreed}
           onChange={(e) => setAgreed(e.target.checked)}
-          label="I agree that Lynx hears and sees me during this interview"
+          label={
+            recorded
+              ? "I agree that Lynx hears and sees me, and that this interview is recorded"
+              : "I agree that Lynx hears and sees me during this interview"
+          }
           description="Needed to start the interview."
         />
         <div className="flex flex-wrap items-center gap-gap-md">
@@ -82,7 +101,12 @@ export function ConsentStep({ kind, track, onContinue }: Props) {
             type="button"
             variant="heroPrimary"
             disabled={!agreed}
-            onClick={() => onContinue({ shareResults: verification && shareResults })}
+            onClick={() =>
+              onContinue({
+                shareResults: verification && shareResults,
+                shareRecording: verification && shareResults && shareRecording,
+              })
+            }
           >
             Check camera and microphone
           </Button>

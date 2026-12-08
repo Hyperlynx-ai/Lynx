@@ -4913,6 +4913,7 @@ export interface paths {
                                         label: string;
                                         score: number;
                                     }[];
+                                    recordingUrl: string | null;
                                 } | null;
                             };
                         };
@@ -5242,6 +5243,8 @@ export interface paths {
                                 scoreStatus: "scoring" | "done" | "failed" | "skipped" | null;
                                 score: number | null;
                                 verifiedUntil: string | null;
+                                /** @enum {string|null} */
+                                recordingStatus: "uploading" | "ready" | "failed" | "deleted" | null;
                             }[];
                             verified: {
                                 interviewId: string;
@@ -5326,6 +5329,8 @@ export interface paths {
                                 scoreStatus: "scoring" | "done" | "failed" | "skipped" | null;
                                 score: number | null;
                                 verifiedUntil: string | null;
+                                /** @enum {string|null} */
+                                recordingStatus: "uploading" | "ready" | "failed" | "deleted" | null;
                             };
                             connection: {
                                 serverUrl: string;
@@ -5452,6 +5457,8 @@ export interface paths {
                                 scoreStatus: "scoring" | "done" | "failed" | "skipped" | null;
                                 score: number | null;
                                 verifiedUntil: string | null;
+                                /** @enum {string|null} */
+                                recordingStatus: "uploading" | "ready" | "failed" | "deleted" | null;
                                 transcript: {
                                     /** @enum {string} */
                                     role: "interviewer" | "candidate";
@@ -5475,6 +5482,15 @@ export interface paths {
                                     }[];
                                     model: string;
                                     rubric: string;
+                                } | null;
+                                recording: {
+                                    /** @enum {string} */
+                                    status: "uploading" | "ready" | "failed" | "deleted";
+                                    /** @enum {string|null} */
+                                    mediaType: "video/webm" | "video/mp4" | null;
+                                    bytes: number | null;
+                                    keptUntil: string | null;
+                                    url: string | null;
                                 } | null;
                             };
                         };
@@ -5569,6 +5585,8 @@ export interface paths {
                                 scoreStatus: "scoring" | "done" | "failed" | "skipped" | null;
                                 score: number | null;
                                 verifiedUntil: string | null;
+                                /** @enum {string|null} */
+                                recordingStatus: "uploading" | "ready" | "failed" | "deleted" | null;
                                 transcript: {
                                     /** @enum {string} */
                                     role: "interviewer" | "candidate";
@@ -5592,6 +5610,15 @@ export interface paths {
                                     }[];
                                     model: string;
                                     rubric: string;
+                                } | null;
+                                recording: {
+                                    /** @enum {string} */
+                                    status: "uploading" | "ready" | "failed" | "deleted";
+                                    /** @enum {string|null} */
+                                    mediaType: "video/webm" | "video/mp4" | null;
+                                    bytes: number | null;
+                                    keptUntil: string | null;
+                                    url: string | null;
                                 } | null;
                             };
                         };
@@ -5665,6 +5692,439 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/interviews/{id}/recording": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A signed link to upload the interview's recording to (5.5); the browser uploads to Storage directly */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        mediaType: "video/webm" | "video/mp4";
+                        bytes: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            uploadUrl: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/interviews/{id}/recording/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The browser finished uploading the recording: checks the file and keeps it (5.5) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            interview: {
+                                id: string;
+                                /** @enum {string} */
+                                kind: "practice" | "verification" | "job";
+                                /** @enum {string} */
+                                track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                                /** @enum {string} */
+                                status: "created" | "live" | "completed" | "no_show" | "failed" | "abandoned";
+                                shareResults: boolean;
+                                shareRecording: boolean;
+                                startedAt: string | null;
+                                endedAt: string | null;
+                                durationS: number | null;
+                                createdAt: string;
+                                /** @enum {string|null} */
+                                scoreStatus: "scoring" | "done" | "failed" | "skipped" | null;
+                                score: number | null;
+                                verifiedUntil: string | null;
+                                /** @enum {string|null} */
+                                recordingStatus: "uploading" | "ready" | "failed" | "deleted" | null;
+                                transcript: {
+                                    /** @enum {string} */
+                                    role: "interviewer" | "candidate";
+                                    text: string;
+                                    at: number;
+                                }[];
+                                scorecard: {
+                                    overall: number;
+                                    skills: {
+                                        skill: string;
+                                        score: number;
+                                        evidence: string | null;
+                                        note: string;
+                                    }[];
+                                    strengths: string[];
+                                    improvements: string[];
+                                    questions: {
+                                        n: number;
+                                        topic: string;
+                                        stronger: string;
+                                    }[];
+                                    model: string;
+                                    rubric: string;
+                                } | null;
+                                recording: {
+                                    /** @enum {string} */
+                                    status: "uploading" | "ready" | "failed" | "deleted";
+                                    /** @enum {string|null} */
+                                    mediaType: "video/webm" | "video/mp4" | null;
+                                    bytes: number | null;
+                                    keptUntil: string | null;
+                                    url: string | null;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/interviews/{id}/sharing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change whether recruiters see a verification interview's results and recording (5.5) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        shareResults?: boolean;
+                        shareRecording?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            interview: {
+                                id: string;
+                                /** @enum {string} */
+                                kind: "practice" | "verification" | "job";
+                                /** @enum {string} */
+                                track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                                /** @enum {string} */
+                                status: "created" | "live" | "completed" | "no_show" | "failed" | "abandoned";
+                                shareResults: boolean;
+                                shareRecording: boolean;
+                                startedAt: string | null;
+                                endedAt: string | null;
+                                durationS: number | null;
+                                createdAt: string;
+                                /** @enum {string|null} */
+                                scoreStatus: "scoring" | "done" | "failed" | "skipped" | null;
+                                score: number | null;
+                                verifiedUntil: string | null;
+                                /** @enum {string|null} */
+                                recordingStatus: "uploading" | "ready" | "failed" | "deleted" | null;
+                                transcript: {
+                                    /** @enum {string} */
+                                    role: "interviewer" | "candidate";
+                                    text: string;
+                                    at: number;
+                                }[];
+                                scorecard: {
+                                    overall: number;
+                                    skills: {
+                                        skill: string;
+                                        score: number;
+                                        evidence: string | null;
+                                        note: string;
+                                    }[];
+                                    strengths: string[];
+                                    improvements: string[];
+                                    questions: {
+                                        n: number;
+                                        topic: string;
+                                        stronger: string;
+                                    }[];
+                                    model: string;
+                                    rubric: string;
+                                } | null;
+                                recording: {
+                                    /** @enum {string} */
+                                    status: "uploading" | "ready" | "failed" | "deleted";
+                                    /** @enum {string|null} */
+                                    mediaType: "video/webm" | "video/mp4" | null;
+                                    bytes: number | null;
+                                    keptUntil: string | null;
+                                    url: string | null;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/cron/recordings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daily (Vercel Cron): deletes interview recordings past their retention (5.5) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            deleted: number;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
