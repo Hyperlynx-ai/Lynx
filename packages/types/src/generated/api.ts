@@ -1184,6 +1184,10 @@ export interface paths {
                                 /** @enum {string|null} */
                                 educationLevel: "high_school" | "diploma" | "bachelors" | "masters" | "doctorate" | "other" | null;
                             };
+                            search: {
+                                listed: boolean;
+                                updating: boolean;
+                            } | null;
                         };
                     };
                 };
@@ -7976,6 +7980,423 @@ export interface paths {
                 };
                 /** @description Default Response */
                 502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recruiter/searches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search for candidates who opted in (6.2). The same search within 15 minutes returns the stored one */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @default  */
+                        query?: string;
+                        /** @default [] */
+                        countries?: ("AE" | "SA" | "QA" | "OM" | "KW" | "BH" | "DE" | "NL" | "IE" | "GB" | "FR" | "BE" | "LU" | "AT" | "CH" | "PL" | "CZ" | "SE" | "FI" | "DK" | "NO" | "IT" | "ES" | "PT" | "EE" | "MT" | "CY" | "SG" | "MY" | "JP" | "AU" | "NZ" | "CA" | "US" | "IN")[];
+                        /** @default [] */
+                        levels?: ("student" | "fresher" | "junior" | "mid" | "senior" | "lead")[];
+                        /** @default null */
+                        minYears?: number | null;
+                        /** @default [] */
+                        skills?: string[];
+                        /** @default false */
+                        verifiedOnly?: boolean;
+                        /** @default null */
+                        minScore?: number | null;
+                        /**
+                         * Format: uuid
+                         * @default null
+                         */
+                        postingId?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            search: {
+                                id: string;
+                                input: {
+                                    /** @default  */
+                                    query: string;
+                                    /** @default [] */
+                                    countries: ("AE" | "SA" | "QA" | "OM" | "KW" | "BH" | "DE" | "NL" | "IE" | "GB" | "FR" | "BE" | "LU" | "AT" | "CH" | "PL" | "CZ" | "SE" | "FI" | "DK" | "NO" | "IT" | "ES" | "PT" | "EE" | "MT" | "CY" | "SG" | "MY" | "JP" | "AU" | "NZ" | "CA" | "US" | "IN")[];
+                                    /** @default [] */
+                                    levels: ("student" | "fresher" | "junior" | "mid" | "senior" | "lead")[];
+                                    /** @default null */
+                                    minYears: number | null;
+                                    /** @default [] */
+                                    skills: string[];
+                                    /** @default false */
+                                    verifiedOnly: boolean;
+                                    /** @default null */
+                                    minScore: number | null;
+                                    /**
+                                     * Format: uuid
+                                     * @default null
+                                     */
+                                    postingId: string | null;
+                                };
+                                understood: {
+                                    text: string;
+                                    countries: string[];
+                                    minYears: number | null;
+                                    verifiedOnly: boolean;
+                                    ignored: string[];
+                                } | null;
+                                semantic: boolean;
+                                /** @enum {string} */
+                                rerank: "waiting" | "running" | "done" | "unavailable" | "none";
+                                rerankError: string | null;
+                                job: {
+                                    id: string;
+                                    title: string;
+                                } | null;
+                                candidates: {
+                                    candidateId: string;
+                                    rank: number;
+                                    shortName: string;
+                                    headline: string | null;
+                                    targetRoles: string[];
+                                    experienceLevel: string | null;
+                                    yearsExperience: number | null;
+                                    location: string | null;
+                                    countries: string[];
+                                    skills: string[];
+                                    verified: boolean;
+                                    score: number | null;
+                                    fit: number | null;
+                                    reason: string | null;
+                                }[];
+                                createdAt: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recruiter/searches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of the recruiter's searches with its results, read live */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            search: {
+                                id: string;
+                                input: {
+                                    /** @default  */
+                                    query: string;
+                                    /** @default [] */
+                                    countries: ("AE" | "SA" | "QA" | "OM" | "KW" | "BH" | "DE" | "NL" | "IE" | "GB" | "FR" | "BE" | "LU" | "AT" | "CH" | "PL" | "CZ" | "SE" | "FI" | "DK" | "NO" | "IT" | "ES" | "PT" | "EE" | "MT" | "CY" | "SG" | "MY" | "JP" | "AU" | "NZ" | "CA" | "US" | "IN")[];
+                                    /** @default [] */
+                                    levels: ("student" | "fresher" | "junior" | "mid" | "senior" | "lead")[];
+                                    /** @default null */
+                                    minYears: number | null;
+                                    /** @default [] */
+                                    skills: string[];
+                                    /** @default false */
+                                    verifiedOnly: boolean;
+                                    /** @default null */
+                                    minScore: number | null;
+                                    /**
+                                     * Format: uuid
+                                     * @default null
+                                     */
+                                    postingId: string | null;
+                                };
+                                understood: {
+                                    text: string;
+                                    countries: string[];
+                                    minYears: number | null;
+                                    verifiedOnly: boolean;
+                                    ignored: string[];
+                                } | null;
+                                semantic: boolean;
+                                /** @enum {string} */
+                                rerank: "waiting" | "running" | "done" | "unavailable" | "none";
+                                rerankError: string | null;
+                                job: {
+                                    id: string;
+                                    title: string;
+                                } | null;
+                                candidates: {
+                                    candidateId: string;
+                                    rank: number;
+                                    shortName: string;
+                                    headline: string | null;
+                                    targetRoles: string[];
+                                    experienceLevel: string | null;
+                                    yearsExperience: number | null;
+                                    location: string | null;
+                                    countries: string[];
+                                    skills: string[];
+                                    verified: boolean;
+                                    score: number | null;
+                                    fit: number | null;
+                                    reason: string | null;
+                                }[];
+                                createdAt: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recruiter/searches/{id}/rerank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lynx's second look at the top 20 results: a fit and one line on why (6.2). Runs once; the results page calls it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            search: {
+                                id: string;
+                                input: {
+                                    /** @default  */
+                                    query: string;
+                                    /** @default [] */
+                                    countries: ("AE" | "SA" | "QA" | "OM" | "KW" | "BH" | "DE" | "NL" | "IE" | "GB" | "FR" | "BE" | "LU" | "AT" | "CH" | "PL" | "CZ" | "SE" | "FI" | "DK" | "NO" | "IT" | "ES" | "PT" | "EE" | "MT" | "CY" | "SG" | "MY" | "JP" | "AU" | "NZ" | "CA" | "US" | "IN")[];
+                                    /** @default [] */
+                                    levels: ("student" | "fresher" | "junior" | "mid" | "senior" | "lead")[];
+                                    /** @default null */
+                                    minYears: number | null;
+                                    /** @default [] */
+                                    skills: string[];
+                                    /** @default false */
+                                    verifiedOnly: boolean;
+                                    /** @default null */
+                                    minScore: number | null;
+                                    /**
+                                     * Format: uuid
+                                     * @default null
+                                     */
+                                    postingId: string | null;
+                                };
+                                understood: {
+                                    text: string;
+                                    countries: string[];
+                                    minYears: number | null;
+                                    verifiedOnly: boolean;
+                                    ignored: string[];
+                                } | null;
+                                semantic: boolean;
+                                /** @enum {string} */
+                                rerank: "waiting" | "running" | "done" | "unavailable" | "none";
+                                rerankError: string | null;
+                                job: {
+                                    id: string;
+                                    title: string;
+                                } | null;
+                                candidates: {
+                                    candidateId: string;
+                                    rank: number;
+                                    shortName: string;
+                                    headline: string | null;
+                                    targetRoles: string[];
+                                    experienceLevel: string | null;
+                                    yearsExperience: number | null;
+                                    location: string | null;
+                                    countries: string[];
+                                    skills: string[];
+                                    verified: boolean;
+                                    score: number | null;
+                                    fit: number | null;
+                                    reason: string | null;
+                                }[];
+                                createdAt: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };

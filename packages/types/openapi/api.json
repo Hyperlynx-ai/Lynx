@@ -2962,11 +2962,29 @@
                         "educationLevel"
                       ],
                       "additionalProperties": false
+                    },
+                    "search": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "listed": {
+                          "type": "boolean"
+                        },
+                        "updating": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "listed",
+                        "updating"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "candidate",
-                    "suggestions"
+                    "suggestions",
+                    "search"
                   ],
                   "additionalProperties": false
                 }
@@ -18927,6 +18945,1305 @@
             }
           },
           "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recruiter/searches": {
+      "post": {
+        "summary": "Search for candidates who opted in (6.2). The same search within 15 minutes returns the stored one",
+        "tags": [
+          "recruiter"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "countries": {
+                    "default": [],
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "AE",
+                        "SA",
+                        "QA",
+                        "OM",
+                        "KW",
+                        "BH",
+                        "DE",
+                        "NL",
+                        "IE",
+                        "GB",
+                        "FR",
+                        "BE",
+                        "LU",
+                        "AT",
+                        "CH",
+                        "PL",
+                        "CZ",
+                        "SE",
+                        "FI",
+                        "DK",
+                        "NO",
+                        "IT",
+                        "ES",
+                        "PT",
+                        "EE",
+                        "MT",
+                        "CY",
+                        "SG",
+                        "MY",
+                        "JP",
+                        "AU",
+                        "NZ",
+                        "CA",
+                        "US",
+                        "IN"
+                      ]
+                    }
+                  },
+                  "levels": {
+                    "default": [],
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "student",
+                        "fresher",
+                        "junior",
+                        "mid",
+                        "senior",
+                        "lead"
+                      ]
+                    }
+                  },
+                  "minYears": {
+                    "default": null,
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 50
+                  },
+                  "skills": {
+                    "default": [],
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    }
+                  },
+                  "verifiedOnly": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "minScore": {
+                    "default": null,
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "postingId": {
+                    "default": null,
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "search": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "input": {
+                          "type": "object",
+                          "properties": {
+                            "query": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "countries": {
+                              "default": [],
+                              "maxItems": 10,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "AE",
+                                  "SA",
+                                  "QA",
+                                  "OM",
+                                  "KW",
+                                  "BH",
+                                  "DE",
+                                  "NL",
+                                  "IE",
+                                  "GB",
+                                  "FR",
+                                  "BE",
+                                  "LU",
+                                  "AT",
+                                  "CH",
+                                  "PL",
+                                  "CZ",
+                                  "SE",
+                                  "FI",
+                                  "DK",
+                                  "NO",
+                                  "IT",
+                                  "ES",
+                                  "PT",
+                                  "EE",
+                                  "MT",
+                                  "CY",
+                                  "SG",
+                                  "MY",
+                                  "JP",
+                                  "AU",
+                                  "NZ",
+                                  "CA",
+                                  "US",
+                                  "IN"
+                                ]
+                              }
+                            },
+                            "levels": {
+                              "default": [],
+                              "maxItems": 6,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "student",
+                                  "fresher",
+                                  "junior",
+                                  "mid",
+                                  "senior",
+                                  "lead"
+                                ]
+                              }
+                            },
+                            "minYears": {
+                              "default": null,
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 50
+                            },
+                            "skills": {
+                              "default": [],
+                              "maxItems": 10,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 60
+                              }
+                            },
+                            "verifiedOnly": {
+                              "default": false,
+                              "type": "boolean"
+                            },
+                            "minScore": {
+                              "default": null,
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "postingId": {
+                              "default": null,
+                              "nullable": true,
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            }
+                          },
+                          "required": [
+                            "query",
+                            "countries",
+                            "levels",
+                            "minYears",
+                            "skills",
+                            "verifiedOnly",
+                            "minScore",
+                            "postingId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "understood": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string"
+                            },
+                            "countries": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "minYears": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "verifiedOnly": {
+                              "type": "boolean"
+                            },
+                            "ignored": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "text",
+                            "countries",
+                            "minYears",
+                            "verifiedOnly",
+                            "ignored"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "semantic": {
+                          "type": "boolean"
+                        },
+                        "rerank": {
+                          "type": "string",
+                          "enum": [
+                            "waiting",
+                            "running",
+                            "done",
+                            "unavailable",
+                            "none"
+                          ]
+                        },
+                        "rerankError": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "job": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "title"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "candidates": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "candidateId": {
+                                "type": "string"
+                              },
+                              "rank": {
+                                "type": "number"
+                              },
+                              "shortName": {
+                                "type": "string"
+                              },
+                              "headline": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "targetRoles": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "experienceLevel": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "yearsExperience": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "location": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "countries": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "skills": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "verified": {
+                                "type": "boolean"
+                              },
+                              "score": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "fit": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "reason": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "candidateId",
+                              "rank",
+                              "shortName",
+                              "headline",
+                              "targetRoles",
+                              "experienceLevel",
+                              "yearsExperience",
+                              "location",
+                              "countries",
+                              "skills",
+                              "verified",
+                              "score",
+                              "fit",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "input",
+                        "understood",
+                        "semantic",
+                        "rerank",
+                        "rerankError",
+                        "job",
+                        "candidates",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "search"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recruiter/searches/{id}": {
+      "get": {
+        "summary": "One of the recruiter's searches with its results, read live",
+        "tags": [
+          "recruiter"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "search": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "input": {
+                          "type": "object",
+                          "properties": {
+                            "query": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "countries": {
+                              "default": [],
+                              "maxItems": 10,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "AE",
+                                  "SA",
+                                  "QA",
+                                  "OM",
+                                  "KW",
+                                  "BH",
+                                  "DE",
+                                  "NL",
+                                  "IE",
+                                  "GB",
+                                  "FR",
+                                  "BE",
+                                  "LU",
+                                  "AT",
+                                  "CH",
+                                  "PL",
+                                  "CZ",
+                                  "SE",
+                                  "FI",
+                                  "DK",
+                                  "NO",
+                                  "IT",
+                                  "ES",
+                                  "PT",
+                                  "EE",
+                                  "MT",
+                                  "CY",
+                                  "SG",
+                                  "MY",
+                                  "JP",
+                                  "AU",
+                                  "NZ",
+                                  "CA",
+                                  "US",
+                                  "IN"
+                                ]
+                              }
+                            },
+                            "levels": {
+                              "default": [],
+                              "maxItems": 6,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "student",
+                                  "fresher",
+                                  "junior",
+                                  "mid",
+                                  "senior",
+                                  "lead"
+                                ]
+                              }
+                            },
+                            "minYears": {
+                              "default": null,
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 50
+                            },
+                            "skills": {
+                              "default": [],
+                              "maxItems": 10,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 60
+                              }
+                            },
+                            "verifiedOnly": {
+                              "default": false,
+                              "type": "boolean"
+                            },
+                            "minScore": {
+                              "default": null,
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "postingId": {
+                              "default": null,
+                              "nullable": true,
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            }
+                          },
+                          "required": [
+                            "query",
+                            "countries",
+                            "levels",
+                            "minYears",
+                            "skills",
+                            "verifiedOnly",
+                            "minScore",
+                            "postingId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "understood": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string"
+                            },
+                            "countries": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "minYears": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "verifiedOnly": {
+                              "type": "boolean"
+                            },
+                            "ignored": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "text",
+                            "countries",
+                            "minYears",
+                            "verifiedOnly",
+                            "ignored"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "semantic": {
+                          "type": "boolean"
+                        },
+                        "rerank": {
+                          "type": "string",
+                          "enum": [
+                            "waiting",
+                            "running",
+                            "done",
+                            "unavailable",
+                            "none"
+                          ]
+                        },
+                        "rerankError": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "job": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "title"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "candidates": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "candidateId": {
+                                "type": "string"
+                              },
+                              "rank": {
+                                "type": "number"
+                              },
+                              "shortName": {
+                                "type": "string"
+                              },
+                              "headline": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "targetRoles": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "experienceLevel": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "yearsExperience": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "location": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "countries": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "skills": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "verified": {
+                                "type": "boolean"
+                              },
+                              "score": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "fit": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "reason": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "candidateId",
+                              "rank",
+                              "shortName",
+                              "headline",
+                              "targetRoles",
+                              "experienceLevel",
+                              "yearsExperience",
+                              "location",
+                              "countries",
+                              "skills",
+                              "verified",
+                              "score",
+                              "fit",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "input",
+                        "understood",
+                        "semantic",
+                        "rerank",
+                        "rerankError",
+                        "job",
+                        "candidates",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "search"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recruiter/searches/{id}/rerank": {
+      "post": {
+        "summary": "Lynx's second look at the top 20 results: a fit and one line on why (6.2). Runs once; the results page calls it",
+        "tags": [
+          "recruiter"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "search": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "input": {
+                          "type": "object",
+                          "properties": {
+                            "query": {
+                              "default": "",
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            "countries": {
+                              "default": [],
+                              "maxItems": 10,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "AE",
+                                  "SA",
+                                  "QA",
+                                  "OM",
+                                  "KW",
+                                  "BH",
+                                  "DE",
+                                  "NL",
+                                  "IE",
+                                  "GB",
+                                  "FR",
+                                  "BE",
+                                  "LU",
+                                  "AT",
+                                  "CH",
+                                  "PL",
+                                  "CZ",
+                                  "SE",
+                                  "FI",
+                                  "DK",
+                                  "NO",
+                                  "IT",
+                                  "ES",
+                                  "PT",
+                                  "EE",
+                                  "MT",
+                                  "CY",
+                                  "SG",
+                                  "MY",
+                                  "JP",
+                                  "AU",
+                                  "NZ",
+                                  "CA",
+                                  "US",
+                                  "IN"
+                                ]
+                              }
+                            },
+                            "levels": {
+                              "default": [],
+                              "maxItems": 6,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "student",
+                                  "fresher",
+                                  "junior",
+                                  "mid",
+                                  "senior",
+                                  "lead"
+                                ]
+                              }
+                            },
+                            "minYears": {
+                              "default": null,
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 50
+                            },
+                            "skills": {
+                              "default": [],
+                              "maxItems": 10,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 60
+                              }
+                            },
+                            "verifiedOnly": {
+                              "default": false,
+                              "type": "boolean"
+                            },
+                            "minScore": {
+                              "default": null,
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "postingId": {
+                              "default": null,
+                              "nullable": true,
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            }
+                          },
+                          "required": [
+                            "query",
+                            "countries",
+                            "levels",
+                            "minYears",
+                            "skills",
+                            "verifiedOnly",
+                            "minScore",
+                            "postingId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "understood": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string"
+                            },
+                            "countries": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "minYears": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "verifiedOnly": {
+                              "type": "boolean"
+                            },
+                            "ignored": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "text",
+                            "countries",
+                            "minYears",
+                            "verifiedOnly",
+                            "ignored"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "semantic": {
+                          "type": "boolean"
+                        },
+                        "rerank": {
+                          "type": "string",
+                          "enum": [
+                            "waiting",
+                            "running",
+                            "done",
+                            "unavailable",
+                            "none"
+                          ]
+                        },
+                        "rerankError": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "job": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "title"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "candidates": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "candidateId": {
+                                "type": "string"
+                              },
+                              "rank": {
+                                "type": "number"
+                              },
+                              "shortName": {
+                                "type": "string"
+                              },
+                              "headline": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "targetRoles": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "experienceLevel": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "yearsExperience": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "location": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "countries": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "skills": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "verified": {
+                                "type": "boolean"
+                              },
+                              "score": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "fit": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "reason": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "candidateId",
+                              "rank",
+                              "shortName",
+                              "headline",
+                              "targetRoles",
+                              "experienceLevel",
+                              "yearsExperience",
+                              "location",
+                              "countries",
+                              "skills",
+                              "verified",
+                              "score",
+                              "fit",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "input",
+                        "understood",
+                        "semantic",
+                        "rerank",
+                        "rerankError",
+                        "job",
+                        "candidates",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "search"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Default Response",
             "content": {
               "application/json": {

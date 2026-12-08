@@ -33,6 +33,13 @@ export const Candidate = z.object({
   onboardedAt: z.string().nullable(),
 })
 
+/**
+ * Where the candidate stands in recruiter search (6.1, 6.2): listed (found by
+ * searches), and whether a rebuild is waiting for the next index run. Null
+ * while they aren't visible to recruiters.
+ */
+const SearchListing = z.object({ listed: z.boolean(), updating: z.boolean() })
+
 /** Values to prefill onboarding with, read from the latest parsed CV. */
 const Suggestions = z.object({
   targetRoles: z.array(z.string()),
@@ -123,7 +130,11 @@ export const candidateRoutes: FastifyPluginAsyncZod<CandidateRoutesOptions> = as
         ...doc,
         summary: "The candidate's profile (null before onboarding) and prefill suggestions",
         response: {
-          200: z.object({ candidate: Candidate.nullable(), suggestions: Suggestions }),
+          200: z.object({
+            candidate: Candidate.nullable(),
+            suggestions: Suggestions,
+            search: SearchListing.nullable(),
+          }),
           403: ErrorResponse,
           503: ErrorResponse,
         },
@@ -133,9 +144,16 @@ export const candidateRoutes: FastifyPluginAsyncZod<CandidateRoutesOptions> = as
       const store = storeOr503(request, reply)
       if (!store) return reply
       const row = await store.get()
+      const listing = row?.visible_to_recruiters ? await store.searchListing() : null
       return {
         candidate: row ? toCandidate(row) : null,
         suggestions: await suggestions(request),
+        search: row?.visible_to_recruiters
+          ? {
+              listed: listing?.listed ?? false,
+              updating: !listing || listing.requested_at !== null,
+            }
+          : null,
       }
     }
   )
