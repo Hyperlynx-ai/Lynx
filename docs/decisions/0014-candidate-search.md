@@ -61,6 +61,31 @@ level, visa) stay in `public.candidates` and interview results (badge,
 shared scores, reviews) stay with the interviews: search joins them live, so
 an opt-out, a new answer or an upheld review is never stale in results.
 
+**Search (6.2).** A recruiter of an approved company types who they need in
+plain words, with optional filters (country, level, years, skills, Lynx
+Verified; a minimum interview score in the API). `services/ai` reads the
+words without a model, so it is fast, free and the same every time
+(`POST /v1/search/query`): the countries named by country or city, a
+minimum of years, "verified", and words about protected attributes (age,
+gender, family, religion, nationality, health, looks), which are dropped and
+shown to the recruiter (AI-05). What remains is embedded as a query. The
+database (`candidate_search_run`) filters listed candidates and ranks them
+by cosine similarity, a small boost for Lynx Verified, and stores the top 50
+with the search (`candidate_searches`, kept 30 days; the daily index run
+deletes older ones). When the AI service, its daily cap or the embedding
+fails, the words are matched as keywords instead. The same search within 15
+minutes reuses the stored one, so reloading costs no AI call. Results are
+read live (`candidate_search_page`): a candidate who opts out disappears
+from stored searches, the name is cut to first name and initial in the
+database, and no contact details are returned. Then the results page asks
+Lynx for a second look (`candidate_rerank`, a free NVIDIA model with Gemini
+fallbacks): the top 20 search documents, without names, with the cleaned
+words and, for "Find candidates for this job", the job's title and
+description. Lynx gives each a fit and one sentence, and the top 20 are
+reordered by fit. The prompt forbids judging or mentioning protected
+attributes, and its eval checks the reasons for them. Caps: 100 searches
+and 40 re-rankings a day per recruiter.
+
 ## Consequences
 
 - Search can only be as fresh as the last workflow run for CV-derived fields
@@ -70,8 +95,12 @@ an opt-out, a new answer or an upheld review is never stale in results.
   free embedding API, as for matching (KL-21, AI-02).
 - The vector search is an exact scan (no HNSW index): fine for tens of
   thousands of candidates: KL-62.
-- 6.2 adds the search function for approved recruiters (filters, similarity,
-  an AI re-rank with reasons) and the candidate's "you're in search" status;
-  6.3 adds full profiles, the view log and limit, shortlists and invites,
+- Protected words are found with an English word list (KL-63); without the
+  AI service, search falls back to keywords (KL-64); the 50 closest
+  profiles show however far they are (KL-65); Lynx re-ranks only the top 20,
+  through the open page (KL-66).
+- Recruiters' search words and the top 20 documents (no names or contact
+  details) go to free model providers, as for job matching (KL-21, AI-02).
+- 6.3 adds full profiles, the view log and limit, shortlists and invites,
   with new consent wording for invites ("through Hyperlynx" becomes "they
   can invite you to apply").

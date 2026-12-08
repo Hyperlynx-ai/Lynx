@@ -356,8 +356,8 @@ Design and the owner's answers to the Phase 6 questions (2026-12-09):
 
 | Chunk | Branch | What | Status |
 |---|---|---|---|
-| 6.1 | `feat/p6-candidate-index` | Embeddings and searchable fields for candidates who are visible to recruiters. Only those with a CV Lynx has read (owner, 2026-12-09); never their name, contact details or chat facts. | In review |
-| 6.2 | `feat/p6-search` | Plain-language search ("React developers in Dubai with 3+ years") turned into filters + similarity, then re-ranked by an LLM with reasons. Filters: country, level, skills, verified only, score range. "Top candidates" for each of the recruiter's jobs. Results name candidates by first name and initial (owner, 2026-12-09). | |
+| 6.1 | `feat/p6-candidate-index` | Embeddings and searchable fields for candidates who are visible to recruiters. Only those with a CV Lynx has read (owner, 2026-12-09); never their name, contact details or chat facts. | Done (#103) |
+| 6.2 | `feat/p6-search` | Plain-language search ("React developers in Dubai with 3+ years") turned into filters + similarity, then re-ranked by an LLM with reasons. Filters: country, level, skills, verified only, score range. "Top candidates" for each of the recruiter's jobs. Results name candidates by first name and initial (owner, 2026-12-09). Built: the words read without a model (countries, years, "verified"; protected words left out and shown), ranked by meaning with a keyword fallback, Lynx re-ranks the top 20; "Find candidates for this job" on each job; candidates see in settings whether they are listed. The minimum interview score is in the API, not yet on the page. | In review |
 | 6.3 | `feat/p6-candidate-profile` | Full profile with contact details, CV download, interview results, Verified badge. Shortlists. Every profile view logged; a daily view quota per recruiter to stop bulk copying of candidate data: 50 a day, applicants to their own jobs not counted; "Invite to apply" for candidates who hide their contact details (owner, 2026-12-09). | |
 
 **Done when:** a recruiter searches, sees ranked candidates with reasons and

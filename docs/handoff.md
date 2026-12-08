@@ -59,7 +59,7 @@ Inngest (ADR 0011).
   added, what was checked. End with the Claude Code line. Commits end with
   a `Co-Authored-By:` line for the agent.
 - **Log every limitation** you can't resolve now in
-  `docs/known-limitations.md` (next free number: **KL-63**) in the same PR.
+  `docs/known-limitations.md` (next free number: **KL-67**) in the same PR.
 - Update `docs/roadmap.md` chunk status (In review / Done) in each PR.
 - **Never edit a migration that was applied** (even locally merged ones):
   add a new one. `node scripts/check-migrations.mjs origin/main` checks it.
@@ -235,8 +235,16 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   2026-12-09: [ADR 0014](decisions/0014-candidate-search.md) (opted-in
   candidates with a CV; first name and initial in results; 50 full profiles
   a day per recruiter; "Invite to apply" when contact details are hidden).
-  6.1 (the candidate search index) is in review on
-  `feat/p6-candidate-index` (KL-60 to KL-62).
+  6.1 (the candidate search index) is done (#103, KL-60 to KL-62): the
+  jobs workflow indexes visible candidates after matching. 6.2 (search) is
+  in review on `feat/p6-search` (KL-63 to KL-66): `/recruiter/search`
+  (approved companies only) reads the words in `services/ai`
+  (`lynx_ai/search/query.py`, no model), ranks in the database
+  (`candidate_search_run`, migration `20261209150000`) and has Lynx
+  re-rank the top 20 (`candidate_rerank`, `evals/candidate_rerank.py`).
+  Searches are kept 30 days (the daily `index --all` deletes older ones).
+  Next is 6.3: the full profile, shortlists, the 50-a-day view quota and
+  "Invite to apply".
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
   (the owner tested the flow on production).
 - **Phase 4 — recruiter onboarding, jobs and applications**
