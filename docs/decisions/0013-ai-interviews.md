@@ -183,6 +183,31 @@ flags or upholds them with a note for the candidate
 (`POST /admin/interviews/:id/review`). Consent version 2026-12-08.2 adds
 `interview_proctoring` for verification interviews.
 
+**Job interviews (5.7)** (owner, 2026-12-09): an interview for one job,
+planned from the job description and the CV. Interview, then apply: when an
+affiliated job asks for it (`job_postings.require_interview`), the candidate
+takes it from the job's page and only then can apply; the application
+carries it (`applications.interview_id`). One try per job: an interview that
+started counts, completed or ended early, unless it failed on our side
+(`job_interview_taken`); applying needs one that started and ended
+(`interview_required`). Required job interviews (kind `job`) are recorded
+(480p, 30 days) and proctored like verification, and give no badge.
+Recruiters see, with the application only, the overall score, the five
+skill scores and the integrity summary, never the transcript, the coaching
+or the recording; flags the Hyperlynx team upholds hide it, as for
+verification. Practice works for any job in the feed (kind `practice`,
+track `job`): private, unrecorded, and one of the 3 practice interviews a
+day. The job track's five skills are communication, knowledge for the role,
+relevant experience, problem solving and motivation for the role
+(`SCORE_SKILLS.job`, rubric 2026-12-09). An interview stores the job it was
+for (`job_id`, and the title and company when it started); `interview_plan`
+and `interview_score` get the title, company and description (plain text,
+the first 6,000 characters in the prompt), and the plan's two track
+questions test the job's main requirements in its own words. Lynx's brief
+for the job track names the role and keeps it from speaking for the company
+(pay, hiring decisions, next steps). Consent version 2026-12-09.1 adds job
+interviews.
+
 **Sharing** (owner): verification results are shared with recruiters by
 default (the candidate can switch it off); practice interviews are never
 shared; sharing the recording starts off. Each choice is a `consents` row.
@@ -212,6 +237,11 @@ exists. The video avatar (5.8) is left out for now.
   slow or down, interviews use Lynx's own questions and aren't grounded in
   the CV. The pipeline and OpenAI modes are as untested as Gemini Live
   (KL-42).
+- Job interviews (5.7) are as untested in a live room as the rest (KL-55);
+  their scores reach the recruiter once the candidate opens the interview
+  (KL-56); one try counts interviews that ended early, even when Lynx
+  stopped reporting (KL-57); long descriptions are cut (KL-58); and a
+  recruiter isn't told why an upheld interview is missing (KL-59).
 - Scores appear only once the candidate opens the ended interview (KL-43),
   and come from free models (KL-44); the evals in
   `services/ai/evals/interview_score.py` check the scoring on synthetic

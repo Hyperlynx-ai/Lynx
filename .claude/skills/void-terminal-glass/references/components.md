@@ -427,7 +427,31 @@ consent, device check, room, end screen.
   verified badge, the integrity summary (5.6) as a `Badge` with a dot:
   `warning` "Integrity under review", otherwise neutral ("Integrity checks
   clear", "Minor integrity flags", "Integrity cleared after review"). Never
-  the flagged moments or pictures.
+  the flagged moments or pictures. The section is titled "Lynx verification
+  interview" (5.7).
+- **Job interviews** (5.7): the track picker on `/app/interviews` offers
+  only the four general tracks (`CHOOSABLE_TRACKS`); job interviews start
+  from a job's page. On the job page's side column, below the applying
+  `Card`, a second `Card` "Practise for this job" (heading, one grey
+  sentence, an outline `heroSecondary` "Start a practice interview"). When
+  an affiliated job asks for an interview, the applying card's one white
+  pill is "Take the Lynx interview" (a grey line before it when the last
+  try failed on our side; an info `Notice` with a link while one is open),
+  and becomes "Apply now" with a "See your interview" text link once taken.
+  The apply page shows the same step in a `Panel` ("Take the Lynx interview
+  first") instead of the form until then, and afterwards an info `Notice`
+  above the form saying what the company sees. Consent and device check
+  name the job in the lede ("The Lynx interview for Data Analyst at Acme";
+  `[overflow-wrap:anywhere]`); the job's facts replace the sharing choices:
+  what the company sees when you apply, and one try. The interview page's
+  title is "Interview for <title>" with the company in the lede, a neutral
+  "Goes with your application" `Badge`, and a `Panel` "Continue your
+  application" with one white pill once it ended. The recruiter's applicant
+  panel adds a "Lynx interview for this job" section above the verification
+  one: the integrity `Badge`, the score in mono "/ 100" with "Completed" or
+  "Ended early", the length and the date in grey, the ruled `SkillMeter`
+  list (or a grey line while it isn't scored), and the `text-small` note
+  that they never see the transcript or recording.
 
 ## Marketing blocks
 
