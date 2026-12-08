@@ -6,7 +6,12 @@ import type { ApplicationStage } from "../../shared/applications.js"
 export class ApplicationError extends Error {
   constructor(
     readonly reason:
-      "not_a_candidate" | "job_not_open" | "cv_not_yours" | "answers_mismatch" | "already_applied"
+      | "not_a_candidate"
+      | "job_not_open"
+      | "cv_not_yours"
+      | "answers_mismatch"
+      | "already_applied"
+      | "interview_required"
   ) {
     super(reason)
   }
@@ -18,6 +23,7 @@ const REASONS = [
   "cv_not_yours",
   "answers_mismatch",
   "already_applied",
+  "interview_required",
 ] as const
 
 export type ApplicationRow = {
@@ -28,6 +34,8 @@ export type ApplicationRow = {
   cv_version_id: string | null
   note: string | null
   answers: { question: string; answer: string }[]
+  /** The job interview the application carries (5.7), when the job asked for one. */
+  interview_id: string | null
   stage: ApplicationStage
   stage_changed_at: string | null
   withdrawn_at: string | null
@@ -133,7 +141,7 @@ export interface ApplicationStore {
 }
 
 const APPLICATION_COLUMNS =
-  "id, posting_id, company_id, candidate_id, cv_version_id, note, answers, stage," +
+  "id, posting_id, company_id, candidate_id, cv_version_id, note, answers, interview_id, stage," +
   " stage_changed_at, withdrawn_at, created_at"
 
 const answersOf = (value: unknown) =>

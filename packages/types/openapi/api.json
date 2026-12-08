@@ -10123,12 +10123,42 @@
                         "withdrawn"
                       ],
                       "additionalProperties": false
+                    },
+                    "jobInterview": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "created",
+                            "live",
+                            "completed",
+                            "no_show",
+                            "failed",
+                            "abandoned"
+                          ]
+                        },
+                        "taken": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status",
+                        "taken"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "job",
                     "cvVersions",
-                    "existing"
+                    "existing",
+                    "jobInterview"
                   ],
                   "additionalProperties": false
                 }
@@ -11024,7 +11054,8 @@
                                 "behavioral",
                                 "technical",
                                 "global_fit",
-                                "career_coach"
+                                "career_coach",
+                                "job"
                               ]
                             },
                             "endedAt": {
@@ -11085,6 +11116,84 @@
                             "integrity"
                           ],
                           "additionalProperties": false
+                        },
+                        "jobInterview": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "completed",
+                                "abandoned"
+                              ]
+                            },
+                            "endedAt": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "durationS": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "scoreStatus": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "scoring",
+                                "done",
+                                "failed",
+                                "skipped"
+                              ]
+                            },
+                            "score": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "skills": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "skill": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "score": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "skill",
+                                  "label",
+                                  "score"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "integrity": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "clear",
+                                "minor",
+                                "under_review",
+                                "cleared"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "endedAt",
+                            "durationS",
+                            "scoreStatus",
+                            "score",
+                            "skills",
+                            "integrity"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -11101,7 +11210,8 @@
                         "profile",
                         "cv",
                         "history",
-                        "interview"
+                        "interview",
+                        "jobInterview"
                       ],
                       "additionalProperties": false
                     }
@@ -11532,7 +11642,8 @@
                     "type": "string",
                     "enum": [
                       "practice",
-                      "verification"
+                      "verification",
+                      "job"
                     ]
                   },
                   "track": {
@@ -11541,8 +11652,14 @@
                       "behavioral",
                       "technical",
                       "global_fit",
-                      "career_coach"
+                      "career_coach",
+                      "job"
                     ]
+                  },
+                  "jobId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   "consent": {
                     "type": "boolean",
@@ -11601,7 +11718,8 @@
                             "behavioral",
                             "technical",
                             "global_fit",
-                            "career_coach"
+                            "career_coach",
+                            "job"
                           ]
                         },
                         "status": {
@@ -11614,6 +11732,29 @@
                             "failed",
                             "abandoned"
                           ]
+                        },
+                        "job": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "jobId": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "company": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "jobId",
+                            "title",
+                            "company"
+                          ],
+                          "additionalProperties": false
                         },
                         "shareResults": {
                           "type": "boolean"
@@ -11687,6 +11828,7 @@
                         "kind",
                         "track",
                         "status",
+                        "job",
                         "shareResults",
                         "shareRecording",
                         "startedAt",
@@ -11729,6 +11871,25 @@
             }
           },
           "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -11884,7 +12045,8 @@
                               "behavioral",
                               "technical",
                               "global_fit",
-                              "career_coach"
+                              "career_coach",
+                              "job"
                             ]
                           },
                           "status": {
@@ -11897,6 +12059,29 @@
                               "failed",
                               "abandoned"
                             ]
+                          },
+                          "job": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "jobId": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "company": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "jobId",
+                              "title",
+                              "company"
+                            ],
+                            "additionalProperties": false
                           },
                           "shareResults": {
                             "type": "boolean"
@@ -11970,6 +12155,7 @@
                           "kind",
                           "track",
                           "status",
+                          "job",
                           "shareResults",
                           "shareRecording",
                           "startedAt",
@@ -12109,7 +12295,8 @@
                             "behavioral",
                             "technical",
                             "global_fit",
-                            "career_coach"
+                            "career_coach",
+                            "job"
                           ]
                         },
                         "status": {
@@ -12122,6 +12309,29 @@
                             "failed",
                             "abandoned"
                           ]
+                        },
+                        "job": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "jobId": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "company": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "jobId",
+                            "title",
+                            "company"
+                          ],
+                          "additionalProperties": false
                         },
                         "shareResults": {
                           "type": "boolean"
@@ -12498,6 +12708,7 @@
                         "kind",
                         "track",
                         "status",
+                        "job",
                         "shareResults",
                         "shareRecording",
                         "startedAt",
@@ -12637,7 +12848,8 @@
                             "behavioral",
                             "technical",
                             "global_fit",
-                            "career_coach"
+                            "career_coach",
+                            "job"
                           ]
                         },
                         "status": {
@@ -12650,6 +12862,29 @@
                             "failed",
                             "abandoned"
                           ]
+                        },
+                        "job": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "jobId": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "company": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "jobId",
+                            "title",
+                            "company"
+                          ],
+                          "additionalProperties": false
                         },
                         "shareResults": {
                           "type": "boolean"
@@ -13026,6 +13261,7 @@
                         "kind",
                         "track",
                         "status",
+                        "job",
                         "shareResults",
                         "shareRecording",
                         "startedAt",
@@ -13372,7 +13608,8 @@
                             "behavioral",
                             "technical",
                             "global_fit",
-                            "career_coach"
+                            "career_coach",
+                            "job"
                           ]
                         },
                         "status": {
@@ -13385,6 +13622,29 @@
                             "failed",
                             "abandoned"
                           ]
+                        },
+                        "job": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "jobId": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "company": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "jobId",
+                            "title",
+                            "company"
+                          ],
+                          "additionalProperties": false
                         },
                         "shareResults": {
                           "type": "boolean"
@@ -13761,6 +14021,7 @@
                         "kind",
                         "track",
                         "status",
+                        "job",
                         "shareResults",
                         "shareRecording",
                         "startedAt",
@@ -13937,7 +14198,8 @@
                             "behavioral",
                             "technical",
                             "global_fit",
-                            "career_coach"
+                            "career_coach",
+                            "job"
                           ]
                         },
                         "status": {
@@ -13950,6 +14212,29 @@
                             "failed",
                             "abandoned"
                           ]
+                        },
+                        "job": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "jobId": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "company": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "jobId",
+                            "title",
+                            "company"
+                          ],
+                          "additionalProperties": false
                         },
                         "shareResults": {
                           "type": "boolean"
@@ -14326,6 +14611,7 @@
                         "kind",
                         "track",
                         "status",
+                        "job",
                         "shareResults",
                         "shareRecording",
                         "startedAt",
@@ -14870,7 +15156,8 @@
                         "behavioral",
                         "technical",
                         "global_fit",
-                        "career_coach"
+                        "career_coach",
+                        "job"
                       ]
                     },
                     "firstName": {
@@ -14882,6 +15169,29 @@
                     },
                     "candidateIdentity": {
                       "type": "string"
+                    },
+                    "job": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "jobId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "company": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "jobId",
+                        "title",
+                        "company"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -14889,7 +15199,8 @@
                     "track",
                     "firstName",
                     "minutes",
-                    "candidateIdentity"
+                    "candidateIdentity",
+                    "job"
                   ],
                   "additionalProperties": false
                 }
@@ -14977,7 +15288,7 @@
     },
     "/agent/interviews/{id}/plan": {
       "get": {
-        "summary": "The questions for this interview, from the candidate's profile and CV (5.3)",
+        "summary": "The questions for this interview, from the candidate's profile and CV (5.3), and for a job interview the job (5.7)",
         "tags": [
           "interview-agent"
         ],
@@ -15751,14 +16062,31 @@
                           "id": {
                             "type": "string"
                           },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "practice",
+                              "verification",
+                              "job"
+                            ]
+                          },
                           "track": {
                             "type": "string",
                             "enum": [
                               "behavioral",
                               "technical",
                               "global_fit",
-                              "career_coach"
+                              "career_coach",
+                              "job"
                             ]
+                          },
+                          "jobTitle": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "jobCompany": {
+                            "nullable": true,
+                            "type": "string"
                           },
                           "endedAt": {
                             "nullable": true,
@@ -15819,7 +16147,10 @@
                         },
                         "required": [
                           "id",
+                          "kind",
                           "track",
+                          "jobTitle",
+                          "jobCompany",
                           "endedAt",
                           "durationS",
                           "score",
@@ -15936,14 +16267,31 @@
                         "id": {
                           "type": "string"
                         },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "practice",
+                            "verification",
+                            "job"
+                          ]
+                        },
                         "track": {
                           "type": "string",
                           "enum": [
                             "behavioral",
                             "technical",
                             "global_fit",
-                            "career_coach"
+                            "career_coach",
+                            "job"
                           ]
+                        },
+                        "jobTitle": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "jobCompany": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "endedAt": {
                           "nullable": true,
@@ -16202,7 +16550,10 @@
                       },
                       "required": [
                         "id",
+                        "kind",
                         "track",
+                        "jobTitle",
+                        "jobCompany",
                         "endedAt",
                         "durationS",
                         "score",
@@ -16353,14 +16704,31 @@
                         "id": {
                           "type": "string"
                         },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "practice",
+                            "verification",
+                            "job"
+                          ]
+                        },
                         "track": {
                           "type": "string",
                           "enum": [
                             "behavioral",
                             "technical",
                             "global_fit",
-                            "career_coach"
+                            "career_coach",
+                            "job"
                           ]
+                        },
+                        "jobTitle": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "jobCompany": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "endedAt": {
                           "nullable": true,
@@ -16619,7 +16987,10 @@
                       },
                       "required": [
                         "id",
+                        "kind",
                         "track",
+                        "jobTitle",
+                        "jobCompany",
                         "endedAt",
                         "durationS",
                         "score",

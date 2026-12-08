@@ -30,6 +30,7 @@ import {
   verifiedUntil,
 } from "../../shared/interviews.js"
 import { type AiClient, AiError } from "../ai/client.js"
+import { jobBrief } from "./jobs.js"
 import type { LiveKitGateway } from "./livekit.js"
 import {
   decodeSnapshot,
@@ -66,15 +67,27 @@ const ErrorResponse = z.object({ error: z.string() })
 /**
  * Wording version of the interview consent text (5.2; 2026-12-07.2 adds the
  * question plan, 5.3; 2026-12-08.1 adds the recording of verification
- * interviews, 5.5; 2026-12-08.2 adds their proctoring, 5.6).
+ * interviews, 5.5; 2026-12-08.2 adds their proctoring, 5.6; 2026-12-09.1
+ * adds job interviews, recorded and proctored, whose results go with the
+ * application, 5.7).
  */
-export const INTERVIEW_CONSENT_VERSION = "2026-12-08.2"
+export const INTERVIEW_CONSENT_VERSION = "2026-12-09.1"
+
+/** The job a job-track interview is for (5.7), as it was when it started. */
+const InterviewJob = z.object({
+  /** The job in the feed; null once it was removed. */
+  jobId: z.string().nullable(),
+  title: z.string(),
+  company: z.string().nullable(),
+})
 
 const Interview = z.object({
   id: z.string(),
   kind: InterviewKind,
   track: InterviewTrack,
   status: InterviewStatus,
+  /** The job track (5.7): the job it was for. */
+  job: InterviewJob.nullable(),
   shareResults: z.boolean(),
   shareRecording: z.boolean(),
   startedAt: z.string().nullable(),
@@ -112,11 +125,17 @@ const verifiedFrom = (row: InterviewRow, now = Date.now()) =>
     now
   )
 
+export const interviewJob = (row: InterviewRow): z.infer<typeof InterviewJob> | null =>
+  row.track === "job" && row.job_title
+    ? { jobId: row.job_id, title: row.job_title, company: row.job_company }
+    : null
+
 const toInterview = (row: InterviewRow): z.infer<typeof Interview> => ({
   id: row.id,
   kind: row.kind,
   track: InterviewTrack.parse(row.track),
   status: row.status,
+  job: interviewJob(row),
   shareResults: row.share_results,
   shareRecording: row.share_recording,
   startedAt: row.started_at,
@@ -183,6 +202,9 @@ const LIMIT_REPLIES = {
   practice_limit: 429,
   verification_wait: 409,
   not_available: 422,
+  job_not_found: 404,
+  already_applied: 409,
+  job_interview_taken: 409,
 } as const
 
 type InterviewRoutesOptions = {
@@ -254,6 +276,7 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
             connection: z.object({ serverUrl: z.string(), token: z.string() }),
           }),
           403: ErrorResponse,
+          404: ErrorResponse,
           409: ErrorResponse,
           422: ErrorResponse,
           429: ErrorResponse,
@@ -266,7 +289,9 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
       if (!store || !liveKit) return reply.code(503).send({ error: "interviews_not_configured" })
       const userId = request.user!.id
       const body = request.body
-      const practice = body.kind === "practice"
+      // Only a verification interview is shared with recruiters; a job
+      // interview's results go with the application (5.7).
+      const verification = body.kind === "verification"
       const key = randomBytes(32).toString("base64url")
       const room = `interview-${randomUUID()}`
 
@@ -276,11 +301,12 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
           userId,
           kind: body.kind,
           track: body.track,
+          jobId: body.jobId ?? null,
           room,
           keyHash: hashKey(key),
-          shareResults: !practice && body.shareResults,
+          shareResults: verification && body.shareResults,
           // Sharing the recording goes with sharing the results.
-          shareRecording: !practice && body.shareResults && body.shareRecording,
+          shareRecording: verification && body.shareResults && body.shareRecording,
         })
       } catch (error) {
         if (!(error instanceof InterviewLimitError)) throw error
@@ -289,17 +315,19 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
 
       await store.recordConsents(
         userId,
-        practice
-          ? { interview: true }
-          : {
-              interview: true,
-              // Recorded and proctored verification interviews (5.5, 5.6): part
-              // of the consent, not optional.
-              ...(isRecorded(body.kind) ? { interview_recording: true } : {}),
-              ...(isProctored(body.kind) ? { interview_proctoring: true } : {}),
-              interview_share_results: body.shareResults,
-              interview_share_recording: body.shareResults && body.shareRecording,
-            },
+        {
+          interview: true,
+          // Recorded and proctored verification and job interviews (5.5, 5.6,
+          // 5.7): part of the consent, not optional.
+          ...(isRecorded(body.kind) ? { interview_recording: true } : {}),
+          ...(isProctored(body.kind) ? { interview_proctoring: true } : {}),
+          ...(verification
+            ? {
+                interview_share_results: body.shareResults,
+                interview_share_recording: body.shareResults && body.shareRecording,
+              }
+            : {}),
+        },
         INTERVIEW_CONSENT_VERSION
       )
 
@@ -420,7 +448,7 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
         const answer = await aiClient.call(
           "interview_score",
           "/v1/interviews/score",
-          scoreRequest(row, transcript, await store.plan(row.id)),
+          scoreRequest(row, transcript, await store.plan(row.id), await jobBrief(store, row)),
           userId,
           ScoreReply
         )
@@ -743,6 +771,8 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
             firstName: z.string().nullable(),
             minutes: z.number(),
             candidateIdentity: z.string(),
+            /** The job track (5.7): the job Lynx interviews for. */
+            job: InterviewJob.nullable(),
           }),
           401: ErrorResponse,
           404: ErrorResponse,
@@ -764,6 +794,7 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
         firstName: await ctx.store.firstName(row.candidate_id),
         minutes: INTERVIEW_MINUTES,
         candidateIdentity: candidateIdentity(row.candidate_id),
+        job: interviewJob(row),
       }
     }
   )
@@ -773,7 +804,8 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
     {
       schema: {
         ...agentDoc,
-        summary: "The questions for this interview, from the candidate's profile and CV (5.3)",
+        summary:
+          "The questions for this interview, from the candidate's profile and CV (5.3), and for a job interview the job (5.7)",
         description:
           "Calls services/ai once (logged in ai_calls, counted against the candidate's daily cap). " +
           "The agent uses its own plan when this fails.",
@@ -805,6 +837,7 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
             track: row.track,
             kind: row.kind,
             candidate: await ctx.store.background(row.candidate_id),
+            ...(row.track === "job" ? { job: await jobBrief(ctx.store, row) } : {}),
           },
           row.candidate_id,
           PlanReply

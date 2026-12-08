@@ -82,7 +82,7 @@ describe("starting an interview", () => {
     expect(ctx.lk.dispatches[0]!.room).toBe(ctx.lk.tokens[0]!.room)
     expect(ctx.lk.tokens[0]!.name).toBe("Asha")
     expect(ctx.db.consents).toEqual([
-      { userId: CANDIDATE, kind: "interview", granted: true, version: "2026-12-08.2" },
+      { userId: CANDIDATE, kind: "interview", granted: true, version: "2026-12-09.1" },
     ])
   })
 
@@ -165,6 +165,7 @@ describe("the agent's reports", () => {
       firstName: "Asha",
       minutes: 12,
       candidateIdentity: candidateIdentity(CANDIDATE),
+      job: null,
     })
 
     const go = () =>
@@ -351,6 +352,117 @@ describe("the interview plan (5.3)", () => {
     ).toBe(400)
     expect((await finish({ plan })).statusCode).toBe(204)
     expect(ctx.db.rows.get(meta.interview_id)).toMatchObject({ plan })
+  })
+})
+
+describe("job interviews (5.7)", () => {
+  const JOB = "5f0f1c4e-8a9b-4c3d-9e2f-1a2b3c4d5e6f"
+  const POSTING = "6f0f1c4e-8a9b-4c3d-9e2f-1a2b3c4d5e6f"
+  const FOR_THE_JOB = { kind: "job", track: "job", jobId: JOB, consent: true }
+
+  async function withJob(options: { ai?: AiClient } = {}) {
+    const ctx = await setup(options)
+    ctx.db.jobs.set(JOB, {
+      title: "Junior Data Analyst",
+      company: "Acme",
+      description: "<p>Write <b>SQL</b> &amp; build dashboards.</p>",
+      postingId: POSTING,
+    })
+    return ctx
+  }
+
+  it("starts the interview a job asks for: recorded and proctored, never shared on its own", async () => {
+    const ctx = await withJob()
+    const res = await ctx.start({ ...FOR_THE_JOB, shareResults: true, shareRecording: true })
+    expect(res.statusCode).toBe(201)
+    expect(res.json().interview).toMatchObject({
+      kind: "job",
+      track: "job",
+      job: { jobId: JOB, title: "Junior Data Analyst", company: "Acme" },
+      shareResults: false,
+      shareRecording: false,
+    })
+    expect(ctx.db.rows.get(res.json().interview.id)!.posting_id).toBe(POSTING)
+    expect(ctx.db.consents.map((c) => [c.kind, c.granted, c.version])).toEqual([
+      ["interview", true, "2026-12-09.1"],
+      ["interview_recording", true, "2026-12-09.1"],
+      ["interview_proctoring", true, "2026-12-09.1"],
+    ])
+  })
+
+  it("practises for any job, privately", async () => {
+    const ctx = await withJob()
+    const res = await ctx.start({ ...FOR_THE_JOB, kind: "practice" })
+    expect(res.statusCode).toBe(201)
+    expect(res.json().interview).toMatchObject({
+      kind: "practice",
+      job: { title: "Junior Data Analyst" },
+    })
+    expect(ctx.db.rows.get(res.json().interview.id)!.posting_id).toBeNull()
+    expect(ctx.db.consents.map((c) => c.kind)).toEqual(["interview"])
+  })
+
+  it("needs the job, and one try per job", async () => {
+    const ctx = await withJob()
+    expect((await ctx.start({ ...FOR_THE_JOB, jobId: undefined })).statusCode).toBe(400)
+    expect((await ctx.start({ ...PRACTICE, jobId: JOB })).statusCode).toBe(400)
+    expect((await ctx.start({ ...FOR_THE_JOB, kind: "verification" })).statusCode).toBe(400)
+    const unknown = await ctx.start({ ...FOR_THE_JOB, jobId: POSTING })
+    expect(unknown.statusCode).toBe(404)
+    expect(unknown.json().error).toBe("job_not_found")
+    ctx.db.state.limit = "job_interview_taken"
+    const taken = await ctx.start(FOR_THE_JOB)
+    expect(taken.statusCode).toBe(409)
+    expect(taken.json().error).toBe("job_interview_taken")
+    ctx.db.state.limit = "already_applied"
+    expect((await ctx.start(FOR_THE_JOB)).json().error).toBe("already_applied")
+  })
+
+  it("tells Lynx the job and plans the questions from its description", async () => {
+    const ai = fakePlanAi({ plan: AI_PLAN, usage: {} })
+    const ctx = await withJob({ ai: ai.client })
+    const { meta, agent } = await started(ctx, FOR_THE_JOB as typeof PRACTICE)
+    const base = `/agent/interviews/${meta.interview_id}`
+
+    const context = await ctx.app.inject({ url: `${base}/context`, headers: agent })
+    expect(context.json()).toMatchObject({
+      kind: "job",
+      track: "job",
+      job: { jobId: JOB, title: "Junior Data Analyst", company: "Acme" },
+    })
+    expect((await ctx.app.inject({ url: `${base}/plan`, headers: agent })).statusCode).toBe(200)
+    expect(ai.call).toHaveBeenCalledWith(
+      "interview_plan",
+      "/v1/interviews/plan",
+      expect.objectContaining({
+        track: "job",
+        kind: "job",
+        job: {
+          title: "Junior Data Analyst",
+          company: "Acme",
+          description: "Write SQL & build dashboards.",
+        },
+      }),
+      CANDIDATE,
+      expect.anything()
+    )
+  })
+
+  it("keeps the job's title and company when the job is gone", async () => {
+    const ai = fakePlanAi({ plan: AI_PLAN, usage: {} })
+    const ctx = await withJob({ ai: ai.client })
+    const { meta, agent } = await started(ctx, FOR_THE_JOB as typeof PRACTICE)
+    ctx.db.jobs.delete(JOB)
+    await ctx.app.inject({ url: `/agent/interviews/${meta.interview_id}/plan`, headers: agent })
+    expect(ai.call).toHaveBeenCalledWith(
+      "interview_plan",
+      "/v1/interviews/plan",
+      expect.objectContaining({
+        job: { title: "Junior Data Analyst", company: "Acme", description: null },
+      }),
+      CANDIDATE,
+      expect.anything()
+    )
   })
 })
 

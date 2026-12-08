@@ -5,6 +5,7 @@ import { z } from "zod"
 import {
   IntegrityReview,
   IntegritySummary,
+  InterviewKind,
   InterviewStatus,
   InterviewTrack,
   TranscriptEntry,
@@ -20,7 +21,12 @@ const Person = z.object({ name: z.string().nullable(), email: z.string().nullabl
 
 const QueueInterview = z.object({
   id: z.string(),
+  /** Verification, or a job interview (5.7). */
+  kind: InterviewKind,
   track: InterviewTrack,
+  /** A job interview's job title and company (5.7). */
+  jobTitle: z.string().nullable(),
+  jobCompany: z.string().nullable(),
   endedAt: z.string().nullable(),
   durationS: z.number().nullable(),
   /** Null until the candidate opens the interview (scoring, 5.4). */
@@ -63,7 +69,10 @@ type AdminInterviewRoutesOptions = {
 
 const base = (row: InterviewRow) => ({
   id: row.id,
+  kind: row.kind,
   track: InterviewTrack.parse(row.track),
+  jobTitle: row.job_title,
+  jobCompany: row.job_company,
   endedAt: row.ended_at,
   durationS: row.duration_s,
   score: row.score_status === "done" ? row.score : null,

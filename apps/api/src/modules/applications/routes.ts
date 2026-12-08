@@ -4,12 +4,15 @@ import { z } from "zod"
 
 import { ApplicationStage, ApplyInput } from "../../shared/applications.js"
 import {
+  InterviewStatus,
   InterviewTrack,
   recruiterIntegrity,
   SCORE_SKILLS,
   Scorecard,
+  ScoreStatus,
   verifiedUntil,
 } from "../../shared/interviews.js"
+import { jobInterviewTaken } from "../interviews/jobs.js"
 import { PLAYBACK_SECONDS, type RecordingFiles } from "../interviews/recordings.js"
 import type { InterviewRow, InterviewStore } from "../interviews/store.js"
 import type { PostingStore } from "../postings/store.js"
@@ -101,6 +104,53 @@ export function toSharedInterview(
   }
 }
 
+const SkillScore = z.object({ skill: z.string(), label: z.string(), score: z.number() })
+
+/**
+ * The job interview an application carries (5.7, owner 2026-12-09): the
+ * scores and the integrity summary, never the transcript, the coaching or
+ * the recording.
+ */
+const JobInterview = z.object({
+  /** "abandoned": it ended early. */
+  status: z.enum(["completed", "abandoned"]),
+  endedAt: z.string().nullable(),
+  durationS: z.number().nullable(),
+  /** Lynx scores it when the candidate opens it; "skipped" when too little was said. */
+  scoreStatus: ScoreStatus.nullable(),
+  score: z.number().nullable(),
+  skills: z.array(SkillScore),
+  integrity: z.enum(["clear", "minor", "under_review", "cleared"]).nullable(),
+})
+
+export function toJobInterview(row: InterviewRow): z.infer<typeof JobInterview> | null {
+  if (row.kind !== "job" || (row.status !== "completed" && row.status !== "abandoned")) {
+    return null
+  }
+  // Flags the Hyperlynx team upheld: not shown, as for verification (owner, 2026-12-08).
+  if (row.integrity_review === "upheld") return null
+  const card = row.score_status === "done" ? Scorecard.safeParse(row.scorecard) : null
+  const labels: Record<string, string> = SCORE_SKILLS.job
+  return {
+    status: row.status,
+    endedAt: row.ended_at,
+    durationS: row.duration_s,
+    scoreStatus: row.score_status,
+    score: card?.success ? row.score : null,
+    skills: card?.success
+      ? card.data.skills.map((s) => ({
+          skill: s.skill,
+          label: labels[s.skill] ?? s.skill,
+          score: s.score,
+        }))
+      : [],
+    integrity: recruiterIntegrity({
+      integrity: row.integrity,
+      integrityReview: row.integrity_review,
+    }),
+  }
+}
+
 const ApplicantDetails = Applicant.extend({
   jobTitle: z.string(),
   postingId: z.string(),
@@ -136,6 +186,8 @@ const ApplicantDetails = Applicant.extend({
   ),
   /** Lynx's verification interview, when the candidate shares its results (5.4). */
   interview: SharedInterview.nullable(),
+  /** The Lynx interview for this job, when it asked for one (5.7). */
+  jobInterview: JobInterview.nullable(),
 })
 
 const Notification = z.object({
@@ -177,6 +229,7 @@ const APPLY_ERRORS = {
   cv_not_yours: 422,
   answers_mismatch: 422,
   already_applied: 409,
+  interview_required: 409,
 } as const
 
 type ApplicationRoutesOptions = {
@@ -277,6 +330,15 @@ export const applicationRoutes: FastifyPluginAsyncZod<ApplicationRoutesOptions> 
                 withdrawn: z.boolean(),
               })
               .nullable(),
+            /** The candidate's newest Lynx interview for this job (5.7), or null. */
+            jobInterview: z
+              .object({
+                id: z.string(),
+                status: InterviewStatus,
+                /** It counts for the application (it started and ended). */
+                taken: z.boolean(),
+              })
+              .nullable(),
           }),
           403: ErrorResponse,
           404: ErrorResponse,
@@ -286,8 +348,10 @@ export const applicationRoutes: FastifyPluginAsyncZod<ApplicationRoutesOptions> 
     },
     async (request, reply) => {
       if (!applicationStore) return reply.code(503).send(unavailable)
-      const ctx = await applicationStore.applyContext(request.user!.id, request.params.jobId)
+      const userId = request.user!.id
+      const ctx = await applicationStore.applyContext(userId, request.params.jobId)
       if (!ctx) return reply.code(404).send({ error: "not_found" })
+      const taken = (await interviewStore?.jobInterview(userId, ctx.posting.id)) ?? null
       return {
         job: {
           title: ctx.posting.title,
@@ -309,6 +373,9 @@ export const applicationRoutes: FastifyPluginAsyncZod<ApplicationRoutesOptions> 
               createdAt: ctx.existing.created_at,
               withdrawn: ctx.existing.withdrawn_at !== null,
             }
+          : null,
+        jobInterview: taken
+          ? { id: taken.id, status: taken.status, taken: jobInterviewTaken(taken) }
           : null,
       }
     }
@@ -475,6 +542,10 @@ export const applicationRoutes: FastifyPluginAsyncZod<ApplicationRoutesOptions> 
       const interview = latest
         ? { ...toSharedInterview(latest)!, recordingUrl: await sharedRecording(latest) }
         : null
+      const jobRow = row.interview_id ? await interviewStore?.get(row.interview_id) : null
+      // The database only links the candidate's own interview for this job.
+      const jobInterview =
+        jobRow && jobRow.candidate_id === row.candidate_id ? toJobInterview(jobRow) : null
       return {
         application: {
           ...toApplicant(row),
@@ -508,6 +579,7 @@ export const applicationRoutes: FastifyPluginAsyncZod<ApplicationRoutesOptions> 
             byCandidate: e.by_candidate,
           })),
           interview,
+          jobInterview,
         },
       }
     }

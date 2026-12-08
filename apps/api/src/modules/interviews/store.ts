@@ -22,6 +22,9 @@ export class InterviewLimitError extends Error {
       | "practice_limit"
       | "verification_wait"
       | "not_available"
+      | "job_not_found"
+      | "already_applied"
+      | "job_interview_taken"
   ) {
     super(reason)
   }
@@ -33,6 +36,9 @@ const REASONS = [
   "practice_limit",
   "verification_wait",
   "not_available",
+  "job_not_found",
+  "already_applied",
+  "job_interview_taken",
 ] as const
 
 /** One row of public.interviews, without the agent key's hash. */
@@ -42,6 +48,12 @@ export type InterviewRow = {
   kind: "practice" | "verification" | "job"
   track: string
   status: InterviewStatus
+  /** Job interviews (5.7): the affiliated job asking for it (kind "job" only). */
+  posting_id: string | null
+  /** The job track (5.7): the job in the feed, and its title and company when it started. */
+  job_id: string | null
+  job_title: string | null
+  job_company: string | null
   room_name: string
   share_results: boolean
   share_recording: boolean
@@ -103,8 +115,10 @@ export type RecordingUpdate =
 
 export type NewInterview = {
   userId: string
-  kind: "practice" | "verification"
+  kind: "practice" | "verification" | "job"
   track: string
+  /** The job in the feed, for the job track (5.7). */
+  jobId: string | null
   room: string
   keyHash: string
   shareResults: boolean
@@ -127,6 +141,12 @@ export interface InterviewStore {
   firstName(userId: string): Promise<string | null>
   /** What the interview planner may know about the candidate (5.3). */
   background(userId: string): Promise<Background>
+  /** A job in the feed, for a job interview's plan and scorecard (5.7). */
+  job(
+    jobId: string
+  ): Promise<{ title: string; company: string | null; description: string | null } | null>
+  /** The candidate's newest job interview for an affiliated job (5.7). */
+  jobInterview(userId: string, postingId: string): Promise<InterviewRow | null>
   /** created -> live. Returns false if it wasn't waiting to start. */
   markStarted(id: string, model: string): Promise<boolean>
   /** created/live -> the reported end. Returns the row, or null if it had already ended. */
@@ -194,7 +214,8 @@ export interface InterviewStore {
 }
 
 const COLUMNS =
-  "id, candidate_id, kind, track, status, room_name, share_results, share_recording, model," +
+  "id, candidate_id, kind, track, status, posting_id, job_id, job_title, job_company," +
+  " room_name, share_results, share_recording, model," +
   " started_at, ended_at, duration_s, end_reason, transcript, created_at," +
   " score_status, scoring_started_at, score, scorecard, scored_at," +
   " recording_status, recording_path, recording_media_type, recording_bytes," +
@@ -244,6 +265,7 @@ export function createSupabaseInterviewStore(db: SupabaseClient): InterviewStore
         p_key_hash: input.keyHash,
         p_share_results: input.shareResults,
         p_share_recording: input.shareRecording,
+        p_job: input.jobId,
       })
       if (error) {
         const reason = REASONS.find((r) => error.message === r)
@@ -336,6 +358,28 @@ export function createSupabaseInterviewStore(db: SupabaseClient): InterviewStore
         (cv.data as { data: Record<string, unknown> } | null)?.data ?? null,
         ((facts.data ?? []) as { text: string }[]).map((f) => f.text)
       )
+    },
+    async job(jobId) {
+      const { data, error } = await db
+        .from("jobs")
+        .select("title, company, description")
+        .eq("id", jobId)
+        .maybeSingle()
+      if (error) throw error
+      return (data as { title: string; company: string | null; description: string | null }) ?? null
+    },
+    async jobInterview(userId, postingId) {
+      const { data, error } = await db
+        .from("interviews")
+        .select(COLUMNS)
+        .eq("candidate_id", userId)
+        .eq("kind", "job")
+        .eq("posting_id", postingId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      if (error) throw error
+      return (data as unknown as InterviewRow | null) ?? null
     },
     async markStarted(id, model) {
       const { data, error } = await db
