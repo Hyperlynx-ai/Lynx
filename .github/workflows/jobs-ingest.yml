@@ -1,5 +1,6 @@
-# Ingests jobs from the enabled sources into the database, embeds new jobs
-# and ranks jobs for candidates (ADR 0011, chunks 3.1-3.7).
+# Ingests jobs from the enabled sources into the database, embeds new jobs,
+# ranks jobs for candidates (ADR 0011, chunks 3.1-3.7) and builds the
+# recruiter search index of visible candidates (ADR 0014, chunk 6.1).
 # PROTECTED AREA. Logs are public: the ingestion prints counts only.
 #
 # - Daily at 01:30 UTC (07:00 IST): every enabled source, production.
@@ -114,4 +115,21 @@ jobs:
             uv run python -m lynx_ai.jobs match --all
           else
             uv run python -m lynx_ai.jobs match --requested
+          fi
+
+      # Recruiter search (6.1): candidates whose profile or CV changed, and
+      # everyone daily. Runs even if matching failed. Candidate data goes to the
+      # embedding provider; logs print counts only.
+      - name: Index candidates for search
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        working-directory: services/ai
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          SOURCES: ${{ inputs.sources }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        run: |
+          if [ "$SCHEDULE" = "30 1 * * *" ] || { [ -z "$SCHEDULE" ] && [ -z "$SOURCES" ]; }; then
+            uv run python -m lynx_ai.search index --all
+          else
+            uv run python -m lynx_ai.search index --requested
           fi

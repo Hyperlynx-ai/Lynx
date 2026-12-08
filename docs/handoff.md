@@ -21,16 +21,15 @@ The owner's 12 requirements (all must be built before the demo; no deadline):
 2. Separate candidate and recruiter logins and flows. *(done)*
 3. AI-ranked opportunity cards for candidates. *(done, Phase 3)*
 4. A CV section: AI edits and format conversion (PDF / DOCX). *(done)*
-5. Recruiter onboarding. *(Phase 4, next)*
-6. AI-ranked candidate search for recruiters. *(Phase 6)*
+5. Recruiter onboarding. *(done, Phase 4)*
+6. AI-ranked candidate search for recruiters. *(Phase 6, in progress)*
 7. External jobs (every free source, scraping included) plus affiliated
-   jobs, shown with an "Affiliated" tag. *(external done; affiliated jobs
-   come from recruiters in Phase 4)*
+   jobs, shown with an "Affiliated" tag. *(done, Phases 3-4)*
 8. AI interviews (a main selling point): LiveKit, video; recruiters see
    results (and recordings if the candidate opts in); retake every 30 days;
-   proctoring in v1. *(Phase 5)*
-9. Job-specific interviews. *(Phases 4-5: the "Require Lynx interview"
-   switch)*
+   proctoring in v1. *(built, Phase 5; the live test waits for the Gemini
+   key)*
+9. Job-specific interviews. *(built, 5.7; same live test)*
 10. Email job alerts every 2 days. *(Phase 8)*
 11. A fully automatic, personalised weekly newsletter (Resend). *(Phase 8)*
 12. A profile page showing what Lynx knows about the candidate. *(done)*
@@ -60,7 +59,7 @@ Inngest (ADR 0011).
   added, what was checked. End with the Claude Code line. Commits end with
   a `Co-Authored-By:` line for the agent.
 - **Log every limitation** you can't resolve now in
-  `docs/known-limitations.md` (next free number: **KL-55**) in the same PR.
+  `docs/known-limitations.md` (next free number: **KL-63**) in the same PR.
 - Update `docs/roadmap.md` chunk status (In review / Done) in each PR.
 - **Never edit a migration that was applied** (even locally merged ones):
   add a new one. `node scripts/check-migrations.mjs origin/main` checks it.
@@ -178,15 +177,20 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   seen for 7 days). Matching: embeddings + field / skills / seniority score
   + AI re-rank of the top 30 with a reason → top 100 in `job_matches`.
   `.github/workflows/jobs-ingest.yml`: daily 01:30 UTC (all sources, then
-  embed, then match everyone), hourly (requested sources and candidates),
-  manual dispatch.
+  embed, then match everyone, then index every visible candidate for
+  search), hourly (requested sources and candidates), manual dispatch.
+- **Candidate search index** (6.1, ADR 0014): `candidate_search`, one row
+  per visible, onboarded candidate, kept in step by triggers (opt-out and
+  deleting the indexed CV act at once); `services/ai/lynx_ai/search` builds
+  the document from the profile and the matching CV (no name, contact or
+  chat facts) and embeds it (`python -m lynx_ai.search index`).
 - `packages/shared` — zod schemas and labels shared by web and API: `cv.ts`,
   `candidate.ts`, `facts.ts`, `cv-edit.ts`, `jobs.ts` (fields of work, job
   types, feed views, match labels), `policy.ts`.
 - Database tables: `profiles`, `ai_calls`, `cvs`, `cv_versions`,
   `candidates`, `consents`, `lynx_facts`, `job_sources`, `job_runs`,
   `jobs` (with `embedding`), `ats_companies`, `candidate_match_state`,
-  `job_matches`, `job_saves`; function `opportunity_feed(...)` (security
+  `job_matches`, `job_saves`, `candidate_search`; function `opportunity_feed(...)` (security
   invoker). pgTAP tests in `supabase/tests/database`.
 
 ## 6. Status
@@ -196,7 +200,7 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
 - **Design system v2:** merged (#82): skill v2, cards for opportunities,
   headline + lede everywhere, new hero copy, design lint.
 - **Phase 4: done** (#83, #84, #85, and #89 for Google recruiter sign-up).
-- **Phase 5: in progress.** The owner answered the Phase 5 questions on
+- **Phase 5: built; the live test waits for the Gemini key.** The owner answered the Phase 5 questions on
   2026-12-03: [ADR 0013](decisions/0013-ai-interviews.md). Gemini Live is
   built but **not tested** until the owner has a suitable key (KL-36): test
   only what doesn't need a live interview. 5.1 (agent, interviews table, API,
@@ -221,10 +225,18 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   interviews: planned from the job description and the CV, practice for
   any job, and for affiliated jobs that ask for it the interview before
   applying, one try, recorded and proctored, its scores and integrity
-  summary sent with the application) is in review on
-  `feat/p5-job-interviews` (KL-55 to KL-59).
+  summary sent with the application) is done (#102, KL-55 to KL-59). 5.8
+  (a video avatar) is left out for now (owner, ADR 0013). What remains of
+  the phase is its "done when": a real interview on production, once the
+  owner has a Gemini key that runs Gemini Live.
   The room and both modes are untested until the Gemini key arrives (KL-36,
   KL-42); don't spend LiveKit Inference credits on tests.
+- **Phase 6: in progress.** The owner answered the Phase 6 questions on
+  2026-12-09: [ADR 0014](decisions/0014-candidate-search.md) (opted-in
+  candidates with a CV; first name and initial in results; 50 full profiles
+  a day per recruiter; "Invite to apply" when contact details are hidden).
+  6.1 (the candidate search index) is in review on
+  `feat/p6-candidate-index` (KL-60 to KL-62).
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
   (the owner tested the flow on production).
 - **Phase 4 — recruiter onboarding, jobs and applications**
