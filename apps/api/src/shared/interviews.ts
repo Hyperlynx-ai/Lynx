@@ -311,3 +311,4 @@ export const RecordingUploadInput = z.object({
   mediaType: RecordingMediaType,
   bytes: z.number().int().min(1).max(RECORDING_MAX_BYTES),
 })
+export type RecordingUploadInput = z.infer<typeof RecordingUploadInput>
