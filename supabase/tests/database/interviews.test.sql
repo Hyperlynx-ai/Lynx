@@ -1,6 +1,6 @@
 -- Run with: pnpm db:test
 begin;
-select plan(13);
+select plan(16);
 
 -- Synthetic users only (policy PRIV-01).
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -64,7 +64,15 @@ set local request.jwt.claims = '{"sub": "f0000000-0000-0000-0000-000000000001", 
 select is((select count(*)::int from public.interviews), 3, 'candidates read their own interviews');
 select throws_ok($$select agent_key_hash from public.interviews$$, '42501', null,
   'the agent key''s hash is not readable');
+-- Recordings (5.5): the state is readable, the storage path is not.
+select lives_ok($$select recording_status, recording_saved_at from public.interviews$$,
+  'candidates see their recording''s state');
+select throws_ok($$select recording_path from public.interviews$$, '42501', null,
+  'the recording''s storage path is not readable');
 reset role;
+select throws_ok(
+  $$update public.interviews set recording_status = 'ready' where room_name = 'v2'$$,
+  '23514', null, 'a saved recording needs its path and time');
 
 select * from finish();
 rollback;
