@@ -125,6 +125,31 @@ describe("onboarding", () => {
     await app.close()
   })
 
+  it("starts the workflow when a candidate becomes visible to recruiters later (6.1)", async () => {
+    const { app, dispatches } = await setup()
+    const headers = await auth.bearer(CANDIDATE)
+    await app.inject({ method: "PUT", url: "/me/candidate/profile", headers, payload: PROFILE })
+    const hidden = { ...CONSENTS, visibleToRecruiters: false }
+    await app.inject({
+      method: "PUT",
+      url: "/me/candidate/consents",
+      headers,
+      payload: { ...hidden, completeOnboarding: true },
+    })
+    expect(dispatches).toHaveLength(1)
+
+    const consents = (payload: typeof CONSENTS) =>
+      app.inject({ method: "PUT", url: "/me/candidate/consents", headers, payload })
+    await consents({ ...hidden, newsletter: !hidden.newsletter })
+    expect(dispatches).toHaveLength(1) // other choices don't index anything
+    await consents(CONSENTS)
+    expect(dispatches).toHaveLength(2) // visible now: the index picks them up within minutes
+    await consents(CONSENTS)
+    await consents(hidden) // hiding needs no run: the database removes them at once
+    expect(dispatches).toHaveLength(2)
+    await app.close()
+  })
+
   it("logs only changes later, and hides contact details with the profile", async () => {
     const { app, candidates } = await setup()
     const headers = await auth.bearer(CANDIDATE)

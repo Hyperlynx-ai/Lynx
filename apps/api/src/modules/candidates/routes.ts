@@ -224,7 +224,10 @@ export const candidateRoutes: FastifyPluginAsyncZod<CandidateRoutesOptions> = as
         newsletter: next.newsletter,
         ...(body.completeOnboarding && first ? { onboarded_at: new Date().toISOString() } : {}),
       })
-      if (body.completeOnboarding && first) await refreshMatches(request)
+      // Finishing onboarding starts matching; becoming visible later starts the
+      // recruiter search index (6.1). Both run in the same workflow.
+      const nowVisible = !first && next.recruiter_visibility && !previous.recruiter_visibility
+      if ((body.completeOnboarding && first) || nowVisible) await refreshMatches(request)
       return toCandidate(row)
     }
   )
