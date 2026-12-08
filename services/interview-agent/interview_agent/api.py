@@ -1,8 +1,8 @@
 """Reporting back to apps/api with the interview's key (ADR 0013).
 
 The agent never touches the database: it asks apps/api what the interview is
-(kind, track, who the candidate is), says when it started, and sends the
-transcript when it ends. apps/api checks the key against its hash.
+(kind, track, who the candidate is, and for a job interview the job), says
+when it started, and sends the transcript when it ends. apps/api checks the key against its hash.
 """
 
 import asyncio
@@ -30,6 +30,9 @@ class InterviewContext:
     minutes: int
     #: The candidate's LiveKit identity, the only participant Lynx listens to.
     candidate_identity: str
+    #: The job a job-track interview is for (5.7); None on other tracks.
+    job_title: str | None = None
+    job_company: str | None = None
 
 
 class LynxApi:
@@ -79,12 +82,15 @@ class LynxApi:
 
     async def context(self) -> InterviewContext:
         data = (await self._request("GET", "/context")).json()
+        job = data.get("job") or {}
         return InterviewContext(
             kind=str(data["kind"]),
             track=str(data["track"]),
             first_name=data.get("firstName") or None,
             minutes=int(data["minutes"]),
             candidate_identity=str(data["candidateIdentity"]),
+            job_title=job.get("title") or None,
+            job_company=job.get("company") or None,
         )
 
     async def plan(self, http_timeout_s: float = PLAN_TIMEOUT_SECONDS) -> dict[str, Any]:

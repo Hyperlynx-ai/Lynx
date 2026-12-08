@@ -17,7 +17,26 @@ TRACK_LABELS = {
     "technical": "technical",
     "global_fit": "global fit",
     "career_coach": "career coach",
+    "job": "job",
 }
+
+#: Longest job title or company name that reaches the prompt (they come from
+#: a job posting: data, kept short).
+JOB_NAME_CHARS = 120
+
+
+def _name(value: str | None) -> str | None:
+    text = " ".join((value or "").split())[:JOB_NAME_CHARS]
+    return text or None
+
+
+def _track_brief(context: InterviewContext, prompts_dir: Path) -> str:
+    brief = _read(prompts_dir / "tracks" / f"{context.track}.md")
+    if context.track != "job":
+        return brief
+    title, company = _name(context.job_title), _name(context.job_company)
+    role = f"{title or 'the job'} at {company}" if company else (title or "the job")
+    return brief.format(role=role, company=company or "the company")
 
 
 @cache
@@ -49,7 +68,7 @@ def instructions(
         kind_label=KIND_LABELS.get(context.kind, "interview"),
         candidate=context.first_name or "the candidate",
         track_label=TRACK_LABELS[context.track],
-        track_brief=_read(prompts_dir / "tracks" / f"{context.track}.md"),
+        track_brief=_track_brief(context, prompts_dir),
         minutes=context.minutes,
         camera=CAMERA[sees_camera],
     )

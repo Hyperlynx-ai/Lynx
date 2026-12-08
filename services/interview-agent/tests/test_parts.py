@@ -63,6 +63,26 @@ def test_the_prompt_says_whether_lynx_sees_the_camera() -> None:
     assert "next_question" in blind
 
 
+def test_a_job_interview_names_the_job_and_who_answers_about_it() -> None:
+    job = InterviewContext(
+        kind="job",
+        track="job",
+        first_name="Asha",
+        minutes=12,
+        candidate_identity="c-1",
+        job_title="  Backend   Engineer, Payments ",
+        job_company="Harbour Pay",
+    )
+    text = instructions(job)
+    assert "this interview is for one job, Backend Engineer, Payments at Harbour Pay." in text
+    assert "You are Lynx, not Harbour Pay" in text and "job interview" in text
+    long_title = instructions(
+        InterviewContext("practice", "job", None, 12, "c-1", job_title="x" * 500)
+    )
+    assert "x" * 120 + "." in long_title and "x" * 121 not in long_title
+    assert "not the company" in long_title
+
+
 def test_unknown_tracks_are_refused() -> None:
     with pytest.raises(ValueError, match="unknown track"):
         instructions(context("astrology"))
@@ -96,6 +116,30 @@ async def test_the_client_reads_the_context_with_the_key() -> None:
         "/context"
     )
     assert seen[0].headers["authorization"] == f"Bearer {JOB.key}"
+
+
+async def test_a_job_interviews_context_carries_the_job() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "kind": "job",
+                "track": "job",
+                "firstName": None,
+                "minutes": 12,
+                "candidateIdentity": "candidate-1",
+                "job": {"jobId": "j-1", "title": "ICU Staff Nurse", "company": "Gulf Care"},
+            },
+        )
+
+    api = LynxApi(JOB, transport=httpx.MockTransport(handler), retry_delay=0)
+    got = await api.context()
+    await api.aclose()
+    assert (got.job_title, got.job_company, got.first_name) == (
+        "ICU Staff Nurse",
+        "Gulf Care",
+        None,
+    )
 
 
 async def test_reports_are_retried_on_server_errors_only() -> None:
