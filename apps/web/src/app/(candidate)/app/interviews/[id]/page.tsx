@@ -1,13 +1,14 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
-import { INTERVIEW_TRACKS, isRecorded } from "@lynx/shared/interviews"
+import { INTERVIEW_TRACKS, isProctored, isRecorded } from "@lynx/shared/interviews"
 import { Badge } from "@lynx/ui/components/badge"
 import { Button } from "@lynx/ui/components/button"
 import { Headline } from "@lynx/ui/components/headline"
 import { Notice } from "@lynx/ui/components/notice"
 import { EmptyState } from "@lynx/ui/components/states"
 
+import { IntegrityPanel } from "@/components/interviews/integrity-panel"
 import { RecordingPanel } from "@/components/interviews/recording-panel"
 import { ScoreRunner } from "@/components/interviews/score-runner"
 import { ScorecardView } from "@/components/interviews/scorecard"
@@ -30,8 +31,8 @@ const breadcrumb = (
 
 /**
  * One interview: what it was, how it ended, Lynx's scorecard (5.4), the
- * recording and sharing choices of a verification interview (5.5), and the
- * transcript (5.2).
+ * recording and sharing choices of a verification interview (5.5), what
+ * proctoring noted (5.6), and the transcript (5.2).
  */
 export default async function InterviewPage({ params }: Props) {
   const { id } = await params
@@ -64,6 +65,7 @@ export default async function InterviewPage({ params }: Props) {
   }
 
   const i = data.interview
+  const upheld = i.verificationHold === "upheld"
   const kind = i.kind === "verification" ? "verification" : "practice"
   const facts = [
     day(i.createdAt),
@@ -84,7 +86,7 @@ export default async function InterviewPage({ params }: Props) {
           {statusLabel(i.status)}
         </Badge>
         {i.kind === "verification" ? (
-          <Badge>{i.shareResults ? "Shared with recruiters" : "Not shared"}</Badge>
+          <Badge>{i.shareResults && !upheld ? "Shared with recruiters" : "Not shared"}</Badge>
         ) : (
           <Badge>Private</Badge>
         )}
@@ -102,6 +104,7 @@ export default async function InterviewPage({ params }: Props) {
               kind={i.kind}
               verifiedUntil={i.verifiedUntil}
               shared={i.shareResults}
+              hold={i.verificationHold}
             />
           ) : i.scoreStatus === "skipped" ? (
             <EmptyState
@@ -120,6 +123,16 @@ export default async function InterviewPage({ params }: Props) {
             Recording
           </h2>
           <RecordingPanel recording={i.recording} shared={i.shareResults && i.shareRecording} />
+        </section>
+      ) : null}
+
+      {/* Interviews from before proctoring (5.6) have no summary and no section. */}
+      {isProctored(i.kind) && i.proctoring && (i.proctoring.summary || i.status === "live") ? (
+        <section aria-labelledby="integrity-heading" className="flex flex-col gap-gap-sm">
+          <h2 id="integrity-heading" className="mt-4 text-heading text-text-primary">
+            Integrity
+          </h2>
+          <IntegrityPanel proctoring={i.proctoring} live={i.status === "live"} />
         </section>
       ) : null}
 

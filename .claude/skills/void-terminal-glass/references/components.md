@@ -164,6 +164,25 @@ phones), then the decision row under a hairline: the outline pill
 confirming "Reject <name>" with "Keep". Long names in button labels are
 shortened (pills don't wrap).
 
+### Interview review (admin, 5.6)
+
+`/admin/interviews`: `Headline` + lede, the "To review" / "Reviewed" tabs
+with counts in mono, then a two-column grid (one on phones) of `Card`s,
+each one link to the review: the candidate's name (`text-heading`), a
+`warning` dot "Needs review" or the decision badge (`accent` "Cleared",
+neutral "Upheld"), the track, date, length and score (mono) in
+`text-small`, and the flags counted ("2 × Phone in view · 1 × Left the
+interview tab"). The review page: breadcrumb, the name as title with the
+facts as lede, the summary and score badges, then "Flagged moments": a
+line saying what the browser could and couldn't watch, an info `Notice`
+when there is no recording, the 16:9 `<video controls>`, and the
+`FlaggedMoments` list with a `link` "Watch from 01:07" per moment (seeks
+3 s before it). A `Panel` "Decision" says what each choice does, shows an
+upheld note in the reason box, and holds `heroSecondary` "Clear the flags"
+with a `link` "Uphold" that opens a required note for the candidate,
+"Uphold the flags" and "Keep". The transcript sits in a `details` at the
+end.
+
 ### Job page (4.2)
 
 `JobView` in `apps/web`: breadcrumb, `Headline` (title; lede "Company ·
@@ -313,7 +332,10 @@ consent, device check, room, end screen.
   adds the recording fact (kept 30 days, who can watch it), an "Also share
   the recording" `Checkbox` (off, disabled while results aren't shared) and
   names the recording in the agree label (5.5); practice says it isn't
-  recorded. Proctoring adds its own line when it ships.
+  recorded. Verification also says it is proctored (5.6): what the browser
+  checks, that unusual moments are noted with a small picture kept 30 days,
+  that a person reviews anything serious and a flag never fails anyone; the
+  agree label ends "recorded and proctored".
 - **Device check:** mirrored 16:9 camera preview (hairline, `bg-surface`)
   beside a ruled list of checks (Camera, Microphone with a 4px mint level
   meter, Light, Sharpness, Framing), each a label and a `Badge`: `accent`
@@ -322,7 +344,9 @@ consent, device check, room, end screen.
   start; a blocked or missing device is an error `Notice` with "Try again".
   A browser that can't record a verification interview gets an error
   `Notice` and "Start interview" stays disabled.
-  Device `Select`s appear only when there is more than one.
+  Device `Select`s appear only when there is more than one. A verification
+  interview opens in full screen when the candidate starts it (5.6), said in
+  the note under the start button.
 - **Room:** full-screen black over the app shell; the candidate's camera in
   a 16:9 frame with a hairline border; Lynx as a calm visual (seven mint bars
   reacting to its voice, the marketing bar-band motif), not a fake face.
@@ -337,7 +361,12 @@ consent, device check, room, end screen.
 - Controls in one row at the bottom: mute, camera, captions, end
   (`heroSecondary`, not red fill), all with labels for screen readers. End
   asks once inline ("End the interview now? It still counts...").
-- Proctoring notices are info `Notice`s, never alarms.
+- Proctoring notices (5.6) are info `Notice`s, never alarms: one at a
+  time, the most important first, titled with the flag's calm line ("We
+  can see a phone. Put it away until the interview ends.") and a body
+  saying the moment is noted and doesn't end or fail the interview. Leaving
+  full screen adds a `heroSecondary` "Return to full screen"; tab and
+  window notices stay 10 s after the candidate comes back.
 - **End screen:** `Headline` saying how it ended (finished, ended early,
   didn't work, connection dropped), a `LoadingState` while Lynx saves the
   transcript, the length in mono, then "See your scorecard" (`heroPrimary`)
@@ -351,7 +380,9 @@ consent, device check, room, end screen.
   overall score in mono at `text-title` with "/ 100" in mono grey, beside
   `Badge`s: `accent` with dot "Lynx Verified until 7 Dec 2027", or neutral
   "Lynx Verified needs 70 or more", and for verification whether the scores
-  are shared. A `text-small` note says how it's scored and that recruiters
+  are shared. While proctoring flags wait for review (5.6) the badge is a
+  `warning` dot "Lynx Verified after review"; upheld flags show a neutral
+  "No Lynx Verified: flags upheld" and "Not shared". A `text-small` note says how it's scored and that recruiters
   see only the scores. Then a ruled list, one row per skill: the label, the
   `SkillMeter` (five 8x20px blocks, mint when filled, `bg-neutral-tint`
   otherwise, plus "4/5" in mono; `role="img"` with an `aria-label`), a
@@ -371,6 +402,17 @@ consent, device check, room, end screen.
   point to the transcript. **Sharing** follows: two `Checkbox`es (results;
   "Also share the recording", disabled unless results are shared), each
   saved on change; a failed save is an error `Notice`.
+- **Integrity** (5.6, verification, on the interview page between the
+  recording and sharing; not shown for interviews from before proctoring):
+  a summary `Badge` with one grey line under it: `accent` dot "Clear",
+  neutral "Minor flags", `warning` dot "Under review" (the badge waits, a
+  flag never fails anyone), `accent` dot "Cleared after review", neutral
+  "Flags upheld" followed by an info `Notice` with the reviewer's note, no
+  badge, not shared, and the retake date. Then "Flagged moments" as a ruled
+  list (`FlaggedMoments`): the time into the recording in mono, the flag's
+  label, "For 8 s" in `text-small` grey (or "Picture deleted"), and the
+  160x90 snapshot (hairline, `object-cover`) on the right when there is
+  one; a `text-small` line says how long pictures are kept.
 - **Interviews list:** a "Lynx Verified" line above the table when the
   badge is current (accent `Badge`, the score in mono, a link to the
   interview, "valid until"); the table has a Score column in mono.
@@ -381,7 +423,11 @@ consent, device check, room, end screen.
   `text-small` note that the scores are one input and the recruiter
   decides. Never the transcript, quotes or coaching. When the candidate
   shares the recording (5.5), the same 16:9 `<video controls>` follows, with
-  a `text-small` line saying the candidate chose to share it.
+  a `text-small` line saying the candidate chose to share it. Next to the
+  verified badge, the integrity summary (5.6) as a `Badge` with a dot:
+  `warning` "Integrity under review", otherwise neutral ("Integrity checks
+  clear", "Minor integrity flags", "Integrity cleared after review"). Never
+  the flagged moments or pictures.
 
 ## Marketing blocks
 

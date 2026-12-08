@@ -3,7 +3,13 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod"
 import { z } from "zod"
 
 import { ApplicationStage, ApplyInput } from "../../shared/applications.js"
-import { InterviewTrack, SCORE_SKILLS, Scorecard, verifiedUntil } from "../../shared/interviews.js"
+import {
+  InterviewTrack,
+  recruiterIntegrity,
+  SCORE_SKILLS,
+  Scorecard,
+  verifiedUntil,
+} from "../../shared/interviews.js"
 import { PLAYBACK_SECONDS, type RecordingFiles } from "../interviews/recordings.js"
 import type { InterviewRow, InterviewStore } from "../interviews/store.js"
 import type { PostingStore } from "../postings/store.js"
@@ -60,6 +66,8 @@ const SharedInterview = z.object({
   skills: z.array(z.object({ skill: z.string(), label: z.string(), score: z.number() })),
   /** The recording (5.5), when the candidate shares it: a link valid for an hour. */
   recordingUrl: z.string().nullable(),
+  /** Proctoring's summary (5.6, owner 2026-12-08): never the flags themselves; null if not proctored. */
+  integrity: z.enum(["clear", "minor", "under_review", "cleared"]).nullable(),
 })
 
 export function toSharedInterview(
@@ -68,6 +76,9 @@ export function toSharedInterview(
   const card = Scorecard.safeParse(row.scorecard)
   const track = InterviewTrack.safeParse(row.track)
   if (!card.success || !track.success || row.score === null || !row.ended_at) return null
+  // Flags the Hyperlynx team upheld: the interview isn't shared at all (owner, 2026-12-08).
+  if (row.integrity_review === "upheld") return null
+  const integrity = { integrity: row.integrity, integrityReview: row.integrity_review }
   const labels: Record<string, string> = SCORE_SKILLS[track.data]
   return {
     track: track.data,
@@ -79,7 +90,9 @@ export function toSharedInterview(
         status: row.status,
         score: row.score,
         endedAt: row.ended_at,
+        ...integrity,
       })?.toISOString() ?? null,
+    integrity: recruiterIntegrity(integrity),
     skills: card.data.skills.map((s) => ({
       skill: s.skill,
       label: labels[s.skill] ?? s.skill,

@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache"
 import {
   InterviewSharingInput,
   type InterviewStatus,
+  ProctoringReport,
+  ProctoringStartInput,
   RecordingUploadInput,
   StartInterviewInput,
 } from "@lynx/shared/interviews"
@@ -129,4 +131,34 @@ export async function updateSharing(
       shareRecording: data.interview.shareRecording,
     },
   }
+}
+
+/** The browser started proctoring a verification interview (5.6), with the checks it can run. */
+export async function startProctoring(
+  id: string,
+  input: ProctoringStartInput
+): Promise<ActionResult> {
+  const parsed = ProctoringStartInput.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "invalid_input" }
+  const res = await apiFetchAsUser(`/me/interviews/${encodeURIComponent(id)}/proctoring/start`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(parsed.data),
+  })
+  return res.ok ? { ok: true, data: undefined } : { ok: false, error: await errorOf(res) }
+}
+
+/** Flagged moments from the room, a few at a time, with their snapshots (5.6). */
+export async function reportProctoring(
+  id: string,
+  report: ProctoringReport
+): Promise<ActionResult> {
+  const parsed = ProctoringReport.safeParse(report)
+  if (!parsed.success) return { ok: false, error: "invalid_input" }
+  const res = await apiFetchAsUser(`/me/interviews/${encodeURIComponent(id)}/proctoring/events`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(parsed.data),
+  })
+  return res.ok ? { ok: true, data: undefined } : { ok: false, error: await errorOf(res) }
 }

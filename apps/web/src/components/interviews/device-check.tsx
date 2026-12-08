@@ -2,7 +2,12 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import { INTERVIEW_TRACKS, type InterviewTrack, isRecorded } from "@lynx/shared/interviews"
+import {
+  INTERVIEW_TRACKS,
+  type InterviewTrack,
+  isProctored,
+  isRecorded,
+} from "@lynx/shared/interviews"
 import { Badge } from "@lynx/ui/components/badge"
 import { Button } from "@lynx/ui/components/button"
 import { Field } from "@lynx/ui/components/field"
@@ -229,6 +234,11 @@ export function DeviceCheck({ kind, track, choices, onBack, onStarted }: Props) 
 
   async function start() {
     if (!stream) return
+    // Proctored interviews run in full screen (5.6). It needs this click, so ask
+    // before anything is awaited; browsers that can't (phones) just carry on.
+    if (isProctored(kind) && !document.fullscreenElement) {
+      void document.documentElement.requestFullscreen?.().catch(() => undefined)
+    }
     setStarting(true)
     setError(null)
     const result = await startInterview({
@@ -241,6 +251,7 @@ export function DeviceCheck({ kind, track, choices, onBack, onStarted }: Props) 
     if (!result.ok) {
       setError(startError(result.error))
       setStarting(false)
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
       return
     }
     const camera = stream.getVideoTracks()[0]?.getSettings().deviceId
@@ -423,6 +434,7 @@ export function DeviceCheck({ kind, track, choices, onBack, onStarted }: Props) 
         </Button>
         <p className="text-small text-text-secondary">
           Lynx joins as soon as you start and greets you first.
+          {isProctored(kind) ? " The interview opens in full screen." : null}
         </p>
       </div>
     </div>

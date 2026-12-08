@@ -1,8 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type {
+  IntegrityReview,
+  IntegritySummary,
   InterviewFinishedInput,
   InterviewStatus,
+  ProctoringCheck,
   RecordingMediaType,
   RecordingStatus,
   Scorecard,
@@ -62,6 +65,32 @@ export type InterviewRow = {
   recording_bytes: number | null
   recording_requested_at: string | null
   recording_saved_at: string | null
+  /** Proctoring (5.6): see proctoring.ts. */
+  proctoring_started_at: string | null
+  proctoring_checks: string[] | null
+  integrity: IntegritySummary | null
+  integrity_review: IntegrityReview | null
+  integrity_review_note: string | null
+  integrity_reviewed_by: string | null
+  integrity_reviewed_at: string | null
+}
+
+/** One row of public.interview_proctoring_events (5.6). */
+export type ProctoringEventRow = {
+  id: string
+  interview_id: string
+  kind: string
+  at_s: number
+  duration_s: number
+  snapshot_path: string | null
+  snapshot_deleted_at: string | null
+  created_at: string
+}
+
+/** A proctored interview in the Hyperlynx team's review queue, with the candidate. */
+export type ReviewQueueRow = InterviewRow & {
+  candidate: { name: string | null; email: string | null }
+  flags: Record<string, number>
 }
 
 /** What scoring stores: a scorecard, or why there is none. */
@@ -130,6 +159,30 @@ export interface InterviewStore {
     id: string,
     sharing: { shareResults: boolean; shareRecording: boolean }
   ): Promise<InterviewRow | null>
+  /** The browser started proctoring (5.6). Returns false if it had already started. */
+  startProctoring(id: string, checks: ProctoringCheck[]): Promise<boolean>
+  /** Flagged moments, in the order they happened. */
+  proctoringEvents(id: string): Promise<ProctoringEventRow[]>
+  addProctoringEvents(
+    rows: Omit<ProctoringEventRow, "snapshot_deleted_at" | "created_at">[]
+  ): Promise<void>
+  setIntegrity(id: string, integrity: IntegritySummary): Promise<InterviewRow | null>
+  /** The Hyperlynx team's decision; only for interviews with an integrity summary. */
+  reviewIntegrity(
+    id: string,
+    review: { decision: IntegrityReview; note: string | null; by: string }
+  ): Promise<InterviewRow | null>
+  /**
+   * Completed interviews whose summary needs review: waiting for a decision
+   * (oldest first), or decided (newest decision first).
+   */
+  reviewQueue(state: "to_review" | "reviewed", limit: number): Promise<ReviewQueueRow[]>
+  reviewCounts(): Promise<{ to_review: number; reviewed: number }>
+  /** The candidate's name and email, for the review page. */
+  person(userId: string): Promise<{ name: string | null; email: string | null }>
+  /** Snapshots taken before `before`, oldest first. */
+  snapshotsToExpire(before: string, limit: number): Promise<{ id: string; path: string }[]>
+  markSnapshotsDeleted(ids: string[]): Promise<void>
   /** One ai_calls row per interview (policy AI-07): no transcript, only the facts. */
   logAiCall(row: {
     userId: string
@@ -145,9 +198,42 @@ const COLUMNS =
   " started_at, ended_at, duration_s, end_reason, transcript, created_at," +
   " score_status, scoring_started_at, score, scorecard, scored_at," +
   " recording_status, recording_path, recording_media_type, recording_bytes," +
-  " recording_requested_at, recording_saved_at"
+  " recording_requested_at, recording_saved_at," +
+  " proctoring_started_at, proctoring_checks, integrity, integrity_review," +
+  " integrity_review_note, integrity_reviewed_by, integrity_reviewed_at"
+
+const EVENT_COLUMNS =
+  "id, interview_id, kind, at_s, duration_s, snapshot_path, snapshot_deleted_at, created_at"
 
 export function createSupabaseInterviewStore(db: SupabaseClient): InterviewStore {
+  async function person(userId: string) {
+    const [{ data, error }, user] = await Promise.all([
+      db.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
+      db.auth.admin.getUserById(userId),
+    ])
+    if (error) throw error
+    return {
+      name: (data as { full_name: string | null } | null)?.full_name ?? null,
+      email: user.data.user?.email ?? null,
+    }
+  }
+
+  async function flagCounts(ids: string[]) {
+    const counts = new Map<string, Record<string, number>>()
+    if (!ids.length) return counts
+    const { data, error } = await db
+      .from("interview_proctoring_events")
+      .select("interview_id, kind")
+      .in("interview_id", ids)
+    if (error) throw error
+    for (const e of (data ?? []) as { interview_id: string; kind: string }[]) {
+      const flags = counts.get(e.interview_id) ?? {}
+      flags[e.kind] = (flags[e.kind] ?? 0) + 1
+      counts.set(e.interview_id, flags)
+    }
+    return counts
+  }
+
   return {
     async create(input) {
       const { data, error } = await db.rpc("interview_create", {
@@ -399,6 +485,123 @@ export function createSupabaseInterviewStore(db: SupabaseClient): InterviewStore
         .maybeSingle()
       if (error) throw error
       return (data as unknown as InterviewRow | null) ?? null
+    },
+    async startProctoring(id, checks) {
+      const { data, error } = await db
+        .from("interviews")
+        .update({ proctoring_started_at: new Date().toISOString(), proctoring_checks: checks })
+        .eq("id", id)
+        .is("proctoring_started_at", null)
+        .select("id")
+      if (error) throw error
+      return (data ?? []).length > 0
+    },
+    async proctoringEvents(id) {
+      const { data, error } = await db
+        .from("interview_proctoring_events")
+        .select(EVENT_COLUMNS)
+        .eq("interview_id", id)
+        .order("at_s", { ascending: true })
+        .limit(500)
+      if (error) throw error
+      return (data ?? []) as ProctoringEventRow[]
+    },
+    async addProctoringEvents(rows) {
+      if (!rows.length) return
+      const { error } = await db.from("interview_proctoring_events").insert(rows)
+      if (error) throw error
+    },
+    async setIntegrity(id, integrity) {
+      const { data, error } = await db
+        .from("interviews")
+        .update({ integrity })
+        .eq("id", id)
+        .select(COLUMNS)
+        .maybeSingle()
+      if (error) throw error
+      return (data as unknown as InterviewRow | null) ?? null
+    },
+    async reviewIntegrity(id, review) {
+      const { data, error } = await db
+        .from("interviews")
+        .update({
+          integrity_review: review.decision,
+          integrity_review_note: review.note,
+          integrity_reviewed_by: review.by,
+          integrity_reviewed_at: new Date().toISOString(),
+        })
+        .eq("id", id)
+        .not("integrity", "is", null)
+        .select(COLUMNS)
+        .maybeSingle()
+      if (error) throw error
+      return (data as unknown as InterviewRow | null) ?? null
+    },
+    async reviewQueue(state, limit) {
+      let query = db
+        .from("interviews")
+        .select(COLUMNS)
+        .eq("status", "completed")
+        .eq("integrity", "needs_review")
+      query =
+        state === "to_review"
+          ? query.is("integrity_review", null).order("ended_at", { ascending: true })
+          : query
+              .not("integrity_review", "is", null)
+              .order("integrity_reviewed_at", { ascending: false })
+      const { data, error } = await query.limit(limit)
+      if (error) throw error
+      const rows = (data ?? []) as unknown as InterviewRow[]
+      const ids = [...new Set(rows.map((r) => r.candidate_id))]
+      const [people, flags] = await Promise.all([
+        Promise.all(ids.map(person)),
+        flagCounts(rows.map((r) => r.id)),
+      ])
+      const byId = new Map(ids.map((id, i) => [id, people[i]!]))
+      return rows.map((row) => ({
+        ...row,
+        candidate: byId.get(row.candidate_id) ?? { name: null, email: null },
+        flags: flags.get(row.id) ?? {},
+      }))
+    },
+    async reviewCounts() {
+      const count = async (reviewed: boolean) => {
+        const base = db
+          .from("interviews")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "completed")
+          .eq("integrity", "needs_review")
+        const { count: n, error } = await (reviewed
+          ? base.not("integrity_review", "is", null)
+          : base.is("integrity_review", null))
+        if (error) throw error
+        return n ?? 0
+      }
+      const [toReview, reviewed] = await Promise.all([count(false), count(true)])
+      return { to_review: toReview, reviewed }
+    },
+    person,
+    async snapshotsToExpire(before, limit) {
+      const { data, error } = await db
+        .from("interview_proctoring_events")
+        .select("id, snapshot_path")
+        .not("snapshot_path", "is", null)
+        .lt("created_at", before)
+        .order("created_at", { ascending: true })
+        .limit(limit)
+      if (error) throw error
+      return ((data ?? []) as { id: string; snapshot_path: string }[]).map((r) => ({
+        id: r.id,
+        path: r.snapshot_path,
+      }))
+    },
+    async markSnapshotsDeleted(ids) {
+      if (!ids.length) return
+      const { error } = await db
+        .from("interview_proctoring_events")
+        .update({ snapshot_path: null, snapshot_deleted_at: new Date().toISOString() })
+        .in("id", ids)
+      if (error) throw error
     },
     async logAiCall(row) {
       const { error } = await db.from("ai_calls").insert({

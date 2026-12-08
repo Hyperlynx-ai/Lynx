@@ -14,11 +14,15 @@ import { Captions, CaptionsOff, Mic, MicOff, PhoneOff, Video, VideoOff } from "l
 import { ConnectionState, Room, TokenSource, Track } from "livekit-client"
 import { useEffect, useMemo, useRef, useState } from "react"
 
+import { PROCTORING_FLAGS, type ProctoringFlag } from "@lynx/shared/interviews"
 import { Badge } from "@lynx/ui/components/badge"
 import { Button } from "@lynx/ui/components/button"
 import { Notice } from "@lynx/ui/components/notice"
 
+import { reportProctoring, startProctoring } from "@/lib/interviews/actions"
 import { clock, PLANNED_SECONDS, questionOf } from "@/lib/interviews/copy"
+import { InterviewProctor } from "@/lib/interviews/proctor"
+import { ProctoringReporter } from "@/lib/interviews/proctor-report"
 import { InterviewRecorder, type Recording } from "@/lib/interviews/recorder"
 
 import type { ChosenDevices } from "./device-check"
@@ -26,13 +30,19 @@ import type { EndReason } from "./end-step"
 import { LynxBars } from "./lynx-bars"
 
 type Props = {
+  interviewId: string
   serverUrl: string
   token: string
   devices: ChosenDevices
   /** Record the interview in the browser (verification interviews, 5.5). */
   record: boolean
+  /** Proctor the interview in the browser (verification interviews, 5.6). */
+  proctor: boolean
   onEnded: (reason: EndReason, recording: Recording | null) => void
 }
+
+/** The longest the end screen waits for the last flagged moments to be sent. */
+const PROCTORING_FLUSH_MS = 5000
 
 /** How long Lynx may take to join and get ready before we give up (LiveKit's default is 20 s). */
 const AGENT_TIMEOUT_MS = 60_000
@@ -56,7 +66,15 @@ const AGENT_STATE_TEXT: Record<string, string> = {
  * Full screen over the app; the candidate's camera, Lynx's voice as a bar
  * band, live captions, and the controls in one row (components.md).
  */
-export function InterviewRoom({ serverUrl, token, devices, record, onEnded }: Props) {
+export function InterviewRoom({
+  interviewId,
+  serverUrl,
+  token,
+  devices,
+  record,
+  proctor,
+  onEnded,
+}: Props) {
   const [room] = useState(
     () =>
       new Room({
@@ -103,9 +121,11 @@ export function InterviewRoom({ serverUrl, token, devices, record, onEnded }: Pr
     <SessionProvider session={session}>
       <RoomAudioRenderer />
       <RoomView
+        interviewId={interviewId}
         session={session}
         failedToConnect={failedToConnect}
         record={record}
+        proctor={proctor}
         onEnded={onEnded}
       />
     </SessionProvider>
@@ -113,14 +133,18 @@ export function InterviewRoom({ serverUrl, token, devices, record, onEnded }: Pr
 }
 
 function RoomView({
+  interviewId,
   session,
   failedToConnect,
   record,
+  proctor,
   onEnded,
 }: {
+  interviewId: string
   session: ReturnType<typeof useSession>
   failedToConnect: boolean
   record: boolean
+  proctor: boolean
   onEnded: (reason: EndReason, recording: Recording | null) => void
 }) {
   const agent = useAgent(session)
@@ -139,12 +163,16 @@ function RoomView({
     localParticipant,
     agent.microphoneTrack
   )
+  const proctoring = useProctoring(proctor && agent.isConnected, interviewId, localParticipant)
 
   function finish(reason: EndReason) {
     if (ended.current) return
     ended.current = true
     const saved = recording.stop()
-    void Promise.all([session.end().catch(() => undefined), saved]).then(([, file]) =>
+    const flagged = proctoring.stop()
+    // The end screen isn't proctored: give the candidate their screen back.
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
+    void Promise.all([session.end().catch(() => undefined), saved, flagged]).then(([, file]) =>
       onEnded(reason, file)
     )
   }
@@ -255,6 +283,7 @@ function RoomView({
         {agent.isPending ? (
           <Notice title="Lynx is joining">This usually takes a few seconds.</Notice>
         ) : null}
+        {proctoring.notice ? <ProctoringNotice flag={proctoring.notice} /> : null}
 
         <div className="grid gap-gap-md lg:grid-cols-2">
           <div className="relative flex aspect-video items-center justify-center border border-border bg-surface">
@@ -408,5 +437,88 @@ function useRecording(
     resume: () => recorder?.resume(),
     stop: (): Promise<Recording | null> =>
       latest.current ? latest.current.stop().catch(() => null) : Promise.resolve(null),
+  }
+}
+
+/**
+ * What proctoring noticed, while it lasts (5.6): a calm info notice, never an
+ * alarm. Leaving full screen offers the way back (it needs a click).
+ */
+function ProctoringNotice({ flag }: { flag: ProctoringFlag }) {
+  return (
+    <Notice title={PROCTORING_FLAGS[flag].notice}>
+      This moment is noted for the integrity check; it doesn&apos;t end or fail your interview.
+      {flag === "fullscreen_exit" ? (
+        <span className="mt-3 block">
+          <Button
+            type="button"
+            variant="heroSecondary"
+            onClick={() => void document.documentElement.requestFullscreen?.().catch(() => {})}
+          >
+            Return to full screen
+          </Button>
+        </span>
+      ) : null}
+    </Notice>
+  )
+}
+
+/**
+ * Proctors the interview while `active` (Lynx has joined a verification
+ * interview): the proctor watches the camera and the page, and the reporter
+ * sends flagged moments to apps/api as they end. Times count from when Lynx
+ * joined, like the recording, so an admin can find each moment in it.
+ */
+function useProctoring(
+  active: boolean,
+  interviewId: string,
+  localParticipant: ReturnType<typeof useLocalParticipant>["localParticipant"]
+) {
+  const [proctor, setProctor] = useState<InterviewProctor | null>(null)
+  const [notice, setNotice] = useState<ProctoringFlag | null>(null)
+  const reporter = useRef<ProctoringReporter | null>(null)
+  const me = useRef(localParticipant)
+  me.current = localParticipant
+  const created = useRef(false)
+
+  useEffect(() => {
+    if (!active || created.current) return
+    created.current = true
+    const report = new ProctoringReporter(interviewId, {
+      start: startProctoring,
+      report: reportProctoring,
+    })
+    const made = new InterviewProctor((moment) => report.add(moment))
+    reporter.current = report
+    setProctor(made)
+    void made.load().then((checks) => report.start(checks))
+  }, [active, interviewId])
+
+  useEffect(() => {
+    if (!proctor) return
+    const sync = () => {
+      const camera = me.current.getTrackPublication(Track.Source.Camera)
+      proctor.setCamera(camera && !camera.isMuted ? (camera.track?.mediaStreamTrack ?? null) : null)
+      setNotice(proctor.notice())
+    }
+    sync()
+    const timer = setInterval(sync, 1000)
+    return () => clearInterval(timer)
+  }, [proctor])
+
+  // Leaving the room without finishing (the page closes) stops the checks.
+  const latest = useRef(proctor)
+  latest.current = proctor
+  useEffect(() => () => latest.current?.stop(), [])
+
+  return {
+    notice,
+    /** Stops watching and sends what's left (waiting at most a few seconds). */
+    stop: async () => {
+      latest.current?.stop()
+      const sent = reporter.current?.flush()
+      if (!sent) return
+      await Promise.race([sent, new Promise((r) => setTimeout(r, PROCTORING_FLUSH_MS))])
+    },
   }
 }

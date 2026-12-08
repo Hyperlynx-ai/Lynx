@@ -1,4 +1,9 @@
-import { type InterviewTrack, SCORE_SKILLS, type Scorecard } from "@lynx/shared/interviews"
+import {
+  type InterviewTrack,
+  SCORE_SKILLS,
+  type Scorecard,
+  VERIFIED_MIN_SCORE,
+} from "@lynx/shared/interviews"
 import { Badge } from "@lynx/ui/components/badge"
 import { Panel } from "@lynx/ui/components/panel"
 
@@ -12,6 +17,8 @@ type Props = {
   kind: "practice" | "verification" | "job"
   verifiedUntil: string | null
   shared: boolean
+  /** Proctoring flags holding the badge (5.6). */
+  hold?: "under_review" | "upheld" | null
 }
 
 /**
@@ -20,8 +27,9 @@ type Props = {
  * things to work on, and per question what a stronger answer would add. No
  * verdict: the scores are guidance, people decide (policy AI-05).
  */
-export function ScorecardView({ scorecard, track, kind, verifiedUntil, shared }: Props) {
+export function ScorecardView({ scorecard, track, kind, verifiedUntil, shared, hold }: Props) {
   const labels: Record<string, string> = SCORE_SKILLS[track]
+  const passed = scorecard.overall >= VERIFIED_MIN_SCORE
   return (
     <div className="flex flex-col gap-gap-md">
       <div className="flex flex-wrap items-baseline gap-x-gap-md gap-y-2">
@@ -33,11 +41,19 @@ export function ScorecardView({ scorecard, track, kind, verifiedUntil, shared }:
           <Badge tone="accent" dot>
             Lynx Verified until {day(verifiedUntil)}
           </Badge>
-        ) : kind === "verification" ? (
-          <Badge>Lynx Verified needs 70 or more</Badge>
-        ) : null}
+        ) : kind !== "verification" ? null : passed && hold === "under_review" ? (
+          <Badge tone="warning" dot>
+            Lynx Verified after review
+          </Badge>
+        ) : passed && hold === "upheld" ? (
+          <Badge>No Lynx Verified: flags upheld</Badge>
+        ) : (
+          <Badge>Lynx Verified needs {VERIFIED_MIN_SCORE} or more</Badge>
+        )}
         {kind === "verification" ? (
-          <Badge>{shared ? "Scores shared with recruiters" : "Not shared"}</Badge>
+          <Badge>
+            {shared && hold !== "upheld" ? "Scores shared with recruiters" : "Not shared"}
+          </Badge>
         ) : null}
       </div>
       <p className="max-w-[62ch] text-small text-text-secondary">

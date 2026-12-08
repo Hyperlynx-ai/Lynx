@@ -12,18 +12,36 @@ import {
   InterviewSharingInput,
   InterviewStatus,
   InterviewTrack,
+  IntegritySummary,
+  isProctored,
   isRecorded,
   PlannedQuestion,
+  PROCTORING_MAX_EVENTS,
+  PROCTORING_MAX_SNAPSHOTS,
+  ProctoringReport,
+  ProctoringStartInput,
   RecordingStatus,
   RecordingUploadInput,
   Scorecard,
   ScoreStatus,
   StartInterviewInput,
   TranscriptEntry,
+  verificationHold,
   verifiedUntil,
 } from "../../shared/interviews.js"
 import { type AiClient, AiError } from "../ai/client.js"
 import type { LiveKitGateway } from "./livekit.js"
+import {
+  decodeSnapshot,
+  expireSnapshots,
+  IntegrityView,
+  integrityView,
+  LATE_REPORT_MS,
+  refreshIntegrity,
+  type SnapshotFiles,
+  snapshotPath,
+  takesSnapshot,
+} from "./proctoring.js"
 import {
   expireRecordings,
   type RecordingFiles,
@@ -48,9 +66,9 @@ const ErrorResponse = z.object({ error: z.string() })
 /**
  * Wording version of the interview consent text (5.2; 2026-12-07.2 adds the
  * question plan, 5.3; 2026-12-08.1 adds the recording of verification
- * interviews, 5.5).
+ * interviews, 5.5; 2026-12-08.2 adds their proctoring, 5.6).
  */
-export const INTERVIEW_CONSENT_VERSION = "2026-12-08.1"
+export const INTERVIEW_CONSENT_VERSION = "2026-12-08.2"
 
 const Interview = z.object({
   id: z.string(),
@@ -70,6 +88,10 @@ const Interview = z.object({
   verifiedUntil: z.string().nullable(),
   /** The recording (5.5): null when none was made. */
   recordingStatus: RecordingStatus.nullable(),
+  /** Proctoring (5.6): the summary, null when not proctored. */
+  integrity: IntegritySummary.nullable(),
+  /** Why proctoring keeps this interview from giving the badge. */
+  verificationHold: z.enum(["under_review", "upheld"]).nullable(),
 })
 
 const parseScorecard = (raw: unknown) =>
@@ -84,6 +106,8 @@ const verifiedFrom = (row: InterviewRow, now = Date.now()) =>
       status: row.status,
       score: row.score_status === "done" ? row.score : null,
       endedAt: row.ended_at,
+      integrity: row.integrity,
+      integrityReview: row.integrity_review,
     },
     now
   )
@@ -103,6 +127,11 @@ const toInterview = (row: InterviewRow): z.infer<typeof Interview> => ({
   score: row.score_status === "done" ? row.score : null,
   verifiedUntil: verifiedFrom(row)?.toISOString() ?? null,
   recordingStatus: recordingStatus(row),
+  integrity: row.integrity,
+  verificationHold: verificationHold({
+    integrity: row.integrity,
+    integrityReview: row.integrity_review,
+  }),
 })
 
 /** The candidate's current "Lynx Verified" interview, if any (newest first in `rows`). */
@@ -120,16 +149,26 @@ const InterviewDetail = Interview.extend({
   transcript: z.array(TranscriptEntry),
   scorecard: Scorecard.nullable(),
   recording: RecordingView.nullable(),
+  /** Proctoring (5.6): null for interviews that aren't proctored. */
+  proctoring: IntegrityView.nullable(),
 })
 
-const detail = async (
+/** Everything about one interview, with links to its recording and snapshots. */
+export const detail = async (
   row: InterviewRow,
-  files: RecordingFiles | undefined
+  deps: {
+    store: InterviewStore
+    files: RecordingFiles | undefined
+    snapshots: SnapshotFiles | undefined
+  }
 ): Promise<z.infer<typeof InterviewDetail>> => ({
   ...toInterview(row),
   transcript: parseTranscript(row.transcript),
   scorecard: row.score_status === "done" ? parseScorecard(row.scorecard) : null,
-  recording: await recordingView(row, files),
+  recording: await recordingView(row, deps.files),
+  proctoring: isProctored(row.kind)
+    ? await integrityView(row, await deps.store.proctoringEvents(row.id), deps.snapshots)
+    : null,
 })
 
 /** SHA-256 (hex) of an interview's agent key. */
@@ -157,6 +196,8 @@ type InterviewRoutesOptions = {
   callbackUrl: string
   /** Recording files in Storage (5.5). */
   recordingFiles?: RecordingFiles | undefined
+  /** Proctoring snapshots in Storage (5.6). */
+  snapshotFiles?: SnapshotFiles | undefined
   /** Vercel Cron's secret for the daily clean-up (CRON_SECRET). */
   cronSecret?: string | undefined
 }
@@ -190,10 +231,12 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
     aiClient,
     callbackUrl,
     recordingFiles: files,
+    snapshotFiles: snapshots,
     cronSecret,
   }
 ) => {
   const candidate = [requireUser, requireCandidate]
+  const view = (row: InterviewRow) => detail(row, { store: store!, files, snapshots })
   const doc = { tags: ["candidate"], security: [{ bearer: [] }] }
   const agentDoc = { tags: ["interview-agent"], security: [{ bearer: [] }] }
 
@@ -250,8 +293,10 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
           ? { interview: true }
           : {
               interview: true,
-              // Recorded verification interviews (5.5): part of the consent, not optional.
+              // Recorded and proctored verification interviews (5.5, 5.6): part
+              // of the consent, not optional.
               ...(isRecorded(body.kind) ? { interview_recording: true } : {}),
+              ...(isProctored(body.kind) ? { interview_proctoring: true } : {}),
               interview_share_results: body.shareResults,
               interview_share_recording: body.shareResults && body.shareRecording,
             },
@@ -321,7 +366,7 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
       if (!row || row.candidate_id !== request.user!.id) {
         return reply.code(404).send({ error: "not_found" })
       }
-      return { interview: await detail(row, files) }
+      return { interview: await view(row) }
     }
   )
 
@@ -354,7 +399,7 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
         return reply.code(409).send({ error: "not_scorable" })
       }
       if (row.score_status === "done" || row.score_status === "skipped") {
-        return { interview: await detail(row, files) }
+        return { interview: await view(row) }
       }
       if (!aiClient) return reply.code(503).send({ error: "ai_not_configured" })
 
@@ -366,7 +411,7 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
       // Too little said: no AI call, and no score.
       if (!enoughToScore(transcript)) {
         return {
-          interview: await detail((await store.saveScore(row.id, { status: "skipped" }))!, files),
+          interview: await view((await store.saveScore(row.id, { status: "skipped" }))!),
         }
       }
 
@@ -400,7 +445,7 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
         }
         throw error
       }
-      return { interview: await detail(saved!, files) }
+      return { interview: await view(saved!) }
     }
   )
 
@@ -467,14 +512,14 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
       if (!row || row.candidate_id !== request.user!.id) {
         return reply.code(404).send({ error: "not_found" })
       }
-      if (row.recording_status === "ready") return { interview: await detail(row, files) }
+      if (row.recording_status === "ready") return { interview: await view(row) }
       if (row.recording_status !== "uploading" || !row.recording_path) {
         return reply.code(409).send({ error: "no_upload" })
       }
       const bytes = await files.size(row.recording_path)
       if (bytes === null) return reply.code(409).send({ error: "recording_missing" })
       const saved = await store.saveRecording(row.id, { status: "ready", bytes })
-      return { interview: await detail(saved!, files) }
+      return { interview: await view(saved!) }
     }
   )
 
@@ -511,10 +556,117 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
       if (shareRecording !== row.share_recording) {
         changed.interview_share_recording = shareRecording
       }
-      if (!Object.keys(changed).length) return { interview: await detail(row, files) }
+      if (!Object.keys(changed).length) return { interview: await view(row) }
       const saved = await store.setSharing(row.id, { shareResults, shareRecording })
       await store.recordConsents(userId, changed, INTERVIEW_CONSENT_VERSION)
-      return { interview: await detail(saved!, files) }
+      return { interview: await view(saved!) }
+    }
+  )
+
+  // Proctoring (5.6) ---------------------------------------------------------
+
+  app.post(
+    "/me/interviews/:id/proctoring/start",
+    {
+      preHandler: candidate,
+      schema: {
+        ...doc,
+        summary:
+          "The browser started proctoring a verification interview, with the checks it can run (5.6)",
+        params: z.object({ id: z.uuid() }),
+        body: ProctoringStartInput,
+        response: {
+          204: z.null(),
+          403: ErrorResponse,
+          404: ErrorResponse,
+          409: ErrorResponse,
+          503: ErrorResponse,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!store) return reply.code(503).send({ error: "interviews_not_configured" })
+      const row = await store.get(request.params.id)
+      if (!row || row.candidate_id !== request.user!.id) {
+        return reply.code(404).send({ error: "not_found" })
+      }
+      if (!isProctored(row.kind)) return reply.code(409).send({ error: "not_proctored" })
+      if (row.status !== "created" && row.status !== "live") {
+        return reply.code(409).send({ error: "interview_over" })
+      }
+      // Once per interview: a second start (a reload) keeps the first.
+      const checks = [...new Set(request.body.checks)]
+      if (await store.startProctoring(row.id, checks)) {
+        await refreshIntegrity(store, (await store.get(row.id))!)
+      }
+      return reply.code(204).send(null)
+    }
+  )
+
+  app.post(
+    "/me/interviews/:id/proctoring/events",
+    {
+      preHandler: candidate,
+      schema: {
+        ...doc,
+        summary: "Flagged moments from the browser, a few at a time, with snapshots (5.6)",
+        description:
+          "Accepted while the interview runs and for 15 minutes after it ends. Snapshots are " +
+          "kept only for camera flags, at most 30 per interview, as JPEGs up to 100 KB.",
+        params: z.object({ id: z.uuid() }),
+        body: ProctoringReport,
+        response: {
+          204: z.null(),
+          403: ErrorResponse,
+          404: ErrorResponse,
+          409: ErrorResponse,
+          503: ErrorResponse,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!store) return reply.code(503).send({ error: "interviews_not_configured" })
+      const row = await store.get(request.params.id)
+      if (!row || row.candidate_id !== request.user!.id) {
+        return reply.code(404).send({ error: "not_found" })
+      }
+      if (!isProctored(row.kind)) return reply.code(409).send({ error: "not_proctored" })
+      if (!row.proctoring_started_at) return reply.code(409).send({ error: "not_started" })
+      const ended = row.ended_at ? Date.parse(row.ended_at) : null
+      if (ended !== null && Date.now() - ended > LATE_REPORT_MS) {
+        return reply.code(409).send({ error: "interview_over" })
+      }
+      const existing = await store.proctoringEvents(row.id)
+      const incoming = request.body.events
+      if (existing.length + incoming.length > PROCTORING_MAX_EVENTS) {
+        return reply.code(409).send({ error: "too_many_events" })
+      }
+      let pictures = existing.filter((e) => e.snapshot_path || e.snapshot_deleted_at).length
+      const rows = []
+      for (const event of incoming) {
+        const id = randomUUID()
+        let path: string | null = null
+        // A picture only for camera flags, within the cap; a bad one is dropped, not the flag.
+        if (event.snapshot && snapshots && takesSnapshot(event.kind)) {
+          const jpeg = decodeSnapshot(event.snapshot)
+          if (jpeg && pictures < PROCTORING_MAX_SNAPSHOTS) {
+            path = snapshotPath(row, id)
+            await snapshots.save(path, jpeg)
+            pictures++
+          }
+        }
+        rows.push({
+          id,
+          interview_id: row.id,
+          kind: event.kind,
+          at_s: event.at,
+          duration_s: event.durationS,
+          snapshot_path: path,
+        })
+      }
+      await store.addProctoringEvents(rows)
+      await refreshIntegrity(store, row)
+      return reply.code(204).send(null)
     }
   )
 
@@ -523,9 +675,10 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
     {
       schema: {
         tags: ["jobs"],
-        summary: `Daily (Vercel Cron): deletes interview recordings past their retention (5.5)`,
+        summary:
+          "Daily (Vercel Cron): deletes interview recordings (5.5) and proctoring snapshots (5.6) past their retention",
         response: {
-          200: z.object({ deleted: z.number() }),
+          200: z.object({ deleted: z.number(), snapshots: z.number() }),
           401: ErrorResponse,
           503: ErrorResponse,
         },
@@ -541,8 +694,12 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
         return reply.code(401).send({ error: "unauthorized" })
       }
       const deleted = await expireRecordings(store, files)
-      request.log.info({ deleted }, "interview recordings expired")
-      return { deleted }
+      const expired = snapshots ? await expireSnapshots(store, snapshots) : 0
+      request.log.info(
+        { deleted, snapshots: expired },
+        "interview recordings and snapshots expired"
+      )
+      return { deleted, snapshots: expired }
     }
   )
 
@@ -725,6 +882,8 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
       const report = request.body
       const row = await ctx.store.finish(ctx.row.id, report)
       if (!row) return reply.code(409).send({ error: "interview_over" })
+      // Proctoring (5.6): a verification interview the browser never watched needs review.
+      if (isProctored(row.kind)) await refreshIntegrity(ctx.store, row)
       // Policy AI-07: every AI call is logged, without personal data.
       if (row.started_at) {
         await ctx.store.logAiCall({

@@ -4914,6 +4914,8 @@ export interface paths {
                                         score: number;
                                     }[];
                                     recordingUrl: string | null;
+                                    /** @enum {string|null} */
+                                    integrity: "clear" | "minor" | "under_review" | "cleared" | null;
                                 } | null;
                             };
                         };
@@ -5245,6 +5247,10 @@ export interface paths {
                                 verifiedUntil: string | null;
                                 /** @enum {string|null} */
                                 recordingStatus: "uploading" | "ready" | "failed" | "deleted" | null;
+                                /** @enum {string|null} */
+                                integrity: "clear" | "minor" | "needs_review" | null;
+                                /** @enum {string|null} */
+                                verificationHold: "under_review" | "upheld" | null;
                             }[];
                             verified: {
                                 interviewId: string;
@@ -5331,6 +5337,10 @@ export interface paths {
                                 verifiedUntil: string | null;
                                 /** @enum {string|null} */
                                 recordingStatus: "uploading" | "ready" | "failed" | "deleted" | null;
+                                /** @enum {string|null} */
+                                integrity: "clear" | "minor" | "needs_review" | null;
+                                /** @enum {string|null} */
+                                verificationHold: "under_review" | "upheld" | null;
                             };
                             connection: {
                                 serverUrl: string;
@@ -5459,6 +5469,10 @@ export interface paths {
                                 verifiedUntil: string | null;
                                 /** @enum {string|null} */
                                 recordingStatus: "uploading" | "ready" | "failed" | "deleted" | null;
+                                /** @enum {string|null} */
+                                integrity: "clear" | "minor" | "needs_review" | null;
+                                /** @enum {string|null} */
+                                verificationHold: "under_review" | "upheld" | null;
                                 transcript: {
                                     /** @enum {string} */
                                     role: "interviewer" | "candidate";
@@ -5491,6 +5505,27 @@ export interface paths {
                                     bytes: number | null;
                                     keptUntil: string | null;
                                     url: string | null;
+                                } | null;
+                                proctoring: {
+                                    /** @enum {string|null} */
+                                    summary: "clear" | "minor" | "needs_review" | null;
+                                    checks: ("face" | "phone" | "tab" | "fullscreen")[];
+                                    /** @enum {string|null} */
+                                    review: "cleared" | "upheld" | null;
+                                    reviewNote: string | null;
+                                    reviewedAt: string | null;
+                                    /** @enum {string|null} */
+                                    hold: "under_review" | "upheld" | null;
+                                    snapshotsKeptUntil: string | null;
+                                    moments: {
+                                        /** @enum {string} */
+                                        kind: "no_face" | "several_faces" | "looking_away" | "phone" | "camera_covered" | "camera_off" | "tab_hidden" | "focus_lost" | "fullscreen_exit";
+                                        label: string;
+                                        at: number;
+                                        durationS: number;
+                                        snapshotUrl: string | null;
+                                        snapshotDeleted: boolean;
+                                    }[];
                                 } | null;
                             };
                         };
@@ -5587,6 +5622,10 @@ export interface paths {
                                 verifiedUntil: string | null;
                                 /** @enum {string|null} */
                                 recordingStatus: "uploading" | "ready" | "failed" | "deleted" | null;
+                                /** @enum {string|null} */
+                                integrity: "clear" | "minor" | "needs_review" | null;
+                                /** @enum {string|null} */
+                                verificationHold: "under_review" | "upheld" | null;
                                 transcript: {
                                     /** @enum {string} */
                                     role: "interviewer" | "candidate";
@@ -5619,6 +5658,27 @@ export interface paths {
                                     bytes: number | null;
                                     keptUntil: string | null;
                                     url: string | null;
+                                } | null;
+                                proctoring: {
+                                    /** @enum {string|null} */
+                                    summary: "clear" | "minor" | "needs_review" | null;
+                                    checks: ("face" | "phone" | "tab" | "fullscreen")[];
+                                    /** @enum {string|null} */
+                                    review: "cleared" | "upheld" | null;
+                                    reviewNote: string | null;
+                                    reviewedAt: string | null;
+                                    /** @enum {string|null} */
+                                    hold: "under_review" | "upheld" | null;
+                                    snapshotsKeptUntil: string | null;
+                                    moments: {
+                                        /** @enum {string} */
+                                        kind: "no_face" | "several_faces" | "looking_away" | "phone" | "camera_covered" | "camera_off" | "tab_hidden" | "focus_lost" | "fullscreen_exit";
+                                        label: string;
+                                        at: number;
+                                        durationS: number;
+                                        snapshotUrl: string | null;
+                                        snapshotDeleted: boolean;
+                                    }[];
                                 } | null;
                             };
                         };
@@ -5838,6 +5898,10 @@ export interface paths {
                                 verifiedUntil: string | null;
                                 /** @enum {string|null} */
                                 recordingStatus: "uploading" | "ready" | "failed" | "deleted" | null;
+                                /** @enum {string|null} */
+                                integrity: "clear" | "minor" | "needs_review" | null;
+                                /** @enum {string|null} */
+                                verificationHold: "under_review" | "upheld" | null;
                                 transcript: {
                                     /** @enum {string} */
                                     role: "interviewer" | "candidate";
@@ -5870,6 +5934,27 @@ export interface paths {
                                     bytes: number | null;
                                     keptUntil: string | null;
                                     url: string | null;
+                                } | null;
+                                proctoring: {
+                                    /** @enum {string|null} */
+                                    summary: "clear" | "minor" | "needs_review" | null;
+                                    checks: ("face" | "phone" | "tab" | "fullscreen")[];
+                                    /** @enum {string|null} */
+                                    review: "cleared" | "upheld" | null;
+                                    reviewNote: string | null;
+                                    reviewedAt: string | null;
+                                    /** @enum {string|null} */
+                                    hold: "under_review" | "upheld" | null;
+                                    snapshotsKeptUntil: string | null;
+                                    moments: {
+                                        /** @enum {string} */
+                                        kind: "no_face" | "several_faces" | "looking_away" | "phone" | "camera_covered" | "camera_off" | "tab_hidden" | "focus_lost" | "fullscreen_exit";
+                                        label: string;
+                                        at: number;
+                                        durationS: number;
+                                        snapshotUrl: string | null;
+                                        snapshotDeleted: boolean;
+                                    }[];
                                 } | null;
                             };
                         };
@@ -5986,6 +6071,10 @@ export interface paths {
                                 verifiedUntil: string | null;
                                 /** @enum {string|null} */
                                 recordingStatus: "uploading" | "ready" | "failed" | "deleted" | null;
+                                /** @enum {string|null} */
+                                integrity: "clear" | "minor" | "needs_review" | null;
+                                /** @enum {string|null} */
+                                verificationHold: "under_review" | "upheld" | null;
                                 transcript: {
                                     /** @enum {string} */
                                     role: "interviewer" | "candidate";
@@ -6018,6 +6107,27 @@ export interface paths {
                                     bytes: number | null;
                                     keptUntil: string | null;
                                     url: string | null;
+                                } | null;
+                                proctoring: {
+                                    /** @enum {string|null} */
+                                    summary: "clear" | "minor" | "needs_review" | null;
+                                    checks: ("face" | "phone" | "tab" | "fullscreen")[];
+                                    /** @enum {string|null} */
+                                    review: "cleared" | "upheld" | null;
+                                    reviewNote: string | null;
+                                    reviewedAt: string | null;
+                                    /** @enum {string|null} */
+                                    hold: "under_review" | "upheld" | null;
+                                    snapshotsKeptUntil: string | null;
+                                    moments: {
+                                        /** @enum {string} */
+                                        kind: "no_face" | "several_faces" | "looking_away" | "phone" | "camera_covered" | "camera_off" | "tab_hidden" | "focus_lost" | "fullscreen_exit";
+                                        label: string;
+                                        at: number;
+                                        durationS: number;
+                                        snapshotUrl: string | null;
+                                        snapshotDeleted: boolean;
+                                    }[];
                                 } | null;
                             };
                         };
@@ -6071,6 +6181,191 @@ export interface paths {
         };
         trace?: never;
     };
+    "/me/interviews/{id}/proctoring/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The browser started proctoring a verification interview, with the checks it can run (5.6) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        checks: ("face" | "phone" | "tab" | "fullscreen")[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": null;
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/interviews/{id}/proctoring/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Flagged moments from the browser, a few at a time, with snapshots (5.6)
+         * @description Accepted while the interview runs and for 15 minutes after it ends. Snapshots are kept only for camera flags, at most 30 per interview, as JPEGs up to 100 KB.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        events: {
+                            /** @enum {string} */
+                            kind: "no_face" | "several_faces" | "looking_away" | "phone" | "camera_covered" | "camera_off" | "tab_hidden" | "focus_lost" | "fullscreen_exit";
+                            at: number;
+                            durationS: number;
+                            snapshot?: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": null;
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cron/recordings": {
         parameters: {
             query?: never;
@@ -6078,7 +6373,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Daily (Vercel Cron): deletes interview recordings past their retention (5.5) */
+        /** Daily (Vercel Cron): deletes interview recordings (5.5) and proctoring snapshots (5.6) past their retention */
         get: {
             parameters: {
                 query?: never;
@@ -6096,6 +6391,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             deleted: number;
+                            snapshots: number;
                         };
                     };
                 };
@@ -6528,6 +6824,358 @@ export interface paths {
                 };
                 /** @description Default Response */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/interviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proctored interviews that need review (oldest first), or reviewed ones (newest first) */
+        get: {
+            parameters: {
+                query?: {
+                    state?: "to_review" | "reviewed";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            interviews: {
+                                id: string;
+                                /** @enum {string} */
+                                track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                                endedAt: string | null;
+                                durationS: number | null;
+                                score: number | null;
+                                /** @enum {string} */
+                                integrity: "clear" | "minor" | "needs_review";
+                                /** @enum {string|null} */
+                                review: "cleared" | "upheld" | null;
+                                reviewedAt: string | null;
+                                candidate: {
+                                    name: string | null;
+                                    email: string | null;
+                                };
+                                flags: {
+                                    [key: string]: number;
+                                };
+                            }[];
+                            counts: {
+                                to_review: number;
+                                reviewed: number;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/interviews/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A proctored interview to review: recording, flagged moments and transcript */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            interview: {
+                                id: string;
+                                /** @enum {string} */
+                                track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                                endedAt: string | null;
+                                durationS: number | null;
+                                score: number | null;
+                                /** @enum {string} */
+                                integrity: "clear" | "minor" | "needs_review";
+                                /** @enum {string|null} */
+                                review: "cleared" | "upheld" | null;
+                                reviewedAt: string | null;
+                                candidate: {
+                                    name: string | null;
+                                    email: string | null;
+                                };
+                                /** @enum {string} */
+                                status: "created" | "live" | "completed" | "no_show" | "failed" | "abandoned";
+                                startedAt: string | null;
+                                transcript: {
+                                    /** @enum {string} */
+                                    role: "interviewer" | "candidate";
+                                    text: string;
+                                    at: number;
+                                }[];
+                                recording: {
+                                    /** @enum {string} */
+                                    status: "uploading" | "ready" | "failed" | "deleted";
+                                    /** @enum {string|null} */
+                                    mediaType: "video/webm" | "video/mp4" | null;
+                                    bytes: number | null;
+                                    keptUntil: string | null;
+                                    url: string | null;
+                                } | null;
+                                proctoring: {
+                                    /** @enum {string|null} */
+                                    summary: "clear" | "minor" | "needs_review" | null;
+                                    checks: ("face" | "phone" | "tab" | "fullscreen")[];
+                                    /** @enum {string|null} */
+                                    review: "cleared" | "upheld" | null;
+                                    reviewNote: string | null;
+                                    reviewedAt: string | null;
+                                    /** @enum {string|null} */
+                                    hold: "under_review" | "upheld" | null;
+                                    snapshotsKeptUntil: string | null;
+                                    moments: {
+                                        /** @enum {string} */
+                                        kind: "no_face" | "several_faces" | "looking_away" | "phone" | "camera_covered" | "camera_off" | "tab_hidden" | "focus_lost" | "fullscreen_exit";
+                                        label: string;
+                                        at: number;
+                                        durationS: number;
+                                        snapshotUrl: string | null;
+                                        snapshotDeleted: boolean;
+                                    }[];
+                                };
+                                reviewNote: string | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/interviews/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clear the flags (the badge stands) or uphold them with a note for the candidate (no badge, not shared) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "cleared" | "upheld";
+                        /** @default null */
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            interview: {
+                                id: string;
+                                /** @enum {string} */
+                                track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                                endedAt: string | null;
+                                durationS: number | null;
+                                score: number | null;
+                                /** @enum {string} */
+                                integrity: "clear" | "minor" | "needs_review";
+                                /** @enum {string|null} */
+                                review: "cleared" | "upheld" | null;
+                                reviewedAt: string | null;
+                                candidate: {
+                                    name: string | null;
+                                    email: string | null;
+                                };
+                                /** @enum {string} */
+                                status: "created" | "live" | "completed" | "no_show" | "failed" | "abandoned";
+                                startedAt: string | null;
+                                transcript: {
+                                    /** @enum {string} */
+                                    role: "interviewer" | "candidate";
+                                    text: string;
+                                    at: number;
+                                }[];
+                                recording: {
+                                    /** @enum {string} */
+                                    status: "uploading" | "ready" | "failed" | "deleted";
+                                    /** @enum {string|null} */
+                                    mediaType: "video/webm" | "video/mp4" | null;
+                                    bytes: number | null;
+                                    keptUntil: string | null;
+                                    url: string | null;
+                                } | null;
+                                proctoring: {
+                                    /** @enum {string|null} */
+                                    summary: "clear" | "minor" | "needs_review" | null;
+                                    checks: ("face" | "phone" | "tab" | "fullscreen")[];
+                                    /** @enum {string|null} */
+                                    review: "cleared" | "upheld" | null;
+                                    reviewNote: string | null;
+                                    reviewedAt: string | null;
+                                    /** @enum {string|null} */
+                                    hold: "under_review" | "upheld" | null;
+                                    snapshotsKeptUntil: string | null;
+                                    moments: {
+                                        /** @enum {string} */
+                                        kind: "no_face" | "several_faces" | "looking_away" | "phone" | "camera_covered" | "camera_off" | "tab_hidden" | "focus_lost" | "fullscreen_exit";
+                                        label: string;
+                                        at: number;
+                                        durationS: number;
+                                        snapshotUrl: string | null;
+                                        snapshotDeleted: boolean;
+                                    }[];
+                                };
+                                reviewNote: string | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };

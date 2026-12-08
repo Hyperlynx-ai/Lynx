@@ -1,6 +1,6 @@
 -- Run with: pnpm db:test
 begin;
-select plan(16);
+select plan(22);
 
 -- Synthetic users only (policy PRIV-01).
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -69,10 +69,29 @@ select lives_ok($$select recording_status, recording_saved_at from public.interv
   'candidates see their recording''s state');
 select throws_ok($$select recording_path from public.interviews$$, '42501', null,
   'the recording''s storage path is not readable');
+-- Proctoring (5.6): the summary is readable; the flags and the review note go through apps/api.
+select lives_ok($$select integrity, integrity_review from public.interviews$$,
+  'candidates see their integrity summary');
+select throws_ok($$select integrity_review_note from public.interviews$$, '42501', null,
+  'the review note is served by apps/api');
+select throws_ok($$select * from public.interview_proctoring_events$$, '42501', null,
+  'flagged moments are server-only');
 reset role;
 select throws_ok(
   $$update public.interviews set recording_status = 'ready' where room_name = 'v2'$$,
   '23514', null, 'a saved recording needs its path and time');
+select throws_ok(
+  $$update public.interviews set integrity_review = 'upheld', integrity_reviewed_at = now()
+    where room_name = 'v2'$$,
+  '23514', null, 'an upheld flag needs a note for the candidate');
+select throws_ok(
+  $$insert into public.interview_proctoring_events (interview_id, kind, at_s, duration_s)
+    select id, 'sneezed', 10, 2 from public.interviews where room_name = 'v2'$$,
+  '23514', null, 'only known flags');
+select lives_ok(
+  $$insert into public.interview_proctoring_events (interview_id, kind, at_s, duration_s)
+    select id, 'phone', 95, 4 from public.interviews where room_name = 'v2'$$,
+  'a flagged moment is stored');
 
 select * from finish();
 rollback;

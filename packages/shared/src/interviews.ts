@@ -38,7 +38,7 @@ export const INTERVIEW_STATUSES = {
   abandoned: "Left early",
 } as const
 
-const keys = <T extends Record<string, string>>(o: T) =>
+const keys = <T extends Record<string, unknown>>(o: T) =>
   Object.keys(o) as [keyof T & string, ...(keyof T & string)[]]
 
 export const InterviewKind = z.enum(keys(INTERVIEW_KINDS))
@@ -231,9 +231,9 @@ export function overallScore(skills: readonly { score: number }[]): number {
 
 /**
  * "Lynx Verified" (ADR 0013): a completed verification interview, scored
- * VERIFIED_MIN_SCORE or more, less than VERIFIED_VALID_DAYS old. Returns
- * when it stops being valid, or null. Proctoring flags (5.6) will also hold
- * it while they wait for review.
+ * VERIFIED_MIN_SCORE or more, less than VERIFIED_VALID_DAYS old, and not
+ * held by proctoring (5.6: flags waiting for review, or upheld). Returns
+ * when it stops being valid, or null.
  */
 export function verifiedUntil(
   interview: {
@@ -241,10 +241,14 @@ export function verifiedUntil(
     status: string
     score: number | null
     endedAt: string | null
+    /** Proctoring (5.6); absent or null for interviews that weren't proctored. */
+    integrity?: string | null
+    integrityReview?: string | null
   },
   now: number = Date.now()
 ): Date | null {
   if (interview.kind !== "verification" || interview.status !== "completed") return null
+  if (verificationHold(interview)) return null
   if (interview.score === null || interview.score < VERIFIED_MIN_SCORE || !interview.endedAt) {
     return null
   }
@@ -309,3 +313,214 @@ export const RecordingUploadInput = z.object({
   bytes: z.number().int().min(1).max(RECORDING_MAX_BYTES),
 })
 export type RecordingUploadInput = z.infer<typeof RecordingUploadInput>
+
+// Proctoring (chunk 5.6, ADR 0013) ---------------------------------------------
+
+/** Which interviews are proctored: verification only (owner, 2026-12-08). */
+export const PROCTORED_KINDS: readonly string[] = ["verification"]
+export const isProctored = (kind: string) => PROCTORED_KINDS.includes(kind)
+
+/**
+ * What the candidate's browser flags (ADR 0013: flag, never fail). Each is
+ * flagged only once it has lasted `confirmS` seconds, so a glance or a quick
+ * look at notes isn't. `notice` is the calm line shown in the room while it
+ * lasts; `snapshot` says whether a small picture is kept of the moment.
+ */
+export const PROCTORING_FLAGS = {
+  no_face: {
+    label: "No face in view",
+    notice: "We can't see your face. Sit facing the camera.",
+    confirmS: 5,
+    snapshot: true,
+  },
+  several_faces: {
+    label: "More than one person",
+    notice: "We can see more than one person. Only you should be in view.",
+    confirmS: 3,
+    snapshot: true,
+  },
+  looking_away: {
+    label: "Turned away from the screen",
+    notice: "Try to keep facing the screen while you answer.",
+    confirmS: 8,
+    snapshot: true,
+  },
+  phone: {
+    label: "Phone in view",
+    notice: "We can see a phone. Put it away until the interview ends.",
+    confirmS: 2,
+    snapshot: true,
+  },
+  camera_covered: {
+    label: "Camera covered or dark",
+    notice: "Your camera looks covered or very dark.",
+    confirmS: 5,
+    snapshot: true,
+  },
+  camera_off: {
+    label: "Camera off",
+    notice: "Your camera is off. Turn it back on to continue.",
+    confirmS: 5,
+    snapshot: false,
+  },
+  tab_hidden: {
+    label: "Left the interview tab",
+    notice: "You left the interview tab. Stay on this page until the end.",
+    confirmS: 2,
+    snapshot: false,
+  },
+  focus_lost: {
+    label: "Used another window",
+    notice: "You switched to another window. Stay on this page until the end.",
+    confirmS: 5,
+    snapshot: false,
+  },
+  fullscreen_exit: {
+    label: "Left full screen",
+    notice: "You left full screen.",
+    confirmS: 2,
+    snapshot: false,
+  },
+} as const
+export const ProctoringFlag = z.enum(keys(PROCTORING_FLAGS))
+export type ProctoringFlag = z.infer<typeof ProctoringFlag>
+
+/** Which checks the browser could run: the camera checks need MediaPipe. */
+export const PROCTORING_CHECKS = ["face", "phone", "tab", "fullscreen"] as const
+export const ProctoringCheck = z.enum(PROCTORING_CHECKS)
+export type ProctoringCheck = z.infer<typeof ProctoringCheck>
+
+/** The browser started watching (sent once, when Lynx joins). */
+export const ProctoringStartInput = z.object({
+  checks: z.array(ProctoringCheck).max(PROCTORING_CHECKS.length),
+})
+export type ProctoringStartInput = z.infer<typeof ProctoringStartInput>
+
+/** Longest interview the times can describe, with room to spare. */
+const MAX_SECONDS = 2 * 60 * 60
+
+/** One flagged moment: when it began (seconds into the interview) and how long it lasted. */
+export const ProctoringEvent = z.object({
+  kind: ProctoringFlag,
+  at: z.number().int().min(0).max(MAX_SECONDS),
+  durationS: z.number().int().min(0).max(MAX_SECONDS),
+})
+export type ProctoringEvent = z.infer<typeof ProctoringEvent>
+
+/** A snapshot is a small JPEG (320x180), sent as base64. */
+export const SNAPSHOT_MAX_BYTES = 100 * 1024
+export const PROCTORING_MAX_EVENTS = 120
+export const PROCTORING_MAX_SNAPSHOTS = 30
+
+/** What the browser sends as flagged moments end (a few at a time). */
+export const ProctoringReport = z.object({
+  events: z
+    .array(
+      ProctoringEvent.extend({
+        snapshot: z
+          .string()
+          .max(Math.ceil((SNAPSHOT_MAX_BYTES * 4) / 3) + 4)
+          .optional(),
+      })
+    )
+    .min(1)
+    .max(20),
+})
+export type ProctoringReport = z.infer<typeof ProctoringReport>
+
+/** Snapshots are kept as long as recordings (owner, 2026-12-08; PRIV-06 says 180 with Pro). */
+export const SNAPSHOT_KEEP_DAYS = RECORDING_KEEP_DAYS
+
+export const INTEGRITY_SUMMARIES = {
+  clear: "Clear",
+  minor: "Minor flags",
+  needs_review: "Needs review",
+} as const
+export const IntegritySummary = z.enum(keys(INTEGRITY_SUMMARIES))
+export type IntegritySummary = z.infer<typeof IntegritySummary>
+
+/** The Hyperlynx team's decision on an interview that needed review (AI-05). */
+export const INTEGRITY_REVIEWS = { cleared: "Cleared", upheld: "Upheld" } as const
+export const IntegrityReview = z.enum(keys(INTEGRITY_REVIEWS))
+export type IntegrityReview = z.infer<typeof IntegrityReview>
+
+/** When flags add up to "needs review" (ADR 0013). */
+export const NEEDS_REVIEW = {
+  /** Flagged even once. */
+  always: ["several_faces", "phone"] as readonly string[],
+  /** Seconds in all with no face, a covered camera or the camera off. */
+  outOfViewS: 60,
+  lookingAwayS: 120,
+  tabHiddenS: 30,
+  tabHiddenTimes: 3,
+  focusLostS: 60,
+  focusLostTimes: 5,
+} as const
+
+const OUT_OF_VIEW: readonly string[] = ["no_face", "camera_covered", "camera_off"]
+
+/**
+ * The integrity summary of a proctored interview: "clear" with no flags,
+ * "needs review" when they add up (NEEDS_REVIEW) or when the browser couldn't
+ * watch the camera (`checks` without "face", or null when proctoring never
+ * started), otherwise "minor". A person decides what it means (AI-05).
+ */
+export function integritySummary(
+  checks: readonly string[] | null,
+  events: readonly { kind: string; durationS: number }[]
+): IntegritySummary {
+  if (!checks || !checks.includes("face")) return "needs_review"
+  if (!events.length) return "clear"
+  const total = (kinds: readonly string[]) =>
+    events.filter((e) => kinds.includes(e.kind)).reduce((sum, e) => sum + e.durationS, 0)
+  const times = (kind: string) => events.filter((e) => e.kind === kind).length
+  const review =
+    events.some((e) => NEEDS_REVIEW.always.includes(e.kind)) ||
+    total(OUT_OF_VIEW) >= NEEDS_REVIEW.outOfViewS ||
+    total(["looking_away"]) >= NEEDS_REVIEW.lookingAwayS ||
+    total(["tab_hidden"]) >= NEEDS_REVIEW.tabHiddenS ||
+    times("tab_hidden") >= NEEDS_REVIEW.tabHiddenTimes ||
+    total(["focus_lost"]) >= NEEDS_REVIEW.focusLostS ||
+    times("focus_lost") >= NEEDS_REVIEW.focusLostTimes
+  return review ? "needs_review" : "minor"
+}
+
+/**
+ * Why a verification interview doesn't give the badge because of
+ * proctoring: flags waiting for the Hyperlynx team, or flags they upheld.
+ */
+export function verificationHold(interview: {
+  integrity?: string | null
+  integrityReview?: string | null
+}): "under_review" | "upheld" | null {
+  if (interview.integrityReview === "upheld") return "upheld"
+  if (interview.integrity === "needs_review" && interview.integrityReview !== "cleared") {
+    return "under_review"
+  }
+  return null
+}
+
+/** What recruiters see of proctoring (owner, 2026-12-08): the summary, never the flags. */
+export const RECRUITER_INTEGRITY = {
+  clear: "Integrity checks clear",
+  minor: "Minor integrity flags",
+  under_review: "Integrity under review",
+  cleared: "Integrity cleared after review",
+} as const
+export type RecruiterIntegrity = keyof typeof RECRUITER_INTEGRITY
+
+export function recruiterIntegrity(interview: {
+  integrity?: string | null
+  integrityReview?: string | null
+}): RecruiterIntegrity | null {
+  if (interview.integrityReview === "cleared") return "cleared"
+  if (interview.integrityReview === "upheld" || !interview.integrity) return null
+  return interview.integrity === "needs_review"
+    ? "under_review"
+    : (interview.integrity as "clear" | "minor")
+}
+
+/** When a snapshot taken at `at` is deleted. */
+export function snapshotKeptUntil(at: string | Date): Date {
+  return new Date(new Date(at).getTime() + SNAPSHOT_KEEP_DAYS * 86_400_000)
+}

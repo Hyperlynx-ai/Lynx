@@ -17,7 +17,7 @@ export const MeResponse = z.object({
 const ErrorResponse = z.object({ error: z.string() })
 
 /** Buckets with a folder per user (cvs/<user id>/...). */
-const USER_FOLDER_BUCKETS = ["cvs", "interview-recordings"]
+const USER_FOLDER_BUCKETS = ["cvs", "interview-recordings", "proctoring-snapshots"]
 
 /** Removes every file the user owns in Storage (used when deleting the account). */
 export async function removeUserFiles(supabaseAdmin: SupabaseClient, userId: string) {

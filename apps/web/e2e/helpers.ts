@@ -244,6 +244,12 @@ export async function seedScoredInterview(
     /** A saved recording in the local bucket (5.5), or one already deleted. */
     recording?: "ready" | "deleted"
     shareRecording?: boolean
+    /** What proctoring noted (5.6); flagged moments with `snapshot` get a picture in the local bucket. */
+    proctoring?: {
+      integrity: "clear" | "minor" | "needs_review"
+      checks?: string[]
+      events?: { kind: string; at: number; durationS: number; snapshot?: boolean }[]
+    }
   } = {}
 ) {
   const {
@@ -252,6 +258,7 @@ export async function seedScoredInterview(
     scored = true,
     recording,
     shareRecording = false,
+    proctoring,
   } = options
   const { createHash, randomUUID } = await import("node:crypto")
   const admin = await localAdminClient()
@@ -281,6 +288,13 @@ export async function seedScoredInterview(
       ended_at: ended.toISOString(),
       duration_s: 720,
       end_reason: "finished_by_lynx",
+      ...(proctoring
+        ? {
+            proctoring_started_at: new Date(ended.getTime() - 12 * 60_000).toISOString(),
+            proctoring_checks: proctoring.checks ?? ["face", "phone", "tab", "fullscreen"],
+            integrity: proctoring.integrity,
+          }
+        : {}),
       transcript: [
         { role: "interviewer", text: "Walk me through your sales dashboard.", at: 40 },
         { role: "candidate", text: "I built the weekly sales dashboard the managers use.", at: 45 },
@@ -340,6 +354,32 @@ export async function seedScoredInterview(
       })
       .eq("id", id)
     if (update) throw update
+  }
+  for (const event of proctoring?.events ?? []) {
+    let snapshotPath: string | null = null
+    if (event.snapshot) {
+      // The smallest valid JPEG: the pages only need a picture to link to.
+      snapshotPath = `${user.id}/${id}-${randomUUID()}.jpg`
+      const jpeg = Buffer.from(
+        "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
+        "base64"
+      )
+      const { error: upload } = await admin.storage
+        .from("proctoring-snapshots")
+        .upload(snapshotPath, new Blob([jpeg], { type: "image/jpeg" }), {
+          contentType: "image/jpeg",
+          upsert: true,
+        })
+      if (upload) throw upload
+    }
+    const { error: insert } = await admin.from("interview_proctoring_events").insert({
+      interview_id: id,
+      kind: event.kind,
+      at_s: event.at,
+      duration_s: event.durationS,
+      snapshot_path: snapshotPath,
+    })
+    if (insert) throw insert
   }
   return id
 }

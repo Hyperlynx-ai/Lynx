@@ -308,6 +308,48 @@ describe("interview results for recruiters (5.4)", () => {
     interviews.rows.get(iv)!.share_recording = false
     expect((await details()).recordingUrl).toBeNull()
   })
+
+  it("shows proctoring's summary, holds the badge, and drops upheld interviews (5.6)", async () => {
+    const { app, ada, apply, approve, interviews } = await setup()
+    approve()
+    const id = (await apply(GOOD)).json().id
+    const details = async () =>
+      (await app.inject({ url: `/recruiter/applications/${id}`, headers: ada })).json().application
+        .interview
+    const earlier = await scoredInterview(interviews, {
+      kind: "verification",
+      share: true,
+      score: 60,
+    })
+    Object.assign(interviews.rows.get(earlier)!, {
+      integrity: "clear",
+      ended_at: new Date(Date.now() - 86_400_000).toISOString(),
+    })
+    expect(await details()).toMatchObject({ score: 60, integrity: "clear" })
+    const iv = await scoredInterview(interviews, { kind: "verification", share: true, score: 80 })
+    const row = interviews.rows.get(iv)!
+
+    row.integrity = "needs_review"
+    expect(await details()).toMatchObject({
+      score: 80,
+      integrity: "under_review",
+      verifiedUntil: null,
+    })
+    // Never the flags themselves.
+    expect(JSON.stringify(await details())).not.toMatch(/several_faces|phone|snapshot/)
+
+    Object.assign(row, {
+      integrity_review: "cleared",
+      integrity_reviewed_at: "2026-12-08T10:00:00Z",
+    })
+    const cleared = await details()
+    expect(cleared.integrity).toBe("cleared")
+    expect(cleared.verifiedUntil).not.toBeNull()
+
+    // Upheld: that interview isn't shared at all; the earlier one shows instead.
+    Object.assign(row, { integrity_review: "upheld", integrity_review_note: "Someone helped." })
+    expect(await details()).toMatchObject({ score: 60, integrity: "clear" })
+  })
 })
 
 describe("notifications", () => {
