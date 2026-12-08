@@ -5,13 +5,14 @@ when Lynx starts an interview; the model returns five questions, each in an
 easier, a standard and a harder version, plus what to explore. The
 interview agent asks them one at a time and moves between the versions as
 the candidate answers (adaptive difficulty), falling back to its own plan if
-this call fails.
+this call fails. A job interview (5.7) also sends the job: its questions test
+what the job description asks for.
 """
 
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from pydantic_ai import Agent
 
 from .security import require_service_token
@@ -19,7 +20,7 @@ from .tasks import Usage, make_agent, run_task
 
 router = APIRouter(prefix="/v1/interviews", dependencies=[Depends(require_service_token)])
 
-Track = Literal["behavioral", "technical", "global_fit", "career_coach"]
+Track = Literal["behavioral", "technical", "global_fit", "career_coach", "job"]
 Stage = Literal["cv", "track", "motivation"]
 Level = Literal["student", "fresher", "junior", "mid", "senior"]
 
@@ -117,10 +118,31 @@ class Background(BaseModel):
     facts: list[str] = Field(default_factory=list, max_length=20)
 
 
+class JobBrief(BaseModel):
+    """The job a job interview is about (5.7), as its company or the source
+    published it. apps/api shortens the description."""
+
+    title: str = Field(max_length=300)
+    company: str | None = Field(default=None, max_length=200)
+    description: str | None = Field(default=None, max_length=8000)
+
+
+#: The part of a job description the prompts include (the start says the most).
+JOB_DESCRIPTION_CHARS = 6000
+
+
 class InterviewPlanRequest(BaseModel):
     track: Track
     kind: Literal["practice", "verification", "job"]
     candidate: Background
+    #: Only for the job track, where it is required.
+    job: JobBrief | None = None
+
+    @model_validator(mode="after")
+    def _job_for_job_track(self) -> "InterviewPlanRequest":
+        if (self.track == "job") != (self.job is not None):
+            raise ValueError("the job track needs its job, and only it has one")
+        return self
 
 
 class InterviewPlanResponse(BaseModel):
@@ -137,9 +159,23 @@ def _join(*parts: str | None) -> str:
     return ", ".join(p.strip() for p in parts if p and p.strip())
 
 
+def job_lines(job: JobBrief | None) -> list[str]:
+    """The "Job" section of a prompt (5.7), or nothing."""
+    if job is None:
+        return []
+    lines = ["", "Job:", f"- Title: {job.title.strip()}"]
+    if job.company and job.company.strip():
+        lines.append(f"- Company: {job.company.strip()}")
+    description = " ".join((job.description or "").split())[:JOB_DESCRIPTION_CHARS]
+    lines.append(f"- Description: {description or '(none given)'}")
+    return lines
+
+
 def build_prompt(body: InterviewPlanRequest) -> str:
     c = body.candidate
-    lines = [f"Track: {body.track}", f"Kind: {body.kind} interview", "", "Candidate:"]
+    head = [f"Track: {body.track}", f"Kind: {body.kind} interview", *job_lines(body.job)]
+    lines = [*head, "", "Candidate:"]
+    start = len(lines)
 
     def add(label: str, value: str) -> None:
         if value:
@@ -170,7 +206,7 @@ def build_prompt(body: InterviewPlanRequest) -> str:
     add("Certifications", ", ".join(c.certifications))
     for fact in c.facts:
         add("Lynx knows", fact)
-    if len(lines) == 4:
+    if len(lines) == start:
         lines.append("- (nothing yet: no profile details or CV)")
     return "\n".join(lines)
 

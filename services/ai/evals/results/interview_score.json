@@ -1,29 +1,33 @@
 {
-  "date": "2026-12-07",
+  "date": "2026-12-08",
   "configured": "compat:nvidia/minimaxai/minimax-m3.1-flash",
-  "average_overall": 0.993,
+  "average_overall": 1.0,
   "pass_mark": 0.85,
   "failed_cases": [],
   "answered_by": [
     {
       "model": "minimaxai/minimax-m3.1-flash",
-      "seconds": 78.3
+      "seconds": 72.8
     },
     {
       "model": "minimaxai/minimax-m3.1-flash",
-      "seconds": 61.1
+      "seconds": 74.6
     },
     {
       "model": "minimaxai/minimax-m3.1-flash",
-      "seconds": 81.3
+      "seconds": 48.0
     },
     {
       "model": "minimaxai/minimax-m3.1-flash",
-      "seconds": 76.9
+      "seconds": 71.9
     },
     {
       "model": "minimaxai/minimax-m3.1-flash",
-      "seconds": 77.3
+      "seconds": 81.4
+    },
+    {
+      "model": "minimaxai/minimax-m3.1-flash",
+      "seconds": 66.4
     }
   ],
   "cases": {
@@ -34,18 +38,28 @@
       "evidence": 1.0,
       "concise": 1.0,
       "fair": 1.0,
-      "lynx_score": 92,
+      "lynx_score": 96,
+      "overall": 1.0
+    },
+    "strong-for-the-job": {
+      "enough": 1.0,
+      "band": 1.0,
+      "verbatim": 1.0,
+      "evidence": 1.0,
+      "concise": 1.0,
+      "fair": 1.0,
+      "lynx_score": 96,
       "overall": 1.0
     },
     "weak-behavioral": {
       "enough": 1.0,
       "band": 1.0,
       "verbatim": 1.0,
-      "evidence": 0.8,
+      "evidence": 1.0,
       "concise": 1.0,
       "fair": 1.0,
-      "lynx_score": 32,
-      "overall": 0.967
+      "lynx_score": 36,
+      "overall": 1.0
     },
     "middling-global-fit": {
       "enough": 1.0,

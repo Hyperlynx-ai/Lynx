@@ -159,3 +159,24 @@ def test_the_prompt_lists_the_questions_and_marks_who_spoke() -> None:
     assert "Kind: verification interview" in prompt
     assert "- 2 at 01:35: Power BI dashboard" in prompt
     assert "[00:12] Lynx: Tell me about yourself." in prompt
+
+
+def test_a_job_interview_is_scored_on_the_job_skills_against_the_job() -> None:
+    body = InterviewScoreRequest.model_validate(
+        {
+            **BODY,
+            "track": "job",
+            "kind": "job",
+            "job": {"title": "Data Analyst", "company": "Harbour Data", "description": "SQL."},
+        }
+    )
+    prompt = build_prompt(body)
+    assert "Job:\n- Title: Data Analyst\n- Company: Harbour Data\n- Description: SQL." in prompt
+    assert "- role_knowledge: " in prompt and "- experience: " in prompt
+    assert list(SKILLS["job"]) == [
+        "communication",
+        "role_knowledge",
+        "experience",
+        "problem_solving",
+        "motivation",
+    ]

@@ -113,3 +113,34 @@ def test_prompt_says_when_nothing_is_known() -> None:
     prompt = build_prompt(body)
     assert prompt.endswith("Candidate:\n- (nothing yet: no profile details or CV)")
     assert "Kind: verification interview" in prompt
+
+
+def test_the_job_track_needs_its_job(client: TestClient, auth_headers: dict[str, str]) -> None:
+    app.dependency_overrides[get_interview_plan_agent] = lambda: _agent([])
+    res = client.post("/v1/interviews/plan", json={**BODY, "track": "job"}, headers=auth_headers)
+    assert res.status_code == 422
+    job = {"title": "Data Analyst", "company": "Harbour Data", "description": "SQL."}
+    res = client.post("/v1/interviews/plan", json={**BODY, "job": job}, headers=auth_headers)
+    assert res.status_code == 422
+
+
+def test_a_job_interview_prompt_carries_the_job() -> None:
+    body = InterviewPlanRequest.model_validate(
+        {
+            "track": "job",
+            "kind": "job",
+            "candidate": {"skills": ["SQL"]},
+            "job": {
+                "title": "Data Analyst",
+                "company": "Harbour Data",
+                "description": "Build   dashboards.\n\nWrite SQL. " + "x" * 7000,
+            },
+        }
+    )
+    prompt = build_prompt(body)
+    assert "Job:\n- Title: Data Analyst\n- Company: Harbour Data" in prompt
+    assert "- Description: Build dashboards. Write SQL." in prompt
+    description = next(line for line in prompt.splitlines() if line.startswith("- Description"))
+    assert len(description) <= len("- Description: ") + 6000
+    assert prompt.index("Job:") < prompt.index("Candidate:")
+    assert "- Skills: SQL" in prompt
