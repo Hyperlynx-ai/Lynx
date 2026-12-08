@@ -217,8 +217,12 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   covered or switched-off camera, the tab, other windows and full screen;
   flagged moments with small pictures; the integrity summary; the badge held
   while flags need review; the admin review queue at `/admin/interviews`;
-  recruiters see the summary only) is in review on `feat/p5-proctoring`
-  (KL-50 to KL-54).
+  recruiters see the summary only) is done (#101, KL-50 to KL-54). 5.7 (job
+  interviews: planned from the job description and the CV, practice for
+  any job, and for affiliated jobs that ask for it the interview before
+  applying, one try, recorded and proctored, its scores and integrity
+  summary sent with the application) is in review on
+  `feat/p5-job-interviews` (KL-55 to KL-59).
   The room and both modes are untested until the Gemini key arrives (KL-36,
   KL-42); don't spend LiveKit Inference credits on tests.
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
@@ -248,7 +252,7 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
 
 Every AI task has an eval in `services/ai/evals/` (synthetic data); results
 are committed in `evals/results/`. Current: cv_parse 1.0, facts_extract
-0.979, cv_edit 1.0, job_rerank 1.0, job_draft 0.958, interview_plan 1.0 (about 50 s a plan on MiniMax), interview_score 0.993 (60-80 s a scorecard on MiniMax). Run one after any prompt or model change
+0.979, cv_edit 1.0, job_rerank 1.0, job_draft 0.958, interview_plan 0.988 (about 50 s a plan on MiniMax; job cases 1.0, 5.7), interview_score 1.0 (60-80 s a scorecard on MiniMax; the job case 1.0). Run one after any prompt or model change
 and commit the result; quotas are small, so run them one at a time. A new AI
 task (for example Phase 4's job-description drafting) needs its prompt file,
 a `models.yaml` entry (protected area) and an eval.

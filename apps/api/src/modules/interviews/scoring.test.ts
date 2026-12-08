@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { buildApp } from "../../create-app.js"
 import { readEnv } from "../../env.js"
-import { SCORE_SKILLS } from "../../shared/interviews.js"
+import { SCORE_RUBRIC, SCORE_SKILLS } from "../../shared/interviews.js"
 import { CANDIDATE, fakeAdmin, OTHER, ROLES, testAuth } from "../../testing/helpers.js"
 import { fakeLiveKit, memoryInterviews } from "../../testing/interviews.js"
 import { type AiClient, AiError } from "../ai/client.js"
@@ -135,7 +135,7 @@ describe("scoring an interview (5.4)", () => {
     const interview = res.json().interview
     expect(interview).toMatchObject({ scoreStatus: "done", score: 80 })
     expect(interview.scorecard.skills.map((s: { skill: string }) => s.skill)).toEqual(SKILLS)
-    expect(interview.scorecard.rubric).toBe("2026-12-07")
+    expect(interview.scorecard.rubric).toBe(SCORE_RUBRIC)
     expect(interview.verifiedUntil).not.toBeNull()
     // Only the transcript and track went to services/ai: no name.
     const [task, path, body, userId] = ctx.ai.call.mock.calls[0] as unknown as unknown[]
@@ -220,6 +220,18 @@ describe("scoring rules", () => {
     })
     // The plan fails UsedPlan (no questions): nothing from it is sent.
     expect(body).toMatchObject({ field_of_work: null, asked: [] })
+  })
+
+  it("scores a job interview against the job (5.7)", () => {
+    const job = { title: "Junior Data Analyst", company: "Acme", description: "Write SQL." }
+    expect(scoreRequest({ kind: "job", track: "job" }, [], null, job)).toMatchObject({
+      track: "job",
+      kind: "job",
+      job,
+    })
+    expect(scoreRequest({ kind: "practice", track: "technical" }, [], null)).not.toHaveProperty(
+      "job"
+    )
   })
 
   it("makes no scorecard when the model found too little", () => {

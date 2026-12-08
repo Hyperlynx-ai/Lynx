@@ -23,12 +23,19 @@ export function memoryInterviews(
   const consents: { userId: string; kind: string; granted: boolean; version: string }[] = []
   const aiCalls: Record<string, unknown>[] = []
   const state = { limit: null as InterviewLimitError["reason"] | null }
+  /** Jobs in the feed (5.7), by id; postingId for an affiliated one. */
+  const jobs = new Map<
+    string,
+    { title: string; company: string | null; description: string | null; postingId: string | null }
+  >()
   let n = 0
   const uuid = () => `00000000-0000-4000-8d00-${String(++n).padStart(12, "0")}`
 
   const store: InterviewStore = {
     async create(input) {
       if (state.limit) throw new InterviewLimitError(state.limit)
+      const job = input.jobId ? jobs.get(input.jobId) : undefined
+      if (input.jobId && !job) throw new InterviewLimitError("job_not_found")
       const id = uuid()
       rows.set(id, {
         id,
@@ -36,6 +43,10 @@ export function memoryInterviews(
         kind: input.kind,
         track: input.track,
         status: "created",
+        posting_id: input.kind === "job" ? (job?.postingId ?? null) : null,
+        job_id: input.jobId,
+        job_title: job?.title ?? null,
+        job_company: job?.company ?? null,
         room_name: input.room,
         key_hash: input.keyHash,
         share_results: input.shareResults,
@@ -100,6 +111,17 @@ export function memoryInterviews(
         { skills: [{ skills: ["SQL"] }] },
         []
       )
+    },
+    async job(jobId) {
+      const job = jobs.get(jobId)
+      return job ? { title: job.title, company: job.company, description: job.description } : null
+    },
+    async jobInterview(userId, postingId) {
+      const all = [...rows.values()].filter(
+        (r) => r.candidate_id === userId && r.kind === "job" && r.posting_id === postingId
+      )
+      const newest = all.sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
+      return newest ? store.get(newest.id) : null
     },
     async markStarted(id, model) {
       const row = rows.get(id)
@@ -295,7 +317,7 @@ export function memoryInterviews(
       aiCalls.push(row)
     },
   }
-  return { store, rows, consents, aiCalls, state, events }
+  return { store, rows, consents, aiCalls, state, events, jobs }
 }
 
 /** Snapshots in memory, by path. */

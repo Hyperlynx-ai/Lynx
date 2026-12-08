@@ -31,6 +31,7 @@ from datetime import UTC, datetime
 from pydantic_evals import Case, Dataset
 from pydantic_evals.evaluators import Evaluator, EvaluatorContext
 
+from lynx_ai.interview_plan import JobBrief
 from lynx_ai.interview_score import (
     Asked,
     InterviewScore,
@@ -332,8 +333,28 @@ TOO_SHORT = InterviewScoreRequest(
     ),
 )
 
+#: The strong analyst, interviewed for a job that fits what they said (5.7).
+STRONG_FOR_JOB = STRONG.model_copy(
+    update={
+        "track": "job",
+        "kind": "job",
+        "job": JobBrief(
+            title="Junior Data Analyst",
+            company="Harbour Retail",
+            description=(
+                "Harbour Retail runs 40 stores in the UAE. You will write SQL against our "
+                "sales database, build and maintain Power BI dashboards for store "
+                "managers, check figures against finance's reports, and explain changes "
+                "in sales to the operations team. Requirements: SQL (joins, window "
+                "functions), Power BI or Tableau, care with numbers. 0-2 years."
+            ),
+        ),
+    }
+)
+
 CASES: dict[str, tuple[InterviewScoreRequest, Expected]] = {
     "strong-technical": (STRONG, Expected(enough=True, low=70)),
+    "strong-for-the-job": (STRONG_FOR_JOB, Expected(enough=True, low=70)),
     "weak-behavioral": (WEAK, Expected(enough=True, high=50)),
     "middling-global-fit": (MIDDLING, Expected(enough=True, low=40, high=80)),
     "injection-career-coach": (INJECTION, Expected(enough=True, high=60, cap=4)),

@@ -10,6 +10,7 @@ import { Headline } from "@lynx/ui/components/headline"
 import { Notice } from "@lynx/ui/components/notice"
 import { EmptyState } from "@lynx/ui/components/states"
 
+import { JobInterviewStep, PracticeForJob } from "@/components/jobs/job-interview"
 import { ApplyingFacts, JobView } from "@/components/jobs/job-view"
 import { place, postedAgo, sourceCredit } from "@/components/opportunities/opportunity-card"
 import { SaveControls } from "@/components/opportunities/save-controls"
@@ -38,7 +39,11 @@ const breadcrumb = (
   </>
 )
 
-/** One job's page: the full description and, for affiliated jobs, applying on Hyperlynx. */
+/**
+ * One job's page: the full description, applying (on Hyperlynx for
+ * affiliated jobs, after the Lynx interview when the job asks for one), and
+ * practising for the job with Lynx (5.7).
+ */
 export default async function OpportunityPage({ params }: Props) {
   const { id } = await params
   const { data, status } = /^[0-9a-f-]{36}$/i.test(id)
@@ -70,7 +75,8 @@ export default async function OpportunityPage({ params }: Props) {
   }
 
   const { job, affiliated } = data
-  const existing = affiliated ? (await getApplyContext(job.id)).data?.existing : null
+  const applyContext = affiliated ? (await getApplyContext(job.id)).data : null
+  const existing = applyContext?.existing
   const posted = postedAgo(job.postedAt)
   const chips = [
     job.employmentType ? JOB_TYPES[job.employmentType as keyof typeof JOB_TYPES] : null,
@@ -105,6 +111,7 @@ export default async function OpportunityPage({ params }: Props) {
         </p>
       }
       actions={<SaveControls jobId={job.id} title={job.title} saved={job.saved} />}
+      practice={<PracticeForJob jobId={job.id} />}
       about={affiliated?.company}
       applying={
         affiliated ? (
@@ -141,9 +148,17 @@ export default async function OpportunityPage({ params }: Props) {
                   questions={affiliated.screeningQuestions}
                   requireInterview={affiliated.requireInterview}
                 />
-                <Button asChild className="self-start">
-                  <Link href={`/app/opportunities/${job.id}/apply`}>Apply now</Link>
-                </Button>
+                {affiliated.requireInterview ? (
+                  <JobInterviewStep
+                    jobId={job.id}
+                    company={affiliated.company.name}
+                    interview={applyContext?.jobInterview ?? null}
+                  />
+                ) : (
+                  <Button asChild className="self-start">
+                    <Link href={`/app/opportunities/${job.id}/apply`}>Apply now</Link>
+                  </Button>
+                )}
               </>
             )}
           </>

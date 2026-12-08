@@ -5,6 +5,8 @@ import { readEnv } from "../../env.js"
 import { memoryApplications } from "../../testing/applications.js"
 import { CANDIDATE, fakeAdmin, OTHER, testAuth } from "../../testing/helpers.js"
 import { memoryInterviews, memoryRecordingFiles } from "../../testing/interviews.js"
+import { SCORE_SKILLS } from "../../shared/interviews.js"
+import { jobInterviewTaken } from "../interviews/jobs.js"
 import { memoryPostings } from "../../testing/postings.js"
 import { memoryRecruiters } from "../../testing/recruiters.js"
 
@@ -20,7 +22,7 @@ beforeAll(async () => {
   auth = await testAuth()
 })
 
-async function setup() {
+async function setup(options: { requireInterview?: boolean } = {}) {
   const recruiters = memoryRecruiters(PEOPLE)
   const postings = memoryPostings()
 
@@ -49,7 +51,14 @@ async function setup() {
     description: "x".repeat(120),
     deadline: null,
     screening_questions: ["Can you start in January?"],
-    require_interview: false,
+    require_interview: options.requireInterview ?? false,
+  })
+  const interviews = memoryInterviews()
+  interviews.jobs.set(JOB_ID, {
+    title: "Junior Data Analyst",
+    company: "Acme",
+    description: "Write SQL.",
+    postingId: posting.id,
   })
   const db = memoryApplications({
     postings: [
@@ -61,6 +70,7 @@ async function setup() {
         companyName: "Acme",
         questions: posting.screening_questions,
         open: true,
+        requireInterview: options.requireInterview ?? false,
       },
     ],
     cvVersions: { [CV]: CANDIDATE, [OTHER_CV]: OTHER },
@@ -72,8 +82,16 @@ async function setup() {
       },
     },
     matching: { [CANDIDATE]: CV },
+    // As public.application_create finds it (5.7).
+    takenInterview: async (userId, postingId) =>
+      [...interviews.rows.values()].find(
+        (r) =>
+          r.candidate_id === userId &&
+          r.kind === "job" &&
+          r.posting_id === postingId &&
+          jobInterviewTaken(r)
+      )?.id ?? null,
   })
-  const interviews = memoryInterviews()
   const recordings = memoryRecordingFiles()
   const live = await buildApp(readEnv({ NODE_ENV: "test", AI_SERVICE_URL: "http://ai.test" }), {
     verifyToken: auth.verifyToken,
@@ -97,30 +115,37 @@ async function setup() {
 async function scoredInterview(
   interviews: ReturnType<typeof memoryInterviews>,
   options: {
-    kind: "practice" | "verification"
+    kind: "practice" | "verification" | "job"
     share: boolean
     score: number
     shareRecording?: boolean
+    status?: "completed" | "abandoned"
   }
 ) {
+  const job = options.kind === "job"
   const id = await interviews.store.create({
     userId: CANDIDATE,
     kind: options.kind,
-    track: "technical",
+    track: job ? "job" : "technical",
+    jobId: job ? JOB_ID : null,
     room: `room-${Math.random()}`,
     keyHash: "0".repeat(64),
     shareResults: options.share,
     shareRecording: options.shareRecording ?? false,
   })
+  await interviews.store.markStarted(id, "test")
   await interviews.store.finish(id, {
-    status: "completed",
+    status: options.status ?? "completed",
     transcript: [{ role: "candidate", text: "My answer.", at: 3 }],
     durationS: 700,
     reason: "finished_by_lynx",
   })
-  const skills = ["communication", "knowledge", "problem_solving", "hands_on", "rigour"].map(
-    (skill) => ({ skill, score: options.score / 20, evidence: null, note: "Why." })
-  )
+  const skills = Object.keys(SCORE_SKILLS[job ? "job" : "technical"]).map((skill) => ({
+    skill,
+    score: options.score / 20,
+    evidence: null,
+    note: "Why.",
+  }))
   await interviews.store.saveScore(id, {
     status: "done",
     score: options.score,
@@ -349,6 +374,70 @@ describe("interview results for recruiters (5.4)", () => {
     // Upheld: that interview isn't shared at all; the earlier one shows instead.
     Object.assign(row, { integrity_review: "upheld", integrity_review_note: "Someone helped." })
     expect(await details()).toMatchObject({ score: 60, integrity: "clear" })
+  })
+})
+
+describe("job interviews (5.7)", () => {
+  it("asks for the job's interview before applying, then sends its scores with the application", async () => {
+    const { app, ada, nia, apply, approve, interviews } = await setup({ requireInterview: true })
+    approve()
+    const context = async () =>
+      (await app.inject({ url: `/me/applications/apply/${JOB_ID}`, headers: nia })).json()
+    expect(await context()).toMatchObject({ job: { requireInterview: true }, jobInterview: null })
+    const refused = await apply(GOOD)
+    expect(refused.statusCode).toBe(409)
+    expect(refused.json().error).toBe("interview_required")
+
+    // Practice for the job doesn't count; the job's own interview does.
+    await scoredInterview(interviews, { kind: "practice", share: false, score: 95 })
+    expect((await apply(GOOD)).json().error).toBe("interview_required")
+    const taken = await scoredInterview(interviews, {
+      kind: "job",
+      share: false,
+      score: 80,
+      status: "abandoned",
+    })
+    expect((await context()).jobInterview).toEqual({ id: taken, status: "abandoned", taken: true })
+    const applied = await apply(GOOD)
+    expect(applied.statusCode).toBe(201)
+
+    const details = (
+      await app.inject({ url: `/recruiter/applications/${applied.json().id}`, headers: ada })
+    ).json().application
+    expect(details.interview).toBeNull()
+    expect(details.jobInterview).toMatchObject({
+      status: "abandoned",
+      scoreStatus: "done",
+      score: 80,
+      integrity: null,
+    })
+    expect(details.jobInterview.skills[1]).toEqual({
+      skill: "role_knowledge",
+      label: "Knowledge for the role",
+      score: 4,
+    })
+    // Scores and the summary only: no transcript, quotes, coaching or recording.
+    expect(JSON.stringify(details.jobInterview)).not.toMatch(
+      /My answer|Private coaching|Why\.|http/
+    )
+  })
+
+  it("shows nothing of a job interview whose flags the Hyperlynx team upheld", async () => {
+    const { app, ada, apply, approve, interviews } = await setup({ requireInterview: true })
+    approve()
+    const taken = await scoredInterview(interviews, { kind: "job", share: false, score: 80 })
+    const id = (await apply(GOOD)).json().id
+    const details = async () =>
+      (await app.inject({ url: `/recruiter/applications/${id}`, headers: ada })).json().application
+        .jobInterview
+    await interviews.store.setIntegrity(taken, "needs_review")
+    expect((await details()).integrity).toBe("under_review")
+    await interviews.store.reviewIntegrity(taken, {
+      decision: "upheld",
+      note: "Someone else",
+      by: ADA,
+    })
+    expect(await details()).toBeNull()
   })
 })
 

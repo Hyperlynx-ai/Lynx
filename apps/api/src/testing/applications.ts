@@ -19,6 +19,8 @@ export type MemoryPosting = {
   companyName: string
   questions: string[]
   open: boolean
+  /** The job asks for a Lynx interview before applying (5.7). */
+  requireInterview?: boolean
 }
 
 export function memoryApplications(options: {
@@ -27,6 +29,8 @@ export function memoryApplications(options: {
   cvVersions: Record<string, string>
   candidates?: Record<string, { full_name: string; email: string; phone?: string }>
   matching?: Record<string, string>
+  /** The candidate's job interview that counts for a posting (5.7), as the database finds it. */
+  takenInterview?: (userId: string, postingId: string) => Promise<string | null>
 }) {
   const rows: ApplicationRow[] = []
   const events: { application_id: string; kind: string; stage: string | null; actor: string }[] = []
@@ -48,7 +52,7 @@ export function memoryApplications(options: {
           title: p.title,
           company_name: p.companyName,
           screening_questions: p.questions,
-          require_interview: false,
+          require_interview: p.requireInterview ?? false,
           open: p.open,
         },
         cv_versions: Object.entries(options.cvVersions)
@@ -79,6 +83,10 @@ export function memoryApplications(options: {
       if (rows.some((r) => r.posting_id === postingId && r.candidate_id === userId)) {
         throw new ApplicationError("already_applied")
       }
+      const taken = p.requireInterview
+        ? ((await options.takenInterview?.(userId, postingId)) ?? null)
+        : null
+      if (p.requireInterview && !taken) throw new ApplicationError("interview_required")
       const row: ApplicationRow = {
         id: uuid(),
         posting_id: postingId,
@@ -87,6 +95,7 @@ export function memoryApplications(options: {
         cv_version_id: cvVersionId,
         note,
         answers: p.questions.map((question, i) => ({ question, answer: answers[i]! })),
+        interview_id: taken,
         stage: "new",
         stage_changed_at: null,
         withdrawn_at: null,

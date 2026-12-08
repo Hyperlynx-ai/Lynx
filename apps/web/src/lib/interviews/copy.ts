@@ -1,7 +1,10 @@
 import {
   INTERVIEW_MINUTES,
   INTERVIEW_STATUSES,
+  INTERVIEW_TRACKS,
+  type InterviewKind,
   type InterviewStatus,
+  type InterviewTrack,
   PRACTICE_PER_DAY,
   VERIFICATION_EVERY_DAYS,
 } from "@lynx/shared/interviews"
@@ -32,6 +35,42 @@ export const STATUS_TONES: Record<InterviewStatus, "accent" | "neutral" | "error
 
 export const statusLabel = (status: InterviewStatus) => INTERVIEW_STATUSES[status]
 
+/** The job a job-track interview is for (5.7). */
+export type InterviewJob = { jobId: string | null; title: string; company: string | null }
+
+/** "Technical practice interview", or "Interview for Data Analyst" on the job track (5.7). */
+export function interviewTitle(i: {
+  kind: InterviewKind
+  track: InterviewTrack
+  job?: InterviewJob | null
+}): string {
+  if (i.track === "job") {
+    const what = i.kind === "practice" ? "Practice interview" : "Interview"
+    return i.job ? `${what} for ${i.job.title}` : `${what} for a job`
+  }
+  const kind = i.kind === "verification" ? "verification" : "practice"
+  return `${INTERVIEW_TRACKS[i.track]} ${kind} interview`
+}
+
+/** How the Hyperlynx team's review queue names an interview (5.6, 5.7). */
+export function reviewLabel(i: {
+  kind: InterviewKind
+  track: InterviewTrack
+  jobTitle: string | null
+  jobCompany: string | null
+}): string {
+  if (i.kind !== "job") return `${INTERVIEW_TRACKS[i.track]} verification`
+  if (!i.jobTitle) return "Job interview"
+  return `Job interview: ${i.jobTitle}${i.jobCompany ? ` at ${i.jobCompany}` : ""}`
+}
+
+/** Where a job interview (5.7) is set up: the job's own, or practice for it. */
+export const jobInterviewHref = (jobId: string, kind: "job" | "practice") =>
+  `/app/interviews/new?kind=${kind}&track=job&job=${encodeURIComponent(jobId)}`
+
+/** Job interview statuses that are still open (the room may still be running). */
+export const isOpenStatus = (status: InterviewStatus) => status === "created" || status === "live"
+
 /** Why an interview couldn't start, and what to do (API error codes from apps/api). */
 export function startError(code: string): string {
   switch (code) {
@@ -47,6 +86,14 @@ export function startError(code: string): string {
       return "We couldn't reach the interview service. Try again in a minute."
     case "not_a_candidate":
       return "Interviews are for candidate accounts."
+    case "job_interview_taken":
+      return "You've already taken the Lynx interview for this job. You get one try; it goes with your application."
+    case "already_applied":
+      return "You've already applied for this job, so its interview is done."
+    case "job_not_found":
+      return "This job is no longer on Hyperlynx."
+    case "not_available":
+      return "This job isn't asking for a Lynx interview any more. Open the job to see how to apply."
     default:
       return "The interview didn't start. Try again in a moment."
   }

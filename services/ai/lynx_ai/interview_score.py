@@ -6,7 +6,8 @@ five skills from 1 to 5 with a quote as evidence, and coaches per question.
 Code here checks the model's work: only the track's skills, each once, and
 quotes that really are the candidate's words. apps/api turns the skill
 scores into the overall score and the "Lynx Verified" badge; the model never
-gives a verdict (policy AI-05).
+gives a verdict (policy AI-05). A job interview (5.7) is scored on five job
+skills against the job it was about.
 """
 
 import re
@@ -16,12 +17,13 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
 
+from .interview_plan import JobBrief, job_lines
 from .security import require_service_token
 from .tasks import Usage, make_agent, run_task
 
 router = APIRouter(prefix="/v1/interviews", dependencies=[Depends(require_service_token)])
 
-Track = Literal["behavioral", "technical", "global_fit", "career_coach"]
+Track = Literal["behavioral", "technical", "global_fit", "career_coach", "job"]
 
 #: The skills per track and what each means (mirror: SCORE_SKILLS in
 #: packages/shared/src/interviews.ts, which holds the labels people see).
@@ -54,6 +56,13 @@ SKILLS: dict[str, dict[str, str]] = {
         "job_search": "a thoughtful approach to finding and applying for jobs",
         "next_steps": "concrete next steps they will take, and when",
     },
+    "job": {
+        "communication": "clear, easy-to-follow answers that stay on the question",
+        "role_knowledge": "knows the tools, methods and ideas this job's description asks for",
+        "experience": "has done work like this job's, with details of what they did themselves",
+        "problem_solving": "a sensible approach to the problems this job deals with",
+        "motivation": "clear, well-founded reasons for this role and this company",
+    },
 }
 
 
@@ -77,6 +86,8 @@ class InterviewScoreRequest(BaseModel):
     level: str | None = Field(default=None, max_length=20)
     asked: list[Asked] = Field(default_factory=list, max_length=6)
     transcript: list[Line] = Field(max_length=400)
+    #: The job a job interview was about (5.7); its skills are judged against it.
+    job: JobBrief | None = None
 
 
 class SkillScore(BaseModel):
@@ -116,7 +127,9 @@ def _clock(seconds: float) -> str:
 
 
 def build_prompt(body: InterviewScoreRequest) -> str:
-    lines = [f"Track: {body.track}", f"Kind: {body.kind} interview"]
+    lines = [f"Track: {body.track}", f"Kind: {body.kind} interview", *job_lines(body.job)]
+    if body.job:
+        lines.append("")
     if body.field_of_work:
         lines.append(f"Field of work: {body.field_of_work}")
     if body.level:

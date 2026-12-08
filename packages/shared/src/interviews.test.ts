@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   INTERVIEW_TRACKS,
   InterviewSharingInput,
+  StartInterviewInput,
   integritySummary,
   isProctored,
   isRecorded,
@@ -85,6 +86,7 @@ describe("Lynx Verified", () => {
 describe("recordings (5.5)", () => {
   it("records verification interviews only, for now", () => {
     expect(isRecorded("verification")).toBe(true)
+    expect(isRecorded("job")).toBe(true)
     expect(isRecorded("practice")).toBe(false)
   })
 
@@ -117,6 +119,7 @@ describe("proctoring (5.6)", () => {
 
   it("proctors verification interviews only", () => {
     expect(isProctored("verification")).toBe(true)
+    expect(isProctored("job")).toBe(true)
     expect(isProctored("practice")).toBe(false)
   })
 
@@ -189,5 +192,28 @@ describe("proctoring (5.6)", () => {
     expect(
       ProctoringReport.safeParse({ events: [{ ...event, snapshot: "a".repeat(200_000) }] }).success
     ).toBe(false)
+  })
+})
+
+describe("job interviews (5.7)", () => {
+  const job = "7c0f3a52-3f2b-4c1e-9a55-2f7b5d1e9c11"
+  const start = (input: Record<string, unknown>) =>
+    StartInterviewInput.safeParse({ consent: true, ...input }).success
+
+  it("names the job for the job track, and only there", () => {
+    expect(start({ kind: "practice", track: "job", jobId: job })).toBe(true)
+    expect(start({ kind: "job", track: "job", jobId: job })).toBe(true)
+    expect(start({ kind: "practice", track: "job" })).toBe(false)
+    expect(start({ kind: "practice", track: "technical", jobId: job })).toBe(false)
+  })
+
+  it("keeps job interviews on the job track and verification off it", () => {
+    expect(start({ kind: "job", track: "technical" })).toBe(false)
+    expect(start({ kind: "verification", track: "job", jobId: job })).toBe(false)
+    expect(start({ kind: "verification", track: "technical" })).toBe(true)
+  })
+
+  it("never gives the badge", () => {
+    expect(verifiedUntil({ ...verification, kind: "job", score: 90 }, NOW)).toBeNull()
   })
 })

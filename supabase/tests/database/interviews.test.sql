@@ -52,11 +52,11 @@ select pg_temp.finish('v2');
 select throws_ok($$select pg_temp.start('f0000000-0000-0000-0000-000000000002', 'verification', 'v3')$$,
   'P0001', 'verification_wait', 'one verification interview every 30 days');
 
--- Only candidates; job interviews come later.
+-- Only candidates; a job interview needs its job (5.7, job_interviews.test.sql).
 select throws_ok($$select pg_temp.start('f0000000-0000-0000-0000-000000000003', 'practice', 'r1')$$,
   'P0001', 'not_a_candidate', 'recruiters can''t start interviews');
 select throws_ok($$select pg_temp.start('f0000000-0000-0000-0000-000000000002', 'job', 'j1')$$,
-  'P0001', 'not_available', 'job interviews arrive in 5.7');
+  'P0001', 'not_available', 'a job interview needs its job');
 
 -- Row-level security: own interviews only, and never the agent key's hash.
 set local role authenticated;

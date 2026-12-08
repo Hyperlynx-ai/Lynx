@@ -4462,6 +4462,12 @@ export interface paths {
                                 createdAt: string;
                                 withdrawn: boolean;
                             } | null;
+                            jobInterview: {
+                                id: string;
+                                /** @enum {string} */
+                                status: "created" | "live" | "completed" | "no_show" | "failed" | "abandoned";
+                                taken: boolean;
+                            } | null;
                         };
                     };
                 };
@@ -4904,7 +4910,7 @@ export interface paths {
                                 }[];
                                 interview: {
                                     /** @enum {string} */
-                                    track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                                    track: "behavioral" | "technical" | "global_fit" | "career_coach" | "job";
                                     endedAt: string;
                                     score: number;
                                     verifiedUntil: string | null;
@@ -4914,6 +4920,22 @@ export interface paths {
                                         score: number;
                                     }[];
                                     recordingUrl: string | null;
+                                    /** @enum {string|null} */
+                                    integrity: "clear" | "minor" | "under_review" | "cleared" | null;
+                                } | null;
+                                jobInterview: {
+                                    /** @enum {string} */
+                                    status: "completed" | "abandoned";
+                                    endedAt: string | null;
+                                    durationS: number | null;
+                                    /** @enum {string|null} */
+                                    scoreStatus: "scoring" | "done" | "failed" | "skipped" | null;
+                                    score: number | null;
+                                    skills: {
+                                        skill: string;
+                                        label: string;
+                                        score: number;
+                                    }[];
                                     /** @enum {string|null} */
                                     integrity: "clear" | "minor" | "under_review" | "cleared" | null;
                                 } | null;
@@ -5232,9 +5254,14 @@ export interface paths {
                                 /** @enum {string} */
                                 kind: "practice" | "verification" | "job";
                                 /** @enum {string} */
-                                track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                                track: "behavioral" | "technical" | "global_fit" | "career_coach" | "job";
                                 /** @enum {string} */
                                 status: "created" | "live" | "completed" | "no_show" | "failed" | "abandoned";
+                                job: {
+                                    jobId: string | null;
+                                    title: string;
+                                    company: string | null;
+                                } | null;
                                 shareResults: boolean;
                                 shareRecording: boolean;
                                 startedAt: string | null;
@@ -5297,9 +5324,11 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        kind: "practice" | "verification";
+                        kind: "practice" | "verification" | "job";
                         /** @enum {string} */
-                        track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                        track: "behavioral" | "technical" | "global_fit" | "career_coach" | "job";
+                        /** Format: uuid */
+                        jobId?: string;
                         /** @enum {boolean} */
                         consent: true;
                         /** @default true */
@@ -5322,9 +5351,14 @@ export interface paths {
                                 /** @enum {string} */
                                 kind: "practice" | "verification" | "job";
                                 /** @enum {string} */
-                                track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                                track: "behavioral" | "technical" | "global_fit" | "career_coach" | "job";
                                 /** @enum {string} */
                                 status: "created" | "live" | "completed" | "no_show" | "failed" | "abandoned";
+                                job: {
+                                    jobId: string | null;
+                                    title: string;
+                                    company: string | null;
+                                } | null;
                                 shareResults: boolean;
                                 shareRecording: boolean;
                                 startedAt: string | null;
@@ -5351,6 +5385,17 @@ export interface paths {
                 };
                 /** @description Default Response */
                 403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5454,9 +5499,14 @@ export interface paths {
                                 /** @enum {string} */
                                 kind: "practice" | "verification" | "job";
                                 /** @enum {string} */
-                                track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                                track: "behavioral" | "technical" | "global_fit" | "career_coach" | "job";
                                 /** @enum {string} */
                                 status: "created" | "live" | "completed" | "no_show" | "failed" | "abandoned";
+                                job: {
+                                    jobId: string | null;
+                                    title: string;
+                                    company: string | null;
+                                } | null;
                                 shareResults: boolean;
                                 shareRecording: boolean;
                                 startedAt: string | null;
@@ -5607,9 +5657,14 @@ export interface paths {
                                 /** @enum {string} */
                                 kind: "practice" | "verification" | "job";
                                 /** @enum {string} */
-                                track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                                track: "behavioral" | "technical" | "global_fit" | "career_coach" | "job";
                                 /** @enum {string} */
                                 status: "created" | "live" | "completed" | "no_show" | "failed" | "abandoned";
+                                job: {
+                                    jobId: string | null;
+                                    title: string;
+                                    company: string | null;
+                                } | null;
                                 shareResults: boolean;
                                 shareRecording: boolean;
                                 startedAt: string | null;
@@ -5883,9 +5938,14 @@ export interface paths {
                                 /** @enum {string} */
                                 kind: "practice" | "verification" | "job";
                                 /** @enum {string} */
-                                track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                                track: "behavioral" | "technical" | "global_fit" | "career_coach" | "job";
                                 /** @enum {string} */
                                 status: "created" | "live" | "completed" | "no_show" | "failed" | "abandoned";
+                                job: {
+                                    jobId: string | null;
+                                    title: string;
+                                    company: string | null;
+                                } | null;
                                 shareResults: boolean;
                                 shareRecording: boolean;
                                 startedAt: string | null;
@@ -6056,9 +6116,14 @@ export interface paths {
                                 /** @enum {string} */
                                 kind: "practice" | "verification" | "job";
                                 /** @enum {string} */
-                                track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                                track: "behavioral" | "technical" | "global_fit" | "career_coach" | "job";
                                 /** @enum {string} */
                                 status: "created" | "live" | "completed" | "no_show" | "failed" | "abandoned";
+                                job: {
+                                    jobId: string | null;
+                                    title: string;
+                                    company: string | null;
+                                } | null;
                                 shareResults: boolean;
                                 shareRecording: boolean;
                                 startedAt: string | null;
@@ -6456,10 +6521,15 @@ export interface paths {
                             /** @enum {string} */
                             kind: "practice" | "verification" | "job";
                             /** @enum {string} */
-                            track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                            track: "behavioral" | "technical" | "global_fit" | "career_coach" | "job";
                             firstName: string | null;
                             minutes: number;
                             candidateIdentity: string;
+                            job: {
+                                jobId: string | null;
+                                title: string;
+                                company: string | null;
+                            } | null;
                         };
                     };
                 };
@@ -6525,7 +6595,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The questions for this interview, from the candidate's profile and CV (5.3)
+         * The questions for this interview, from the candidate's profile and CV (5.3), and for a job interview the job (5.7)
          * @description Calls services/ai once (logged in ai_calls, counted against the candidate's daily cap). The agent uses its own plan when this fails.
          */
         get: {
@@ -6881,7 +6951,11 @@ export interface paths {
                             interviews: {
                                 id: string;
                                 /** @enum {string} */
-                                track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                                kind: "practice" | "verification" | "job";
+                                /** @enum {string} */
+                                track: "behavioral" | "technical" | "global_fit" | "career_coach" | "job";
+                                jobTitle: string | null;
+                                jobCompany: string | null;
                                 endedAt: string | null;
                                 durationS: number | null;
                                 score: number | null;
@@ -6966,7 +7040,11 @@ export interface paths {
                             interview: {
                                 id: string;
                                 /** @enum {string} */
-                                track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                                kind: "practice" | "verification" | "job";
+                                /** @enum {string} */
+                                track: "behavioral" | "technical" | "global_fit" | "career_coach" | "job";
+                                jobTitle: string | null;
+                                jobCompany: string | null;
                                 endedAt: string | null;
                                 durationS: number | null;
                                 score: number | null;
@@ -7106,7 +7184,11 @@ export interface paths {
                             interview: {
                                 id: string;
                                 /** @enum {string} */
-                                track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                                kind: "practice" | "verification" | "job";
+                                /** @enum {string} */
+                                track: "behavioral" | "technical" | "global_fit" | "career_coach" | "job";
+                                jobTitle: string | null;
+                                jobCompany: string | null;
                                 endedAt: string | null;
                                 durationS: number | null;
                                 score: number | null;

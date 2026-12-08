@@ -4,7 +4,6 @@ import Link from "next/link"
 import {
   INTEGRITY_REVIEWS,
   INTEGRITY_SUMMARIES,
-  INTERVIEW_TRACKS,
   type ProctoringCheck,
 } from "@lynx/shared/interviews"
 import { Badge } from "@lynx/ui/components/badge"
@@ -16,7 +15,7 @@ import { EmptyState } from "@lynx/ui/components/states"
 
 import { IntegrityReviewControls, ReviewPlayer } from "@/components/admin/interview-review"
 import { getInterviewToReview } from "@/lib/interviews/admin-api"
-import { clock, day } from "@/lib/interviews/copy"
+import { clock, day, reviewLabel } from "@/lib/interviews/copy"
 
 export const metadata: Metadata = { title: "Admin · Interview review" }
 
@@ -77,7 +76,7 @@ export default async function AdminInterviewPage({ params }: Props) {
   const p = i.proctoring
   const name = i.candidate.name ?? i.candidate.email ?? "Deleted account"
   const facts = [
-    `${INTERVIEW_TRACKS[i.track]} verification`,
+    reviewLabel(i),
     i.endedAt ? day(i.endedAt) : null,
     i.durationS !== null ? `${Math.max(1, Math.round(i.durationS / 60))} min` : null,
   ].filter(Boolean)

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useState, type FormEvent } from "react"
 
 import { COUNTRIES } from "@lynx/shared/candidate"
+import { INTERVIEW_MINUTES } from "@lynx/shared/interviews"
 import { FIELDS_OF_WORK } from "@lynx/shared/jobs"
 import {
   CURRENCIES,
@@ -576,7 +577,7 @@ export function JobForm({
           checked={values.requireInterview}
           onChange={(e) => set("requireInterview", e.target.checked)}
           label="Require a Lynx interview"
-          description="Candidates take a short interview with Lynx for this job before applying. Takes effect when Lynx interviews launch; until then they apply directly."
+          description={`Candidates take a ${INTERVIEW_MINUTES}-minute Lynx interview built from this job's description before they apply: recorded, proctored and one try each. You see their scores and integrity summary with the application.`}
         />
       </Panel>
 

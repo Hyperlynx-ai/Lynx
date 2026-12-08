@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 
 import {
   INTERVIEW_TRACKS,
+  type InterviewKind,
   type InterviewTrack,
   isProctored,
   isRecorded,
@@ -35,7 +36,7 @@ import {
   steady,
   toGray,
 } from "@/lib/interviews/camera-check"
-import { startError } from "@/lib/interviews/copy"
+import { type InterviewJob, startError } from "@/lib/interviews/copy"
 import { loadFaceDetector } from "@/lib/interviews/face-detector"
 
 import type { ConsentChoices } from "./consent-step"
@@ -43,8 +44,10 @@ import type { ConsentChoices } from "./consent-step"
 export type ChosenDevices = { camera?: string; microphone?: string }
 
 type Props = {
-  kind: "practice" | "verification"
+  kind: InterviewKind
   track: InterviewTrack
+  /** The job track (5.7): the job it is for. */
+  job?: InterviewJob & { jobId: string }
   choices: ConsentChoices
   onBack: () => void
   onStarted: (
@@ -103,7 +106,7 @@ type Verdicts = { lighting?: Lighting; sharpness?: Sharpness; framing?: Framing 
  * preview, a microphone level, and advice on light, sharpness and framing.
  * All advice; only a working camera and microphone are required.
  */
-export function DeviceCheck({ kind, track, choices, onBack, onStarted }: Props) {
+export function DeviceCheck({ kind, track, job, choices, onBack, onStarted }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [attempt, setAttempt] = useState(0)
   const [cameraId, setCameraId] = useState("")
@@ -244,6 +247,7 @@ export function DeviceCheck({ kind, track, choices, onBack, onStarted }: Props) 
     const result = await startInterview({
       kind,
       track,
+      ...(job ? { jobId: job.jobId } : {}),
       consent: true,
       shareResults: choices.shareResults,
       shareRecording: choices.shareRecording,
@@ -276,7 +280,8 @@ export function DeviceCheck({ kind, track, choices, onBack, onStarted }: Props) 
         as="h1"
         size="title"
         title="Check your camera and microphone"
-        lede={`Lynx needs to see and hear you clearly for your ${INTERVIEW_TRACKS[track].toLowerCase()} interview. The light, sharpness and framing checks are advice: you can start either way.`}
+        className="[overflow-wrap:anywhere]"
+        lede={`Lynx needs to see and hear you clearly for your ${job ? `interview for ${job.title}` : `${INTERVIEW_TRACKS[track].toLowerCase()} interview`}. The light, sharpness and framing checks are advice: you can start either way.`}
       />
 
       {problem ? (

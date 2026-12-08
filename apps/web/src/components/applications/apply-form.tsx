@@ -15,6 +15,7 @@ import type { ApplyContext } from "@/lib/applications/api"
 
 const ERRORS: Record<string, string> = {
   already_applied: "You've already applied for this job.",
+  interview_required: "This job asks for the Lynx interview first. Take it from the job's page.",
   job_not_open: "This job stopped taking applications.",
   cv_not_yours: "Choose one of your CVs.",
   answers_mismatch: "Answer every question.",

@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import {
+  CHOOSABLE_TRACKS,
   INTERVIEW_KINDS,
   INTERVIEW_MINUTES,
   INTERVIEW_TRACKS,
@@ -58,7 +59,7 @@ export default async function InterviewsPage() {
         as="h1"
         size="title"
         title="Interviews"
-        lede={`Talk with Lynx, our AI interviewer, for about ${INTERVIEW_MINUTES} minutes, by voice with your camera on. Practise privately, or take a verification interview recruiters can see.`}
+        lede={`Talk with Lynx, our AI interviewer, for about ${INTERVIEW_MINUTES} minutes, by voice with your camera on. Practise privately, or take a verification interview recruiters can see. To practise for one job, open it from your opportunities.`}
       />
 
       {!data ? (
@@ -130,18 +131,16 @@ export default async function InterviewsPage() {
           <fieldset className="flex flex-col gap-gap-sm">
             <legend className="mb-3 text-label text-text-primary">Track</legend>
             <div className="grid gap-gap-sm md:grid-cols-2">
-              {(Object.keys(INTERVIEW_TRACKS) as (keyof typeof INTERVIEW_TRACKS)[]).map(
-                (track, i) => (
-                  <ChoiceCard
-                    key={track}
-                    name="track"
-                    value={track}
-                    defaultChecked={i === 0}
-                    label={INTERVIEW_TRACKS[track]}
-                    description={TRACK_DESCRIPTIONS[track]}
-                  />
-                )
-              )}
+              {CHOOSABLE_TRACKS.map((track, i) => (
+                <ChoiceCard
+                  key={track}
+                  name="track"
+                  value={track}
+                  defaultChecked={i === 0}
+                  label={INTERVIEW_TRACKS[track]}
+                  description={TRACK_DESCRIPTIONS[track]}
+                />
+              ))}
             </div>
           </fieldset>
           <div className="flex flex-wrap items-center gap-gap-md">
@@ -212,16 +211,17 @@ export default async function InterviewsPage() {
                       key={r.id}
                       className="border-b border-border-subtle last:border-b-0 hover:bg-neutral-tint"
                     >
-                      <td className="px-4 py-3 text-body">
+                      <td className="max-w-[24rem] px-4 py-3 text-body [overflow-wrap:anywhere]">
                         <Link
                           href={`/app/interviews/${r.id}`}
                           className="text-text-primary underline-offset-4 hover:underline"
                         >
-                          {INTERVIEW_TRACKS[r.track]}
+                          {r.job ? r.job.title : INTERVIEW_TRACKS[r.track]}
                         </Link>
                         <span className="text-text-secondary">
                           {" · "}
-                          {r.kind === "verification" ? "Verification" : "Practice"}
+                          {INTERVIEW_KINDS[r.kind]}
+                          {r.job?.company ? ` · ${r.job.company}` : null}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-body whitespace-nowrap text-text-secondary">

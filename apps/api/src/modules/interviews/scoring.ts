@@ -18,6 +18,7 @@ import {
   UsedPlan,
 } from "../../shared/interviews.js"
 import { AiUsage } from "../ai/client.js"
+import type { JobBrief } from "./jobs.js"
 
 /** Interviews that can be scored: they ended with the candidate there. */
 export const SCORABLE = ["completed", "abandoned"] as const
@@ -41,16 +42,21 @@ export function enoughToScore(transcript: Transcript): boolean {
   return said.length >= MIN_CANDIDATE_TURNS && words >= MIN_CANDIDATE_WORDS
 }
 
-/** What services/ai's POST /v1/interviews/score gets: no name, no contact details. */
+/**
+ * What services/ai's POST /v1/interviews/score gets: no name, no contact
+ * details. A job interview (5.7) also sends the job, to score against it.
+ */
 export function scoreRequest(
   row: { kind: string; track: string },
   transcript: Transcript,
-  rawPlan: unknown
+  rawPlan: unknown,
+  job: JobBrief | null = null
 ) {
   const plan = UsedPlan.safeParse(rawPlan)
   return {
     track: row.track,
     kind: row.kind,
+    ...(job ? { job } : {}),
     field_of_work: plan.success ? plan.data.fieldOfWork : null,
     level: plan.success ? plan.data.level : null,
     asked: plan.success

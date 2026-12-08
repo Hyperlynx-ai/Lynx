@@ -210,7 +210,7 @@ export async function approveCompany(domain: string) {
 /** Fills the job form and publishes it (the company must be approved). */
 export async function publishJob(
   page: Page,
-  job: { title: string; country: string; question?: string }
+  job: { title: string; country: string; question?: string; requireInterview?: boolean }
 ) {
   await page.goto("/recruiter/jobs/new")
   await page.getByLabel("Job title").fill(job.title)
@@ -225,6 +225,11 @@ export async function publishJob(
     await page.getByRole("button", { name: "Add a question" }).click()
     await page.getByLabel("Question 1").fill(job.question)
   }
+  if (job.requireInterview) {
+    // The checkbox is drawn by its label (Checkbox in packages/ui), so click the label.
+    await page.getByText("Require a Lynx interview", { exact: true }).click()
+    await expect(page.getByLabel("Require a Lynx interview")).toBeChecked()
+  }
   await page.getByRole("button", { name: "Publish job" }).click()
   await expect(page).toHaveURL(/\/recruiter\/jobs\/[0-9a-f-]{36}\?saved=published$/)
 }
@@ -233,12 +238,16 @@ export async function publishJob(
  * Seeds an ended interview that Lynx has "already scored" for a test user,
  * straight into the local database (the e2e stack has no AI service or
  * LiveKit). A technical interview scoring 76 by default (skills 4, 4, 3, 4,
- * 4); `scored: false` seeds one too short to score.
+ * 4); `scored: false` seeds one too short to score. `job` makes it a job
+ * interview (5.7) for the posted job with that title: the one it asks for
+ * (kind "job") or practice for it.
  */
 export async function seedScoredInterview(
   email: string,
   options: {
-    kind?: "practice" | "verification"
+    kind?: "practice" | "verification" | "job"
+    /** The job track (5.7): the title of a job a recruiter published. */
+    job?: string
     share?: boolean
     scored?: boolean
     /** A saved recording in the local bucket (5.5), or one already deleted. */
@@ -266,13 +275,45 @@ export async function seedScoredInterview(
   const user = users.users.find((u) => u.email === email)
   if (!user) throw new Error(`no user ${email}`)
   const ended = new Date(Date.now() - 60 * 60_000)
-  const skills = [
-    ["communication", 4, "I compared the totals with the finance sheet every month"],
-    ["knowledge", 4, "I used window functions to compute week-over-week change"],
-    ["problem_solving", 3, null],
-    ["hands_on", 4, "I built the weekly sales dashboard the managers use"],
-    ["rigour", 4, "I traced it to refunds and added them to the view"],
-  ] as const
+  let forJob: Record<string, unknown> = {}
+  if (options.job) {
+    const { data: posting, error: notFound } = await admin
+      .from("job_postings")
+      .select("id, job_id, title, companies(name)")
+      .eq("title", options.job)
+      .single()
+    if (notFound) throw notFound
+    const p = posting as unknown as {
+      id: string
+      job_id: string
+      title: string
+      companies: { name: string } | null
+    }
+    forJob = {
+      track: "job",
+      job_id: p.job_id,
+      job_title: p.title,
+      job_company: p.companies?.name ?? null,
+      posting_id: kind === "job" ? p.id : null,
+    }
+  }
+  const skills = (
+    options.job
+      ? [
+          ["communication", 4, "I compared the totals with the finance sheet every month"],
+          ["role_knowledge", 4, "I used window functions to compute week-over-week change"],
+          ["experience", 4, "I built the weekly sales dashboard the managers use"],
+          ["problem_solving", 3, null],
+          ["motivation", 4, "I want to build the reports your operations team relies on"],
+        ]
+      : [
+          ["communication", 4, "I compared the totals with the finance sheet every month"],
+          ["knowledge", 4, "I used window functions to compute week-over-week change"],
+          ["problem_solving", 3, null],
+          ["hands_on", 4, "I built the weekly sales dashboard the managers use"],
+          ["rigour", 4, "I traced it to refunds and added them to the view"],
+        ]
+  ) as [string, number, string | null][]
   const { data, error } = await admin
     .from("interviews")
     .insert({
@@ -282,8 +323,9 @@ export async function seedScoredInterview(
       status: "completed",
       room_name: `e2e-${randomUUID()}`,
       agent_key_hash: createHash("sha256").update(randomUUID()).digest("hex"),
-      share_results: share,
-      share_recording: share && shareRecording,
+      ...forJob,
+      share_results: kind === "verification" && share,
+      share_recording: kind === "verification" && share && shareRecording,
       started_at: new Date(ended.getTime() - 12 * 60_000).toISOString(),
       ended_at: ended.toISOString(),
       duration_s: 720,
@@ -322,7 +364,7 @@ export async function seedScoredInterview(
                 },
               ],
               model: "e2e-seed",
-              rubric: "2026-12-07",
+              rubric: "2026-12-09",
             },
           }
         : { score_status: "skipped" }),

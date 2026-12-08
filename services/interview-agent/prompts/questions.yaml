@@ -121,3 +121,34 @@ career_coach:
       easier: What would make the next year a good year for you?
       standard: What would make the next year a success for your career, and how will you know you got there?
       harder: In three years, what do you want to be known for at work, and what has to happen first?
+
+# The job track (5.7): an interview for one job. Its plan comes from the job
+# description and the CV; these generic questions stand in when it doesn't.
+job:
+  opening: Tell me about yourself, your experience so far, and what interests you about this role.
+  fallback:
+    - stage: cv
+      topic: Experience that fits this role
+      easier: Which part of your studies or work is closest to what this role involves?
+      standard: Tell me about the experience that best prepares you for this role. What did you do yourself?
+      harder: Which experience best prepares you for this role, and which part of the job would still be new to you?
+    - stage: cv
+      topic: A result that matters for this role
+      easier: What is something from your studies or work that you're proud of?
+      standard: Tell me about a result you achieved that matters for this role. How did you get there?
+      harder: Tell me about a result that matters for this role. What would you do differently if you did it again?
+    - stage: track
+      topic: The main work of the role
+      easier: What do you think a normal week in this role looks like?
+      standard: How would you approach the main work of this role in your first month?
+      harder: How would you approach the main work of this role when the information you get is incomplete?
+    - stage: track
+      topic: Solving a problem in the work
+      easier: Tell me about a problem you solved in your studies or work. What were your steps?
+      standard: Tell me about a hard problem you solved at work or in your studies. How did you work it out?
+      harder: Tell me about a problem where your first approach failed. What did you change, and what did you learn?
+    - stage: motivation
+      topic: Why this role and company
+      easier: What made you interested in this job?
+      standard: Why do you want this role at this company, and what do you hope to learn there?
+      harder: Why this role at this company in particular, and what would you bring in your first six months?
