@@ -5,15 +5,21 @@
  */
 import { toBackground } from "../modules/interviews/background.js"
 import type { LiveKitGateway } from "../modules/interviews/livekit.js"
+import type { SnapshotFiles } from "../modules/interviews/proctoring.js"
 import type { RecordingFiles } from "../modules/interviews/recordings.js"
 import {
   InterviewLimitError,
   type InterviewRow,
   type InterviewStore,
+  type ProctoringEventRow,
 } from "../modules/interviews/store.js"
 
-export function memoryInterviews(names: Record<string, string> = {}) {
+export function memoryInterviews(
+  names: Record<string, string> = {},
+  emails: Record<string, string> = {}
+) {
   const rows = new Map<string, InterviewRow & { key_hash: string }>()
+  const events: ProctoringEventRow[] = []
   const consents: { userId: string; kind: string; granted: boolean; version: string }[] = []
   const aiCalls: Record<string, unknown>[] = []
   const state = { limit: null as InterviewLimitError["reason"] | null }
@@ -52,6 +58,13 @@ export function memoryInterviews(names: Record<string, string> = {}) {
         recording_bytes: null,
         recording_requested_at: null,
         recording_saved_at: null,
+        proctoring_started_at: null,
+        proctoring_checks: null,
+        integrity: null,
+        integrity_review: null,
+        integrity_review_note: null,
+        integrity_reviewed_by: null,
+        integrity_reviewed_at: null,
       })
       return id
     },
@@ -197,11 +210,117 @@ export function memoryInterviews(names: Record<string, string> = {}) {
       })
       return store.get(id)
     },
+    async startProctoring(id, checks) {
+      const row = rows.get(id)
+      if (!row || row.proctoring_started_at) return false
+      Object.assign(row, {
+        proctoring_started_at: new Date().toISOString(),
+        proctoring_checks: checks,
+      })
+      return true
+    },
+    async proctoringEvents(id) {
+      return events.filter((e) => e.interview_id === id).sort((a, b) => a.at_s - b.at_s)
+    },
+    async addProctoringEvents(added) {
+      const now = new Date().toISOString()
+      for (const e of added) events.push({ ...e, snapshot_deleted_at: null, created_at: now })
+    },
+    async setIntegrity(id, integrity) {
+      const row = rows.get(id)
+      if (!row) return null
+      row.integrity = integrity
+      return store.get(id)
+    },
+    async reviewIntegrity(id, review) {
+      const row = rows.get(id)
+      if (!row || row.integrity === null) return null
+      Object.assign(row, {
+        integrity_review: review.decision,
+        integrity_review_note: review.note,
+        integrity_reviewed_by: review.by,
+        integrity_reviewed_at: new Date().toISOString(),
+      })
+      return store.get(id)
+    },
+    async reviewQueue(state, limit) {
+      const all = await Promise.all([...rows.keys()].map((id) => store.get(id)))
+      return all
+        .filter((r): r is InterviewRow => r !== null)
+        .filter(
+          (r) =>
+            r.status === "completed" &&
+            r.integrity === "needs_review" &&
+            (state === "to_review" ? r.integrity_review === null : r.integrity_review !== null)
+        )
+        .slice(0, limit)
+        .map((r) => ({
+          ...r,
+          candidate: { name: names[r.candidate_id] ?? null, email: emails[r.candidate_id] ?? null },
+          flags: events
+            .filter((e) => e.interview_id === r.id)
+            .reduce<Record<string, number>>((acc, e) => {
+              acc[e.kind] = (acc[e.kind] ?? 0) + 1
+              return acc
+            }, {}),
+        }))
+    },
+    async reviewCounts() {
+      const queue = [...rows.values()].filter(
+        (r) => r.status === "completed" && r.integrity === "needs_review"
+      )
+      return {
+        to_review: queue.filter((r) => r.integrity_review === null).length,
+        reviewed: queue.filter((r) => r.integrity_review !== null).length,
+      }
+    },
+    async person(userId) {
+      return { name: names[userId] ?? null, email: emails[userId] ?? null }
+    },
+    async snapshotsToExpire(before, limit) {
+      return events
+        .filter((e) => e.snapshot_path && e.created_at < before)
+        .slice(0, limit)
+        .map((e) => ({ id: e.id, path: e.snapshot_path! }))
+    },
+    async markSnapshotsDeleted(ids) {
+      for (const e of events) {
+        if (ids.includes(e.id)) {
+          e.snapshot_path = null
+          e.snapshot_deleted_at = new Date().toISOString()
+        }
+      }
+    },
     async logAiCall(row) {
       aiCalls.push(row)
     },
   }
-  return { store, rows, consents, aiCalls, state }
+  return { store, rows, consents, aiCalls, state, events }
+}
+
+/** Snapshots in memory, by path. */
+export function memorySnapshotFiles() {
+  const files = new Map<string, Uint8Array>()
+  const removed: string[] = []
+  const gateway: SnapshotFiles = {
+    async save(path, jpeg) {
+      files.set(path, jpeg)
+    },
+    async urls(paths, seconds) {
+      return new Map(
+        paths
+          .filter((p) => files.has(p))
+          .map((p) => [p, `https://storage.test/snapshot/${p}?expires=${seconds}`])
+      )
+    },
+    async remove(paths) {
+      for (const path of paths) {
+        files.delete(path)
+        removed.push(path)
+      }
+    },
+  }
+  return { gateway, files, removed }
 }
 
 /** Recording files in memory: what the browser "uploaded", by path. */

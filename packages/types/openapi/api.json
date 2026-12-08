@@ -11063,6 +11063,16 @@
                             "recordingUrl": {
                               "nullable": true,
                               "type": "string"
+                            },
+                            "integrity": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "clear",
+                                "minor",
+                                "under_review",
+                                "cleared"
+                              ]
                             }
                           },
                           "required": [
@@ -11071,7 +11081,8 @@
                             "score",
                             "verifiedUntil",
                             "skills",
-                            "recordingUrl"
+                            "recordingUrl",
+                            "integrity"
                           ],
                           "additionalProperties": false
                         }
@@ -11652,6 +11663,23 @@
                             "failed",
                             "deleted"
                           ]
+                        },
+                        "integrity": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "clear",
+                            "minor",
+                            "needs_review"
+                          ]
+                        },
+                        "verificationHold": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "under_review",
+                            "upheld"
+                          ]
                         }
                       },
                       "required": [
@@ -11668,7 +11696,9 @@
                         "scoreStatus",
                         "score",
                         "verifiedUntil",
-                        "recordingStatus"
+                        "recordingStatus",
+                        "integrity",
+                        "verificationHold"
                       ],
                       "additionalProperties": false
                     },
@@ -11916,6 +11946,23 @@
                               "failed",
                               "deleted"
                             ]
+                          },
+                          "integrity": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "clear",
+                              "minor",
+                              "needs_review"
+                            ]
+                          },
+                          "verificationHold": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "under_review",
+                              "upheld"
+                            ]
                           }
                         },
                         "required": [
@@ -11932,7 +11979,9 @@
                           "scoreStatus",
                           "score",
                           "verifiedUntil",
-                          "recordingStatus"
+                          "recordingStatus",
+                          "integrity",
+                          "verificationHold"
                         ],
                         "additionalProperties": false
                       }
@@ -12123,6 +12172,23 @@
                             "deleted"
                           ]
                         },
+                        "integrity": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "clear",
+                            "minor",
+                            "needs_review"
+                          ]
+                        },
+                        "verificationHold": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "under_review",
+                            "upheld"
+                          ]
+                        },
                         "transcript": {
                           "type": "array",
                           "items": {
@@ -12312,6 +12378,119 @@
                             "url"
                           ],
                           "additionalProperties": false
+                        },
+                        "proctoring": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "summary": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "clear",
+                                "minor",
+                                "needs_review"
+                              ]
+                            },
+                            "checks": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "face",
+                                  "phone",
+                                  "tab",
+                                  "fullscreen"
+                                ]
+                              }
+                            },
+                            "review": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "cleared",
+                                "upheld"
+                              ]
+                            },
+                            "reviewNote": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "reviewedAt": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "hold": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "under_review",
+                                "upheld"
+                              ]
+                            },
+                            "snapshotsKeptUntil": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "moments": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "no_face",
+                                      "several_faces",
+                                      "looking_away",
+                                      "phone",
+                                      "camera_covered",
+                                      "camera_off",
+                                      "tab_hidden",
+                                      "focus_lost",
+                                      "fullscreen_exit"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "at": {
+                                    "type": "number"
+                                  },
+                                  "durationS": {
+                                    "type": "number"
+                                  },
+                                  "snapshotUrl": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "snapshotDeleted": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "label",
+                                  "at",
+                                  "durationS",
+                                  "snapshotUrl",
+                                  "snapshotDeleted"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "summary",
+                            "checks",
+                            "review",
+                            "reviewNote",
+                            "reviewedAt",
+                            "hold",
+                            "snapshotsKeptUntil",
+                            "moments"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -12329,9 +12508,12 @@
                         "score",
                         "verifiedUntil",
                         "recordingStatus",
+                        "integrity",
+                        "verificationHold",
                         "transcript",
                         "scorecard",
-                        "recording"
+                        "recording",
+                        "proctoring"
                       ],
                       "additionalProperties": false
                     }
@@ -12518,6 +12700,23 @@
                             "deleted"
                           ]
                         },
+                        "integrity": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "clear",
+                            "minor",
+                            "needs_review"
+                          ]
+                        },
+                        "verificationHold": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "under_review",
+                            "upheld"
+                          ]
+                        },
                         "transcript": {
                           "type": "array",
                           "items": {
@@ -12707,6 +12906,119 @@
                             "url"
                           ],
                           "additionalProperties": false
+                        },
+                        "proctoring": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "summary": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "clear",
+                                "minor",
+                                "needs_review"
+                              ]
+                            },
+                            "checks": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "face",
+                                  "phone",
+                                  "tab",
+                                  "fullscreen"
+                                ]
+                              }
+                            },
+                            "review": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "cleared",
+                                "upheld"
+                              ]
+                            },
+                            "reviewNote": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "reviewedAt": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "hold": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "under_review",
+                                "upheld"
+                              ]
+                            },
+                            "snapshotsKeptUntil": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "moments": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "no_face",
+                                      "several_faces",
+                                      "looking_away",
+                                      "phone",
+                                      "camera_covered",
+                                      "camera_off",
+                                      "tab_hidden",
+                                      "focus_lost",
+                                      "fullscreen_exit"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "at": {
+                                    "type": "number"
+                                  },
+                                  "durationS": {
+                                    "type": "number"
+                                  },
+                                  "snapshotUrl": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "snapshotDeleted": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "label",
+                                  "at",
+                                  "durationS",
+                                  "snapshotUrl",
+                                  "snapshotDeleted"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "summary",
+                            "checks",
+                            "review",
+                            "reviewNote",
+                            "reviewedAt",
+                            "hold",
+                            "snapshotsKeptUntil",
+                            "moments"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -12724,9 +13036,12 @@
                         "score",
                         "verifiedUntil",
                         "recordingStatus",
+                        "integrity",
+                        "verificationHold",
                         "transcript",
                         "scorecard",
-                        "recording"
+                        "recording",
+                        "proctoring"
                       ],
                       "additionalProperties": false
                     }
@@ -13120,6 +13435,23 @@
                             "deleted"
                           ]
                         },
+                        "integrity": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "clear",
+                            "minor",
+                            "needs_review"
+                          ]
+                        },
+                        "verificationHold": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "under_review",
+                            "upheld"
+                          ]
+                        },
                         "transcript": {
                           "type": "array",
                           "items": {
@@ -13309,6 +13641,119 @@
                             "url"
                           ],
                           "additionalProperties": false
+                        },
+                        "proctoring": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "summary": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "clear",
+                                "minor",
+                                "needs_review"
+                              ]
+                            },
+                            "checks": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "face",
+                                  "phone",
+                                  "tab",
+                                  "fullscreen"
+                                ]
+                              }
+                            },
+                            "review": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "cleared",
+                                "upheld"
+                              ]
+                            },
+                            "reviewNote": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "reviewedAt": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "hold": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "under_review",
+                                "upheld"
+                              ]
+                            },
+                            "snapshotsKeptUntil": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "moments": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "no_face",
+                                      "several_faces",
+                                      "looking_away",
+                                      "phone",
+                                      "camera_covered",
+                                      "camera_off",
+                                      "tab_hidden",
+                                      "focus_lost",
+                                      "fullscreen_exit"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "at": {
+                                    "type": "number"
+                                  },
+                                  "durationS": {
+                                    "type": "number"
+                                  },
+                                  "snapshotUrl": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "snapshotDeleted": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "label",
+                                  "at",
+                                  "durationS",
+                                  "snapshotUrl",
+                                  "snapshotDeleted"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "summary",
+                            "checks",
+                            "review",
+                            "reviewNote",
+                            "reviewedAt",
+                            "hold",
+                            "snapshotsKeptUntil",
+                            "moments"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -13326,9 +13771,12 @@
                         "score",
                         "verifiedUntil",
                         "recordingStatus",
+                        "integrity",
+                        "verificationHold",
                         "transcript",
                         "scorecard",
-                        "recording"
+                        "recording",
+                        "proctoring"
                       ],
                       "additionalProperties": false
                     }
@@ -13552,6 +14000,23 @@
                             "deleted"
                           ]
                         },
+                        "integrity": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "clear",
+                            "minor",
+                            "needs_review"
+                          ]
+                        },
+                        "verificationHold": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "under_review",
+                            "upheld"
+                          ]
+                        },
                         "transcript": {
                           "type": "array",
                           "items": {
@@ -13741,6 +14206,119 @@
                             "url"
                           ],
                           "additionalProperties": false
+                        },
+                        "proctoring": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "summary": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "clear",
+                                "minor",
+                                "needs_review"
+                              ]
+                            },
+                            "checks": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "face",
+                                  "phone",
+                                  "tab",
+                                  "fullscreen"
+                                ]
+                              }
+                            },
+                            "review": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "cleared",
+                                "upheld"
+                              ]
+                            },
+                            "reviewNote": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "reviewedAt": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "hold": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "under_review",
+                                "upheld"
+                              ]
+                            },
+                            "snapshotsKeptUntil": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "moments": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "no_face",
+                                      "several_faces",
+                                      "looking_away",
+                                      "phone",
+                                      "camera_covered",
+                                      "camera_off",
+                                      "tab_hidden",
+                                      "focus_lost",
+                                      "fullscreen_exit"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "at": {
+                                    "type": "number"
+                                  },
+                                  "durationS": {
+                                    "type": "number"
+                                  },
+                                  "snapshotUrl": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "snapshotDeleted": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "label",
+                                  "at",
+                                  "durationS",
+                                  "snapshotUrl",
+                                  "snapshotDeleted"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "summary",
+                            "checks",
+                            "review",
+                            "reviewNote",
+                            "reviewedAt",
+                            "hold",
+                            "snapshotsKeptUntil",
+                            "moments"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -13758,9 +14336,12 @@
                         "score",
                         "verifiedUntil",
                         "recordingStatus",
+                        "integrity",
+                        "verificationHold",
                         "transcript",
                         "scorecard",
-                        "recording"
+                        "recording",
+                        "proctoring"
                       ],
                       "additionalProperties": false
                     }
@@ -13852,9 +14433,330 @@
         }
       }
     },
+    "/me/interviews/{id}/proctoring/start": {
+      "post": {
+        "summary": "The browser started proctoring a verification interview, with the checks it can run (5.6)",
+        "tags": [
+          "candidate"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "checks": {
+                    "maxItems": 4,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "face",
+                        "phone",
+                        "tab",
+                        "fullscreen"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "checks"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    null
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/interviews/{id}/proctoring/events": {
+      "post": {
+        "summary": "Flagged moments from the browser, a few at a time, with snapshots (5.6)",
+        "tags": [
+          "candidate"
+        ],
+        "description": "Accepted while the interview runs and for 15 minutes after it ends. Snapshots are kept only for camera flags, at most 30 per interview, as JPEGs up to 100 KB.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "events": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "no_face",
+                            "several_faces",
+                            "looking_away",
+                            "phone",
+                            "camera_covered",
+                            "camera_off",
+                            "tab_hidden",
+                            "focus_lost",
+                            "fullscreen_exit"
+                          ]
+                        },
+                        "at": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 7200
+                        },
+                        "durationS": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 7200
+                        },
+                        "snapshot": {
+                          "type": "string",
+                          "maxLength": 136538
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "at",
+                        "durationS"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "events"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    null
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/cron/recordings": {
       "get": {
-        "summary": "Daily (Vercel Cron): deletes interview recordings past their retention (5.5)",
+        "summary": "Daily (Vercel Cron): deletes interview recordings (5.5) and proctoring snapshots (5.6) past their retention",
         "tags": [
           "jobs"
         ],
@@ -13868,10 +14770,14 @@
                   "properties": {
                     "deleted": {
                       "type": "number"
+                    },
+                    "snapshots": {
+                      "type": "number"
                     }
                   },
                   "required": [
-                    "deleted"
+                    "deleted",
+                    "snapshots"
                   ],
                   "additionalProperties": false
                 }
@@ -14763,6 +15669,1002 @@
             }
           },
           "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/interviews": {
+      "get": {
+        "summary": "Proctored interviews that need review (oldest first), or reviewed ones (newest first)",
+        "tags": [
+          "admin"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "default": "to_review",
+              "type": "string",
+              "enum": [
+                "to_review",
+                "reviewed"
+              ]
+            },
+            "in": "query",
+            "name": "state",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "interviews": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "track": {
+                            "type": "string",
+                            "enum": [
+                              "behavioral",
+                              "technical",
+                              "global_fit",
+                              "career_coach"
+                            ]
+                          },
+                          "endedAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "durationS": {
+                            "nullable": true,
+                            "type": "number"
+                          },
+                          "score": {
+                            "nullable": true,
+                            "type": "number"
+                          },
+                          "integrity": {
+                            "type": "string",
+                            "enum": [
+                              "clear",
+                              "minor",
+                              "needs_review"
+                            ]
+                          },
+                          "review": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "cleared",
+                              "upheld"
+                            ]
+                          },
+                          "reviewedAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "candidate": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "email": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "email"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "flags": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "number"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "track",
+                          "endedAt",
+                          "durationS",
+                          "score",
+                          "integrity",
+                          "review",
+                          "reviewedAt",
+                          "candidate",
+                          "flags"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "to_review": {
+                          "type": "number"
+                        },
+                        "reviewed": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "to_review",
+                        "reviewed"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "interviews",
+                    "counts"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/interviews/{id}": {
+      "get": {
+        "summary": "A proctored interview to review: recording, flagged moments and transcript",
+        "tags": [
+          "admin"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "interview": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "track": {
+                          "type": "string",
+                          "enum": [
+                            "behavioral",
+                            "technical",
+                            "global_fit",
+                            "career_coach"
+                          ]
+                        },
+                        "endedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "durationS": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "score": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "integrity": {
+                          "type": "string",
+                          "enum": [
+                            "clear",
+                            "minor",
+                            "needs_review"
+                          ]
+                        },
+                        "review": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "cleared",
+                            "upheld"
+                          ]
+                        },
+                        "reviewedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "candidate": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "email": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "email"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "created",
+                            "live",
+                            "completed",
+                            "no_show",
+                            "failed",
+                            "abandoned"
+                          ]
+                        },
+                        "startedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "transcript": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "interviewer",
+                                  "candidate"
+                                ]
+                              },
+                              "text": {
+                                "type": "string",
+                                "maxLength": 4000
+                              },
+                              "at": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 86400
+                              }
+                            },
+                            "required": [
+                              "role",
+                              "text",
+                              "at"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "recording": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "uploading",
+                                "ready",
+                                "failed",
+                                "deleted"
+                              ]
+                            },
+                            "mediaType": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "video/webm",
+                                "video/mp4"
+                              ]
+                            },
+                            "bytes": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "keptUntil": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "url": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "mediaType",
+                            "bytes",
+                            "keptUntil",
+                            "url"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "proctoring": {
+                          "type": "object",
+                          "properties": {
+                            "summary": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "clear",
+                                "minor",
+                                "needs_review"
+                              ]
+                            },
+                            "checks": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "face",
+                                  "phone",
+                                  "tab",
+                                  "fullscreen"
+                                ]
+                              }
+                            },
+                            "review": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "cleared",
+                                "upheld"
+                              ]
+                            },
+                            "reviewNote": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "reviewedAt": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "hold": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "under_review",
+                                "upheld"
+                              ]
+                            },
+                            "snapshotsKeptUntil": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "moments": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "no_face",
+                                      "several_faces",
+                                      "looking_away",
+                                      "phone",
+                                      "camera_covered",
+                                      "camera_off",
+                                      "tab_hidden",
+                                      "focus_lost",
+                                      "fullscreen_exit"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "at": {
+                                    "type": "number"
+                                  },
+                                  "durationS": {
+                                    "type": "number"
+                                  },
+                                  "snapshotUrl": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "snapshotDeleted": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "label",
+                                  "at",
+                                  "durationS",
+                                  "snapshotUrl",
+                                  "snapshotDeleted"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "summary",
+                            "checks",
+                            "review",
+                            "reviewNote",
+                            "reviewedAt",
+                            "hold",
+                            "snapshotsKeptUntil",
+                            "moments"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "reviewNote": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "track",
+                        "endedAt",
+                        "durationS",
+                        "score",
+                        "integrity",
+                        "review",
+                        "reviewedAt",
+                        "candidate",
+                        "status",
+                        "startedAt",
+                        "transcript",
+                        "recording",
+                        "proctoring",
+                        "reviewNote"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "interview"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/interviews/{id}/review": {
+      "post": {
+        "summary": "Clear the flags (the badge stands) or uphold them with a note for the candidate (no badge, not shared)",
+        "tags": [
+          "admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "cleared",
+                      "upheld"
+                    ]
+                  },
+                  "note": {
+                    "default": null,
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "decision"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "interview": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "track": {
+                          "type": "string",
+                          "enum": [
+                            "behavioral",
+                            "technical",
+                            "global_fit",
+                            "career_coach"
+                          ]
+                        },
+                        "endedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "durationS": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "score": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "integrity": {
+                          "type": "string",
+                          "enum": [
+                            "clear",
+                            "minor",
+                            "needs_review"
+                          ]
+                        },
+                        "review": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "cleared",
+                            "upheld"
+                          ]
+                        },
+                        "reviewedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "candidate": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "email": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "email"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "created",
+                            "live",
+                            "completed",
+                            "no_show",
+                            "failed",
+                            "abandoned"
+                          ]
+                        },
+                        "startedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "transcript": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "interviewer",
+                                  "candidate"
+                                ]
+                              },
+                              "text": {
+                                "type": "string",
+                                "maxLength": 4000
+                              },
+                              "at": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 86400
+                              }
+                            },
+                            "required": [
+                              "role",
+                              "text",
+                              "at"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "recording": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "uploading",
+                                "ready",
+                                "failed",
+                                "deleted"
+                              ]
+                            },
+                            "mediaType": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "video/webm",
+                                "video/mp4"
+                              ]
+                            },
+                            "bytes": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "keptUntil": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "url": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "mediaType",
+                            "bytes",
+                            "keptUntil",
+                            "url"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "proctoring": {
+                          "type": "object",
+                          "properties": {
+                            "summary": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "clear",
+                                "minor",
+                                "needs_review"
+                              ]
+                            },
+                            "checks": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "face",
+                                  "phone",
+                                  "tab",
+                                  "fullscreen"
+                                ]
+                              }
+                            },
+                            "review": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "cleared",
+                                "upheld"
+                              ]
+                            },
+                            "reviewNote": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "reviewedAt": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "hold": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "under_review",
+                                "upheld"
+                              ]
+                            },
+                            "snapshotsKeptUntil": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "moments": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "no_face",
+                                      "several_faces",
+                                      "looking_away",
+                                      "phone",
+                                      "camera_covered",
+                                      "camera_off",
+                                      "tab_hidden",
+                                      "focus_lost",
+                                      "fullscreen_exit"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "at": {
+                                    "type": "number"
+                                  },
+                                  "durationS": {
+                                    "type": "number"
+                                  },
+                                  "snapshotUrl": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "snapshotDeleted": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "label",
+                                  "at",
+                                  "durationS",
+                                  "snapshotUrl",
+                                  "snapshotDeleted"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "summary",
+                            "checks",
+                            "review",
+                            "reviewNote",
+                            "reviewedAt",
+                            "hold",
+                            "snapshotsKeptUntil",
+                            "moments"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "reviewNote": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "track",
+                        "endedAt",
+                        "durationS",
+                        "score",
+                        "integrity",
+                        "review",
+                        "reviewedAt",
+                        "candidate",
+                        "status",
+                        "startedAt",
+                        "transcript",
+                        "recording",
+                        "proctoring",
+                        "reviewNote"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "interview"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
             "description": "Default Response",
             "content": {
               "application/json": {

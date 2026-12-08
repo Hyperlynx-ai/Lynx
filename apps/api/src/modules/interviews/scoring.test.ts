@@ -94,6 +94,16 @@ async function setup(ai = fakeAi(reply())) {
     })
     const meta = JSON.parse(lk.dispatches.at(-1)!.metadata) as { interview_id: string; key: string }
     expect(res.statusCode).toBe(201)
+    // The browser proctors verification interviews (5.6); without it they need review.
+    if (kind === "verification") {
+      const watched = await app.inject({
+        method: "POST",
+        url: `/me/interviews/${meta.interview_id}/proctoring/start`,
+        headers: await auth.bearer(CANDIDATE),
+        payload: { checks: ["face", "phone", "tab", "fullscreen"] },
+      })
+      expect(watched.statusCode).toBe(204)
+    }
     const done = await app.inject({
       method: "POST",
       url: `/agent/interviews/${meta.interview_id}/finished`,

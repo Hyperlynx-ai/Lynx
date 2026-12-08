@@ -228,14 +228,14 @@ describe("deleting recordings after 30 days (5.5)", () => {
     expect((await ctx.cron()).statusCode).toBe(401)
     expect((await ctx.cron("Bearer wrong")).statusCode).toBe(401)
     const res = await ctx.cron(`Bearer ${CRON_SECRET}`)
-    expect(res.json()).toEqual({ deleted: 1 })
+    expect(res.json()).toEqual({ deleted: 1, snapshots: 0 })
     expect(ctx.files.removed).toEqual([`${CANDIDATE}/${old}.webm`])
     expect(ctx.db.rows.get(old)!.recording_status).toBe("deleted")
     expect(ctx.db.rows.get(fresh)!.recording_status).toBe("ready")
 
     const detail = await ctx.app.inject({ url: `/me/interviews/${old}`, headers: await ctx.as() })
     expect(detail.json().interview.recording).toMatchObject({ status: "deleted", url: null })
-    expect((await ctx.cron(`Bearer ${CRON_SECRET}`)).json()).toEqual({ deleted: 0 })
+    expect((await ctx.cron(`Bearer ${CRON_SECRET}`)).json()).toEqual({ deleted: 0, snapshots: 0 })
   })
 
   it("is off without a secret", async () => {

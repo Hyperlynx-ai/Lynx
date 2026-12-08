@@ -51,6 +51,8 @@ import {
   createSupabaseApplicationStore,
 } from "./modules/applications/store.js"
 import { createLiveKitGateway, type LiveKitGateway } from "./modules/interviews/livekit.js"
+import { adminInterviewRoutes } from "./modules/interviews/admin-routes.js"
+import { createSupabaseSnapshotFiles, type SnapshotFiles } from "./modules/interviews/proctoring.js"
 import {
   createSupabaseRecordingFiles,
   type RecordingFiles,
@@ -109,6 +111,8 @@ export type AppDeps = {
   liveKit?: LiveKitGateway
   /** Interview recordings in Storage (5.5). */
   recordingFiles?: RecordingFiles
+  /** Proctoring snapshots in Storage (5.6). */
+  snapshotFiles?: SnapshotFiles
 }
 
 function defaultDeps(env: Env): AppDeps {
@@ -131,6 +135,7 @@ function defaultDeps(env: Env): AppDeps {
     applicationStore: supabaseAdmin ? createSupabaseApplicationStore(supabaseAdmin) : undefined,
     interviewStore: supabaseAdmin ? createSupabaseInterviewStore(supabaseAdmin) : undefined,
     recordingFiles: supabaseAdmin ? createSupabaseRecordingFiles(supabaseAdmin) : undefined,
+    snapshotFiles: supabaseAdmin ? createSupabaseSnapshotFiles(supabaseAdmin) : undefined,
     liveKit:
       env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET
         ? createLiveKitGateway(env.LIVEKIT_URL, env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET)
@@ -192,6 +197,7 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     interviewStore,
     liveKit,
     recordingFiles,
+    snapshotFiles,
   } = deps ?? defaultDeps(env)
 
   app.setValidatorCompiler(validatorCompiler)
@@ -278,7 +284,15 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     aiClient,
     callbackUrl: interviewCallbackUrl(env),
     recordingFiles,
+    snapshotFiles,
     cronSecret: env.CRON_SECRET,
+  })
+  await app.register(adminInterviewRoutes, {
+    requireUser,
+    requireAdmin,
+    interviewStore,
+    recordingFiles,
+    snapshotFiles,
   })
   await app.register(postingRoutes, {
     requireUser,
