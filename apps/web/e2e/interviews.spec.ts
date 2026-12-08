@@ -89,6 +89,44 @@ test("a candidate reads their scorecard", async ({ page }) => {
   await expect(page.getByText("Too short to score.")).toBeVisible()
 })
 
+/** Roadmap 5.5: watching the recording and changing what recruiters see. */
+test("a candidate watches their recording and chooses who sees it", async ({ page }) => {
+  const email = await onboardedCandidate(page, "Rae Recording", "recording")
+  const id = await seedScoredInterview(email, { recording: "ready" })
+  const gone = await seedScoredInterview(email, { recording: "deleted" })
+
+  await page.goto(`/app/interviews/${id}`)
+  const video = page.getByLabel("Recording of the interview")
+  await expect(video).toBeVisible()
+  await expect(video).toHaveAttribute("src", /\/storage\/v1\/object\/sign\/interview-recordings\//)
+  await expect(
+    page.getByText(/^Kept until .+, then deleted\. You and the Hyperlynx team/)
+  ).toBeVisible()
+
+  // Results are shared; the recording only when the candidate says so.
+  const results = page.getByLabel("Share my results with recruiters")
+  const recording = page.getByLabel("Also share the recording")
+  await expect(results).toBeChecked()
+  await expect(recording).not.toBeChecked()
+  await page.getByText("Also share the recording", { exact: true }).click()
+  await expect(recording).toBeChecked()
+  await page.reload()
+  await expect(page.getByText(/and so can recruiters you apply to\.$/)).toBeVisible()
+  await expect(recording).toBeChecked()
+
+  // Not sharing results stops sharing the recording too.
+  await page.getByText("Share my results with recruiters", { exact: true }).click()
+  await expect(results).not.toBeChecked()
+  await expect(recording).not.toBeChecked()
+  await expect(recording).toBeDisabled()
+  await page.reload()
+  await expect(page.getByText("Not shared", { exact: true }).first()).toBeVisible()
+  await expect(page.getByText("Scores shared with recruiters")).toHaveCount(0)
+
+  await page.goto(`/app/interviews/${gone}`)
+  await expect(page.getByText("The recording was deleted.")).toBeVisible()
+})
+
 test("interview links that don't fit go somewhere sensible", async ({ page }) => {
   await onboardedCandidate(page, "Ivo Interview", "interview-links")
 

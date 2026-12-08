@@ -30,8 +30,8 @@ test("a candidate applies and the recruiter moves the application through the pi
   const candidate = await browser.newPage()
   const email = await onboardedCandidate(candidate, "Nia Candidate", "applies")
   await seedParsedCv(email)
-  // ...who shares a scored verification interview (5.4).
-  await seedScoredInterview(email)
+  // ...who shares a scored verification interview (5.4) and its recording (5.5).
+  await seedScoredInterview(email, { recording: "ready", shareRecording: true })
   await candidate.goto("/app/opportunities?affiliated=1")
   await candidate.getByRole("link", { name: `View and apply: ${title}` }).click()
   await candidate.getByRole("link", { name: "Apply now" }).click()
@@ -64,6 +64,10 @@ test("a candidate applies and the recruiter moves the application through the pi
   await expect(drawer.getByText("Lynx Verified", { exact: true })).toBeVisible()
   await expect(drawer.getByRole("img", { name: "Field knowledge: 4 out of 5" })).toBeVisible()
   await expect(drawer.getByText(/window functions/)).toHaveCount(0)
+  await expect(drawer.getByLabel("Recording of the candidate's interview")).toHaveAttribute(
+    "src",
+    /\/storage\/v1\/object\/sign\/interview-recordings\//
+  )
   await drawer.getByRole("button", { name: "Shortlist" }).click()
   await expect(drawer.getByText("Shortlisted", { exact: true })).toBeVisible()
   await page.keyboard.press("Escape")

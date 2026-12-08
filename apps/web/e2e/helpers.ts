@@ -237,9 +237,22 @@ export async function publishJob(
  */
 export async function seedScoredInterview(
   email: string,
-  options: { kind?: "practice" | "verification"; share?: boolean; scored?: boolean } = {}
+  options: {
+    kind?: "practice" | "verification"
+    share?: boolean
+    scored?: boolean
+    /** A saved recording in the local bucket (5.5), or one already deleted. */
+    recording?: "ready" | "deleted"
+    shareRecording?: boolean
+  } = {}
 ) {
-  const { kind = "verification", share = kind === "verification", scored = true } = options
+  const {
+    kind = "verification",
+    share = kind === "verification",
+    scored = true,
+    recording,
+    shareRecording = false,
+  } = options
   const { createHash, randomUUID } = await import("node:crypto")
   const admin = await localAdminClient()
   const { data: users } = await admin.auth.admin.listUsers({ perPage: 1000 })
@@ -263,6 +276,7 @@ export async function seedScoredInterview(
       room_name: `e2e-${randomUUID()}`,
       agent_key_hash: createHash("sha256").update(randomUUID()).digest("hex"),
       share_results: share,
+      share_recording: share && shareRecording,
       started_at: new Date(ended.getTime() - 12 * 60_000).toISOString(),
       ended_at: ended.toISOString(),
       duration_s: 720,
@@ -302,5 +316,30 @@ export async function seedScoredInterview(
     .select("id")
     .single()
   if (error) throw error
-  return data.id as string
+  const id = data.id as string
+  if (recording) {
+    // A few bytes stand in for the video: the pages only need a playable link.
+    const path = `${user.id}/${id}.webm`
+    if (recording === "ready") {
+      const file = new Blob([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3])], { type: "video/webm" })
+      const { error: upload } = await admin.storage
+        .from("interview-recordings")
+        .upload(path, file, { contentType: "video/webm", upsert: true })
+      if (upload) throw upload
+    }
+    const saved = new Date(ended.getTime() + 60_000).toISOString()
+    const { error: update } = await admin
+      .from("interviews")
+      .update({
+        recording_status: recording,
+        recording_path: recording === "ready" ? path : null,
+        recording_media_type: "video/webm",
+        recording_bytes: 4,
+        recording_requested_at: ended.toISOString(),
+        recording_saved_at: saved,
+      })
+      .eq("id", id)
+    if (update) throw update
+  }
+  return id
 }
