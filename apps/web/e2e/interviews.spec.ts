@@ -3,7 +3,16 @@ import { join } from "node:path"
 
 import { expect, test } from "@playwright/test"
 
-import { onboardedCandidate, seedScoredInterview } from "./helpers"
+import {
+  logIn,
+  logOut,
+  makeAdmin,
+  onboardedCandidate,
+  PASSWORD,
+  seedScoredInterview,
+  signUp,
+  testEmail,
+} from "./helpers"
 
 // Chromium's fake camera (a moving test pattern) and microphone (a beep),
 // allowed without the permission prompt.
@@ -125,6 +134,68 @@ test("a candidate watches their recording and chooses who sees it", async ({ pag
 
   await page.goto(`/app/interviews/${gone}`)
   await expect(page.getByText("The recording was deleted.")).toBeVisible()
+})
+
+/** Roadmap 5.6: what proctoring noted, the badge on hold, and the admin's review. */
+test("flagged moments hold the badge until an admin clears them", async ({ page }) => {
+  test.setTimeout(120_000)
+  const email = await onboardedCandidate(page, "Pia Proctor", "proctoring")
+  const id = await seedScoredInterview(email, {
+    proctoring: {
+      integrity: "needs_review",
+      events: [
+        { kind: "phone", at: 70, durationS: 6, snapshot: true },
+        { kind: "tab_hidden", at: 300, durationS: 12 },
+      ],
+    },
+  })
+  const clear = await seedScoredInterview(email, { proctoring: { integrity: "clear" } })
+
+  await page.goto(`/app/interviews/${id}`)
+  await expect(page.getByRole("heading", { name: "Integrity" })).toBeVisible()
+  await expect(page.getByText("Under review", { exact: true })).toBeVisible()
+  await expect(page.getByText("Lynx Verified after review")).toBeVisible()
+  await expect(page.getByText("Phone in view")).toBeVisible()
+  await expect(page.getByText("Left the interview tab")).toBeVisible()
+  const picture = page.getByRole("img", { name: "Camera at 01:10: phone in view" })
+  await expect(picture).toHaveAttribute(
+    "src",
+    /\/storage\/v1\/object\/sign\/proctoring-snapshots\//
+  )
+  await expect(page.getByText(/Pictures are kept until .+, then deleted\.$/)).toBeVisible()
+
+  await page.goto(`/app/interviews/${clear}`)
+  await expect(page.getByText("Nothing unusual was noted.")).toBeVisible()
+  await expect(page.getByText(/^Lynx Verified until /)).toBeVisible()
+  await logOut(page)
+
+  // An admin finds it in the queue, can't uphold without a note, and clears it.
+  const adminEmail = testEmail("proctoring-admin")
+  await signUp(page, "/signup", { name: "Ari Admin", email: adminEmail })
+  await expect(page).toHaveURL(/\/app\/onboarding$/)
+  await makeAdmin(adminEmail)
+  await logIn(page, "/login", adminEmail, PASSWORD)
+  await expect(page).not.toHaveURL(/\/login$/)
+  await page.goto("/admin/interviews")
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Interview reviews")
+  await page.locator(`a[href="/admin/interviews/${id}"]`).click()
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Pia Proctor")
+  await expect(page.getByText("Phone in view")).toBeVisible()
+  await page.getByRole("button", { name: "Uphold", exact: true }).click()
+  await page.getByRole("button", { name: "Uphold the flags" }).click()
+  await expect(page.getByText("Write the note first: the candidate reads why.")).toBeVisible()
+  await page.getByRole("button", { name: "Keep" }).click()
+  await page.getByRole("button", { name: "Clear the flags" }).click()
+  await expect(page.getByRole("button", { name: "Uphold instead" })).toBeVisible()
+  await expect(page.getByText(/^Cleared /)).toBeVisible()
+  await logOut(page)
+
+  // The candidate sees the decision, and the badge.
+  await logIn(page, "/login", email, PASSWORD)
+  await expect(page).toHaveURL(/\/app$/)
+  await page.goto(`/app/interviews/${id}`)
+  await expect(page.getByText("Cleared after review")).toBeVisible()
+  await expect(page.getByText(/^Lynx Verified until /)).toBeVisible()
 })
 
 test("interview links that don't fit go somewhere sensible", async ({ page }) => {

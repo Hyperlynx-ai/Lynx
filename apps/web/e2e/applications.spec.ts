@@ -31,7 +31,11 @@ test("a candidate applies and the recruiter moves the application through the pi
   const email = await onboardedCandidate(candidate, "Nia Candidate", "applies")
   await seedParsedCv(email)
   // ...who shares a scored verification interview (5.4) and its recording (5.5).
-  await seedScoredInterview(email, { recording: "ready", shareRecording: true })
+  await seedScoredInterview(email, {
+    recording: "ready",
+    shareRecording: true,
+    proctoring: { integrity: "minor", events: [{ kind: "focus_lost", at: 200, durationS: 9 }] },
+  })
   await candidate.goto("/app/opportunities?affiliated=1")
   await candidate.getByRole("link", { name: `View and apply: ${title}` }).click()
   await candidate.getByRole("link", { name: "Apply now" }).click()
@@ -62,6 +66,9 @@ test("a candidate applies and the recruiter moves the application through the pi
   await expect(drawer.getByRole("button", { name: "Download CV" })).toBeVisible()
   // Lynx's verification interview: the badge and scores, never the coaching.
   await expect(drawer.getByText("Lynx Verified", { exact: true })).toBeVisible()
+  // Proctoring (5.6): the summary, never the flagged moments.
+  await expect(drawer.getByText("Minor integrity flags")).toBeVisible()
+  await expect(drawer.getByText("Used another window")).toHaveCount(0)
   await expect(drawer.getByRole("img", { name: "Field knowledge: 4 out of 5" })).toBeVisible()
   await expect(drawer.getByText(/window functions/)).toHaveCount(0)
   await expect(drawer.getByLabel("Recording of the candidate's interview")).toHaveAttribute(
