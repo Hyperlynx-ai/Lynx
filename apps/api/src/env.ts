@@ -35,6 +35,11 @@ const EnvSchema = z.object({
    * API's own Vercel address (production or this preview), or localhost.
    */
   INTERVIEW_CALLBACK_URL: z.url().optional(),
+  /**
+   * Optional: Vercel Cron sends it to the daily jobs (deleting interview
+   * recordings after 30 days, 5.5). Without it the jobs answer 503.
+   */
+  CRON_SECRET: z.string().min(16).optional(),
   /** Set automatically by Vercel (this deployment, and the production domain). */
   VERCEL_URL: z.string().optional(),
   VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),

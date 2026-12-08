@@ -4,6 +4,7 @@ import { z } from "zod"
 
 import { ApplicationStage, ApplyInput } from "../../shared/applications.js"
 import { InterviewTrack, SCORE_SKILLS, Scorecard, verifiedUntil } from "../../shared/interviews.js"
+import { PLAYBACK_SECONDS, type RecordingFiles } from "../interviews/recordings.js"
 import type { InterviewRow, InterviewStore } from "../interviews/store.js"
 import type { PostingStore } from "../postings/store.js"
 import type { RecruiterStore } from "../recruiters/store.js"
@@ -57,9 +58,13 @@ const SharedInterview = z.object({
   /** When "Lynx Verified" ends, or null if this interview doesn't give it (any more). */
   verifiedUntil: z.string().nullable(),
   skills: z.array(z.object({ skill: z.string(), label: z.string(), score: z.number() })),
+  /** The recording (5.5), when the candidate shares it: a link valid for an hour. */
+  recordingUrl: z.string().nullable(),
 })
 
-export function toSharedInterview(row: InterviewRow): z.infer<typeof SharedInterview> | null {
+export function toSharedInterview(
+  row: InterviewRow
+): Omit<z.infer<typeof SharedInterview>, "recordingUrl"> | null {
   const card = Scorecard.safeParse(row.scorecard)
   const track = InterviewTrack.safeParse(row.track)
   if (!card.success || !track.success || row.score === null || !row.ended_at) return null
@@ -170,6 +175,8 @@ type ApplicationRoutesOptions = {
   postingStore: PostingStore | undefined
   /** For shared interview results (5.4). */
   interviewStore?: InterviewStore | undefined
+  /** For a shared interview recording (5.5). */
+  recordingFiles?: RecordingFiles | undefined
 }
 
 /** Applying, the candidate's tracker, the recruiter's pipeline and notifications (chunk 4.3). */
@@ -183,10 +190,19 @@ export const applicationRoutes: FastifyPluginAsyncZod<ApplicationRoutesOptions> 
     recruiterStore,
     postingStore,
     interviewStore,
+    recordingFiles,
   }
 ) => {
   const candidateOnly = [requireUser, requireCandidate]
   const recruiterOnly = [requireUser, requireRecruiter]
+
+  /** A playback link for a verification interview's recording the candidate shares (5.5). */
+  async function sharedRecording(row: InterviewRow) {
+    if (!row.share_recording || row.recording_status !== "ready" || !row.recording_path) {
+      return null
+    }
+    return (await recordingFiles?.playbackUrl(row.recording_path, PLAYBACK_SECONDS)) ?? null
+  }
   const candidateDoc = { tags: ["candidate"], security: [{ bearer: [] }] }
   const recruiterDoc = { tags: ["recruiter"], security: [{ bearer: [] }] }
   const unavailable = { error: "database_not_configured" }
@@ -442,7 +458,10 @@ export const applicationRoutes: FastifyPluginAsyncZod<ApplicationRoutesOptions> 
       const row = await ctx.applications.getForCompany(ctx.company.id, request.params.id)
       if (!row) return reply.code(404).send({ error: "not_found" })
       const shared = (await interviewStore?.sharedVerifications(row.candidate_id)) ?? []
-      const interview = shared.map(toSharedInterview).find((i) => i !== null) ?? null
+      const latest = shared.find((r) => toSharedInterview(r) !== null)
+      const interview = latest
+        ? { ...toSharedInterview(latest)!, recordingUrl: await sharedRecording(latest) }
+        : null
       return {
         application: {
           ...toApplicant(row),

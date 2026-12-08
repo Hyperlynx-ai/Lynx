@@ -9,9 +9,13 @@ import {
   InterviewFinishedInput,
   InterviewKind,
   InterviewPlan,
+  InterviewSharingInput,
   InterviewStatus,
   InterviewTrack,
+  isRecorded,
   PlannedQuestion,
+  RecordingStatus,
+  RecordingUploadInput,
   Scorecard,
   ScoreStatus,
   StartInterviewInput,
@@ -20,6 +24,14 @@ import {
 } from "../../shared/interviews.js"
 import { type AiClient, AiError } from "../ai/client.js"
 import type { LiveKitGateway } from "./livekit.js"
+import {
+  expireRecordings,
+  type RecordingFiles,
+  recordingPath,
+  recordingStatus,
+  RecordingView,
+  recordingView,
+} from "./recordings.js"
 import {
   enoughToScore,
   parseTranscript,
@@ -33,8 +45,12 @@ import { InterviewLimitError, type InterviewRow, type InterviewStore } from "./s
 
 const ErrorResponse = z.object({ error: z.string() })
 
-/** Wording version of the interview consent text (5.2; .2 adds the question plan, 5.3). */
-export const INTERVIEW_CONSENT_VERSION = "2026-12-07.2"
+/**
+ * Wording version of the interview consent text (5.2; 2026-12-07.2 adds the
+ * question plan, 5.3; 2026-12-08.1 adds the recording of verification
+ * interviews, 5.5).
+ */
+export const INTERVIEW_CONSENT_VERSION = "2026-12-08.1"
 
 const Interview = z.object({
   id: z.string(),
@@ -52,6 +68,8 @@ const Interview = z.object({
   score: z.number().nullable(),
   /** When "Lynx Verified" from this interview ends, or null if it doesn't give it. */
   verifiedUntil: z.string().nullable(),
+  /** The recording (5.5): null when none was made. */
+  recordingStatus: RecordingStatus.nullable(),
 })
 
 const parseScorecard = (raw: unknown) =>
@@ -84,6 +102,7 @@ const toInterview = (row: InterviewRow): z.infer<typeof Interview> => ({
   scoreStatus: row.score_status,
   score: row.score_status === "done" ? row.score : null,
   verifiedUntil: verifiedFrom(row)?.toISOString() ?? null,
+  recordingStatus: recordingStatus(row),
 })
 
 /** The candidate's current "Lynx Verified" interview, if any (newest first in `rows`). */
@@ -100,12 +119,17 @@ const Verified = z.object({ interviewId: z.string(), score: z.number(), until: z
 const InterviewDetail = Interview.extend({
   transcript: z.array(TranscriptEntry),
   scorecard: Scorecard.nullable(),
+  recording: RecordingView.nullable(),
 })
 
-const detail = (row: InterviewRow): z.infer<typeof InterviewDetail> => ({
+const detail = async (
+  row: InterviewRow,
+  files: RecordingFiles | undefined
+): Promise<z.infer<typeof InterviewDetail>> => ({
   ...toInterview(row),
   transcript: parseTranscript(row.transcript),
   scorecard: row.score_status === "done" ? parseScorecard(row.scorecard) : null,
+  recording: await recordingView(row, files),
 })
 
 /** SHA-256 (hex) of an interview's agent key. */
@@ -131,6 +155,10 @@ type InterviewRoutesOptions = {
   aiClient?: AiClient | undefined
   /** Where the agent reports back: this API's public address. */
   callbackUrl: string
+  /** Recording files in Storage (5.5). */
+  recordingFiles?: RecordingFiles | undefined
+  /** Vercel Cron's secret for the daily clean-up (CRON_SECRET). */
+  cronSecret?: string | undefined
 }
 
 /** services/ai's answer to POST /v1/interviews/plan (snake_case). */
@@ -154,7 +182,16 @@ const AI_ERROR_REPLIES = { capped: 429, not_configured: 503, failed: 502 } as co
  */
 export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = async (
   app,
-  { requireUser, requireCandidate, interviewStore: store, liveKit, aiClient, callbackUrl }
+  {
+    requireUser,
+    requireCandidate,
+    interviewStore: store,
+    liveKit,
+    aiClient,
+    callbackUrl,
+    recordingFiles: files,
+    cronSecret,
+  }
 ) => {
   const candidate = [requireUser, requireCandidate]
   const doc = { tags: ["candidate"], security: [{ bearer: [] }] }
@@ -199,7 +236,8 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
           room,
           keyHash: hashKey(key),
           shareResults: !practice && body.shareResults,
-          shareRecording: !practice && body.shareRecording,
+          // Sharing the recording goes with sharing the results.
+          shareRecording: !practice && body.shareResults && body.shareRecording,
         })
       } catch (error) {
         if (!(error instanceof InterviewLimitError)) throw error
@@ -212,8 +250,10 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
           ? { interview: true }
           : {
               interview: true,
+              // Recorded verification interviews (5.5): part of the consent, not optional.
+              ...(isRecorded(body.kind) ? { interview_recording: true } : {}),
               interview_share_results: body.shareResults,
-              interview_share_recording: body.shareRecording,
+              interview_share_recording: body.shareResults && body.shareRecording,
             },
         INTERVIEW_CONSENT_VERSION
       )
@@ -281,7 +321,7 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
       if (!row || row.candidate_id !== request.user!.id) {
         return reply.code(404).send({ error: "not_found" })
       }
-      return { interview: detail(row) }
+      return { interview: await detail(row, files) }
     }
   )
 
@@ -314,7 +354,7 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
         return reply.code(409).send({ error: "not_scorable" })
       }
       if (row.score_status === "done" || row.score_status === "skipped") {
-        return { interview: detail(row) }
+        return { interview: await detail(row, files) }
       }
       if (!aiClient) return reply.code(503).send({ error: "ai_not_configured" })
 
@@ -325,7 +365,9 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
       const transcript = parseTranscript(row.transcript)
       // Too little said: no AI call, and no score.
       if (!enoughToScore(transcript)) {
-        return { interview: detail((await store.saveScore(row.id, { status: "skipped" }))!) }
+        return {
+          interview: await detail((await store.saveScore(row.id, { status: "skipped" }))!, files),
+        }
       }
 
       let saved: InterviewRow | null
@@ -358,7 +400,149 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
         }
         throw error
       }
-      return { interview: detail(saved!) }
+      return { interview: await detail(saved!, files) }
+    }
+  )
+
+  // Recordings (5.5) ---------------------------------------------------------
+
+  app.post(
+    "/me/interviews/:id/recording",
+    {
+      preHandler: candidate,
+      schema: {
+        ...doc,
+        summary:
+          "A signed link to upload the interview's recording to (5.5); the browser uploads to Storage directly",
+        params: z.object({ id: z.uuid() }),
+        body: RecordingUploadInput,
+        response: {
+          200: z.object({ uploadUrl: z.string() }),
+          403: ErrorResponse,
+          404: ErrorResponse,
+          409: ErrorResponse,
+          503: ErrorResponse,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!store || !files) return reply.code(503).send({ error: "recordings_not_configured" })
+      const row = await store.get(request.params.id)
+      if (!row || row.candidate_id !== request.user!.id) {
+        return reply.code(404).send({ error: "not_found" })
+      }
+      if (!isRecorded(row.kind)) return reply.code(409).send({ error: "not_recorded" })
+      if (row.status === "created" || row.status === "no_show") {
+        return reply.code(409).send({ error: "not_started" })
+      }
+      const path = recordingPath(row, request.body.mediaType)
+      const upload = { path, mediaType: request.body.mediaType, bytes: request.body.bytes }
+      if (!(await store.requestRecording(row.id, upload))) {
+        return reply.code(409).send({ error: "recording_saved" })
+      }
+      return { uploadUrl: await files.uploadUrl(path) }
+    }
+  )
+
+  app.post(
+    "/me/interviews/:id/recording/saved",
+    {
+      preHandler: candidate,
+      schema: {
+        ...doc,
+        summary: "The browser finished uploading the recording: checks the file and keeps it (5.5)",
+        params: z.object({ id: z.uuid() }),
+        response: {
+          200: z.object({ interview: InterviewDetail }),
+          403: ErrorResponse,
+          404: ErrorResponse,
+          409: ErrorResponse,
+          503: ErrorResponse,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!store || !files) return reply.code(503).send({ error: "recordings_not_configured" })
+      const row = await store.get(request.params.id)
+      if (!row || row.candidate_id !== request.user!.id) {
+        return reply.code(404).send({ error: "not_found" })
+      }
+      if (row.recording_status === "ready") return { interview: await detail(row, files) }
+      if (row.recording_status !== "uploading" || !row.recording_path) {
+        return reply.code(409).send({ error: "no_upload" })
+      }
+      const bytes = await files.size(row.recording_path)
+      if (bytes === null) return reply.code(409).send({ error: "recording_missing" })
+      const saved = await store.saveRecording(row.id, { status: "ready", bytes })
+      return { interview: await detail(saved!, files) }
+    }
+  )
+
+  app.patch(
+    "/me/interviews/:id/sharing",
+    {
+      preHandler: candidate,
+      schema: {
+        ...doc,
+        summary:
+          "Change whether recruiters see a verification interview's results and recording (5.5)",
+        params: z.object({ id: z.uuid() }),
+        body: InterviewSharingInput,
+        response: {
+          200: z.object({ interview: InterviewDetail }),
+          403: ErrorResponse,
+          404: ErrorResponse,
+          409: ErrorResponse,
+          503: ErrorResponse,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!store) return reply.code(503).send({ error: "interviews_not_configured" })
+      const userId = request.user!.id
+      const row = await store.get(request.params.id)
+      if (!row || row.candidate_id !== userId) return reply.code(404).send({ error: "not_found" })
+      if (row.kind !== "verification") return reply.code(409).send({ error: "not_shareable" })
+      const shareResults = request.body.shareResults ?? row.share_results
+      // The recording is only shared alongside the results.
+      const shareRecording = shareResults && (request.body.shareRecording ?? row.share_recording)
+      const changed: Record<string, boolean> = {}
+      if (shareResults !== row.share_results) changed.interview_share_results = shareResults
+      if (shareRecording !== row.share_recording) {
+        changed.interview_share_recording = shareRecording
+      }
+      if (!Object.keys(changed).length) return { interview: await detail(row, files) }
+      const saved = await store.setSharing(row.id, { shareResults, shareRecording })
+      await store.recordConsents(userId, changed, INTERVIEW_CONSENT_VERSION)
+      return { interview: await detail(saved!, files) }
+    }
+  )
+
+  app.get(
+    "/cron/recordings",
+    {
+      schema: {
+        tags: ["jobs"],
+        summary: `Daily (Vercel Cron): deletes interview recordings past their retention (5.5)`,
+        response: {
+          200: z.object({ deleted: z.number() }),
+          401: ErrorResponse,
+          503: ErrorResponse,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!cronSecret || !store || !files) {
+        return reply.code(503).send({ error: "cron_not_configured" })
+      }
+      const given = Buffer.from(request.headers.authorization ?? "")
+      const expected = Buffer.from(`Bearer ${cronSecret}`)
+      if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
+        return reply.code(401).send({ error: "unauthorized" })
+      }
+      const deleted = await expireRecordings(store, files)
+      request.log.info({ deleted }, "interview recordings expired")
+      return { deleted }
     }
   )
 

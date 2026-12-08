@@ -51,6 +51,10 @@ import {
   createSupabaseApplicationStore,
 } from "./modules/applications/store.js"
 import { createLiveKitGateway, type LiveKitGateway } from "./modules/interviews/livekit.js"
+import {
+  createSupabaseRecordingFiles,
+  type RecordingFiles,
+} from "./modules/interviews/recordings.js"
 import { interviewCallbackUrl, interviewRoutes } from "./modules/interviews/routes.js"
 import { createSupabaseInterviewStore, type InterviewStore } from "./modules/interviews/store.js"
 import { postingRoutes } from "./modules/postings/routes.js"
@@ -103,6 +107,8 @@ export type AppDeps = {
   interviewStore?: InterviewStore
   /** LiveKit Cloud: dispatching the interview agent and candidate tokens. */
   liveKit?: LiveKitGateway
+  /** Interview recordings in Storage (5.5). */
+  recordingFiles?: RecordingFiles
 }
 
 function defaultDeps(env: Env): AppDeps {
@@ -124,6 +130,7 @@ function defaultDeps(env: Env): AppDeps {
     postingStore: supabaseAdmin ? createSupabasePostingStore(supabaseAdmin) : undefined,
     applicationStore: supabaseAdmin ? createSupabaseApplicationStore(supabaseAdmin) : undefined,
     interviewStore: supabaseAdmin ? createSupabaseInterviewStore(supabaseAdmin) : undefined,
+    recordingFiles: supabaseAdmin ? createSupabaseRecordingFiles(supabaseAdmin) : undefined,
     liveKit:
       env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET
         ? createLiveKitGateway(env.LIVEKIT_URL, env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET)
@@ -184,6 +191,7 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     applicationStore,
     interviewStore,
     liveKit,
+    recordingFiles,
   } = deps ?? defaultDeps(env)
 
   app.setValidatorCompiler(validatorCompiler)
@@ -260,6 +268,7 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     recruiterStore,
     postingStore,
     interviewStore,
+    recordingFiles,
   })
   await app.register(interviewRoutes, {
     requireUser,
@@ -268,6 +277,8 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     liveKit,
     aiClient,
     callbackUrl: interviewCallbackUrl(env),
+    recordingFiles,
+    cronSecret: env.CRON_SECRET,
   })
   await app.register(postingRoutes, {
     requireUser,
