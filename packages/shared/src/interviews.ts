@@ -47,6 +47,7 @@ const keys = <T extends Record<string, unknown>>(o: T) =>
   Object.keys(o) as [keyof T & string, ...(keyof T & string)[]]
 
 export const InterviewKind = z.enum(keys(INTERVIEW_KINDS))
+export type InterviewKind = z.infer<typeof InterviewKind>
 export const InterviewTrack = z.enum(keys(INTERVIEW_TRACKS))
 export type InterviewTrack = z.infer<typeof InterviewTrack>
 export const InterviewStatus = z.enum(keys(INTERVIEW_STATUSES))
