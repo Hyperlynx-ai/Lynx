@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic"
 import { useState } from "react"
 
-import { isRecorded, type InterviewTrack } from "@lynx/shared/interviews"
+import { isProctored, isRecorded, type InterviewTrack } from "@lynx/shared/interviews"
 
 import type { Recording } from "@/lib/interviews/recorder"
 
@@ -59,10 +59,12 @@ export function InterviewFlow({ kind, track }: { kind: Kind; track: InterviewTra
     case "room":
       return (
         <InterviewRoom
+          interviewId={step.interviewId}
           serverUrl={step.serverUrl}
           token={step.token}
           devices={step.devices}
           record={isRecorded(kind)}
+          proctor={isProctored(kind)}
           onEnded={(reason, recording) =>
             setStep({ name: "ended", interviewId: step.interviewId, reason, recording })
           }

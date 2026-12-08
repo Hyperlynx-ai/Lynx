@@ -8,8 +8,10 @@ import {
   INTERVIEW_QUESTIONS,
   INTERVIEW_TRACKS,
   type InterviewTrack,
+  isProctored,
   isRecorded,
   RECORDING_KEEP_DAYS,
+  SNAPSHOT_KEEP_DAYS,
 } from "@lynx/shared/interviews"
 import { Button } from "@lynx/ui/components/button"
 import { Checkbox } from "@lynx/ui/components/checkbox"
@@ -27,8 +29,8 @@ type Props = {
 /**
  * What happens in the interview and the candidate's consent (policy PRIV-03).
  * Only what happens today is described: verification interviews are recorded
- * (5.5, part of the consent); proctoring (5.6) adds its own line when it
- * arrives. The wording's version is INTERVIEW_CONSENT_VERSION in apps/api.
+ * (5.5) and proctored (5.6), both part of the consent. The wording's version
+ * is INTERVIEW_CONSENT_VERSION in apps/api.
  */
 export function ConsentStep({ kind, track, onContinue }: Props) {
   const [agreed, setAgreed] = useState(false)
@@ -36,6 +38,7 @@ export function ConsentStep({ kind, track, onContinue }: Props) {
   const [shareRecording, setShareRecording] = useState(false)
   const verification = kind === "verification"
   const recorded = isRecorded(kind)
+  const proctored = isProctored(kind)
 
   const facts = [
     `Lynx, our AI interviewer, talks with you by voice for about ${INTERVIEW_MINUTES} minutes and asks ${INTERVIEW_QUESTIONS} main questions, with follow-ups. Answer as you would in a real interview.`,
@@ -44,6 +47,11 @@ export function ConsentStep({ kind, track, onContinue }: Props) {
     recorded
       ? `We keep a written transcript of what you and Lynx said, and your browser records this interview (your camera and both voices). We keep the recording for ${RECORDING_KEEP_DAYS} days; you and the Hyperlynx team can watch it.`
       : "We keep a written transcript of what you and Lynx said. Practice interviews aren't recorded.",
+    ...(proctored
+      ? [
+          `It runs in full screen and is proctored: your browser checks that you're alone and facing the screen, that no phone is in view, and that you stay on this page. It notes moments that look unusual, with a small picture of the camera kept ${SNAPSHOT_KEEP_DAYS} days. A person at Hyperlynx reviews anything serious before it affects your badge; a flag never fails you on its own.`,
+        ]
+      : []),
     verification
       ? "You decide below whether recruiters on Hyperlynx can see the results."
       : "Practice interviews are private: recruiters never see them.",
@@ -90,9 +98,11 @@ export function ConsentStep({ kind, track, onContinue }: Props) {
           checked={agreed}
           onChange={(e) => setAgreed(e.target.checked)}
           label={
-            recorded
-              ? "I agree that Lynx hears and sees me, and that this interview is recorded"
-              : "I agree that Lynx hears and sees me during this interview"
+            proctored
+              ? "I agree that Lynx hears and sees me, and that this interview is recorded and proctored"
+              : recorded
+                ? "I agree that Lynx hears and sees me, and that this interview is recorded"
+                : "I agree that Lynx hears and sees me during this interview"
           }
           description="Needed to start the interview."
         />
