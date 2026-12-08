@@ -14,6 +14,7 @@ import { RecordingPanel } from "@/components/interviews/recording-panel"
 import { ScoreRunner } from "@/components/interviews/score-runner"
 import { ScorecardView } from "@/components/interviews/scorecard"
 import { SharingChoices } from "@/components/interviews/sharing-choices"
+import { getApplyContext } from "@/lib/applications/api"
 import { getInterview } from "@/lib/interviews/api"
 import { clock, day, interviewTitle, STATUS_TONES, statusLabel } from "@/lib/interviews/copy"
 
@@ -69,9 +70,13 @@ export default async function InterviewPage({ params }: Props) {
   const i = data.interview
   const upheld = i.verificationHold === "upheld"
   const ended = i.status === "completed" || i.status === "abandoned"
-  // A job interview (5.7) unlocks the application once it ended.
+  // A job interview (5.7) unlocks the application once it ended, until it was sent.
+  const applied =
+    i.kind === "job" && i.job?.jobId
+      ? Boolean((await getApplyContext(i.job.jobId)).data?.existing)
+      : false
   const applyHref =
-    i.kind === "job" && i.job?.jobId && ended && i.startedAt
+    i.kind === "job" && i.job?.jobId && ended && i.startedAt && !applied
       ? `/app/opportunities/${i.job.jobId}/apply`
       : null
   const facts = [
@@ -96,7 +101,7 @@ export default async function InterviewPage({ params }: Props) {
         {i.kind === "verification" ? (
           <Badge>{i.shareResults && !upheld ? "Shared with recruiters" : "Not shared"}</Badge>
         ) : i.kind === "job" ? (
-          <Badge>Goes with your application</Badge>
+          <Badge>{applied ? "Sent with your application" : "Goes with your application"}</Badge>
         ) : (
           <Badge>Private</Badge>
         )}

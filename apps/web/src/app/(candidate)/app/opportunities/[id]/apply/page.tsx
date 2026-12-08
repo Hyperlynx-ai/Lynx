@@ -94,10 +94,7 @@ export default async function ApplyPage({ params }: Props) {
       <Panel className="flex flex-col gap-gap-sm">
         <h2 className="text-heading text-text-primary">Take the Lynx interview first</h2>
         <p className="max-w-[62ch] text-body text-text-secondary">
-          {data.job.company} asks for a short interview with Lynx before you apply: about{" "}
-          {INTERVIEW_MINUTES}
-          minutes, recorded and proctored, and one try. They see your scores and integrity summary
-          with your application.
+          {`${data.job.company} asks for a short interview with Lynx before you apply: about ${INTERVIEW_MINUTES} minutes, recorded and proctored, and one try. They see your scores and integrity summary with your application.`}
         </p>
         <JobInterviewStep jobId={id} company={data.job.company} interview={data.jobInterview} />
       </Panel>
