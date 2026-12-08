@@ -76,6 +76,17 @@ tasks:
       - google:gemini-3.6-flash
       - google:gemini-3.5-flash-lite
 
+  # A recruiter's top 20 search results -> fit and a one-line reason (chunk
+  # 6.2, POST /v1/search/rerank). The search documents carry no names or
+  # contact details. Runs after the first ranking is on screen: the recruiter
+  # sees results at once and Lynx's order lands when this returns.
+  candidate_rerank:
+    model: compat:nvidia/minimaxai/minimax-m3.1-flash
+    timeout_s: 120
+    fallbacks:
+      - google:gemini-3.6-flash
+      - google:gemini-3.5-flash-lite
+
   # The questions for one interview from the candidate's profile and CV
   # (chunk 5.3, POST /v1/interviews/plan). apps/api calls it once when Lynx
   # starts an interview, and the plan is needed about two minutes later; the

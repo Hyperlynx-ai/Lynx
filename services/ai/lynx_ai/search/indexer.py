@@ -32,6 +32,8 @@ CV_SQL = (
 )
 #: How many candidates are read and embedded together.
 CHUNK = BATCH
+#: Days a recruiter's search and its results are kept (6.2).
+SEARCH_DAYS = 30
 
 
 @dataclass
@@ -205,6 +207,19 @@ class CandidateIndexer:
             else:
                 summary.listed += 1
                 summary.embedded += p.user_id in vectors
+
+    def forget_old_searches(self, days: int = SEARCH_DAYS) -> int:
+        """Deletes recruiters' searches older than `days` with their results
+        (6.2: kept 30 days). Returns how many."""
+        with self.engine.begin() as conn:
+            result = conn.execute(
+                text(
+                    "delete from public.candidate_searches"
+                    " where created_at < now() - make_interval(days => :days)"
+                ),
+                {"days": days},
+            )
+        return int(result.rowcount or 0)
 
     def counts(self) -> dict[str, int]:
         """Index totals for the workflow log (counts only: the logs are public)."""

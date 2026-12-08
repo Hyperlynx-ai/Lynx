@@ -13,6 +13,8 @@ from .facts_routes import router as facts_router
 from .interview_plan import router as interview_plan_router
 from .interview_score import router as interview_score_router
 from .job_draft import router as job_draft_router
+from .search.query import router as search_query_router
+from .search.rerank import router as search_rerank_router
 from .security import require_service_token
 from .settings import get_settings
 from .tasks import Usage, make_agent, run_task
@@ -29,6 +31,8 @@ app.include_router(facts_router)
 app.include_router(interview_plan_router)
 app.include_router(interview_score_router)
 app.include_router(job_draft_router)
+app.include_router(search_query_router)
+app.include_router(search_rerank_router)
 
 
 class Health(BaseModel):

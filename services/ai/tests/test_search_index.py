@@ -236,6 +236,20 @@ def test_the_command_skips_without_the_embedding_key(
     assert "Skipped index" in capsys.readouterr().out
 
 
+def test_the_daily_run_deletes_old_searches_first(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from lynx_ai.search import indexer
+
+    monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
+    monkeypatch.setattr(cli, "get_engine", lambda: None)
+    monkeypatch.setattr(indexer.CandidateIndexer, "forget_old_searches", lambda self: 3)
+    assert cli.main(["index", "--all"]) == 0
+    out = capsys.readouterr().out
+    assert "Deleted 3 recruiter searches over 30 days old." in out
+    assert "Skipped index" in out
+
+
 # -- Against the local database (opt-in) --------------------------------------
 
 
