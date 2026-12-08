@@ -40,6 +40,11 @@ export function memoryInterviews(names: Record<string, string> = {}) {
         end_reason: null,
         transcript: [],
         created_at: new Date().toISOString(),
+        score_status: null,
+        scoring_started_at: null,
+        score: null,
+        scorecard: null,
+        scored_at: null,
       })
       return id
     },
@@ -51,7 +56,7 @@ export function memoryInterviews(names: Record<string, string> = {}) {
     async get(id) {
       const row = rows.get(id)
       if (!row) return null
-      const { key_hash: _hash, ...rest } = row
+      const { key_hash: _hash, plan: _plan, ...rest } = row as typeof row & { plan?: unknown }
       return rest
     },
     async keyHash(id) {
@@ -98,6 +103,43 @@ export function memoryInterviews(names: Record<string, string> = {}) {
     async markFailed(id, reason) {
       const row = rows.get(id)
       if (row) Object.assign(row, { status: "failed", end_reason: reason })
+    },
+    async plan(id) {
+      return (rows.get(id) as { plan?: unknown } | undefined)?.plan ?? null
+    },
+    async claimScoring(id, staleBefore) {
+      const row = rows.get(id)
+      if (!row || !["completed", "abandoned"].includes(row.status)) return false
+      const stale = row.score_status === "scoring" && (row.scoring_started_at ?? "") < staleBefore
+      if (row.score_status !== null && row.score_status !== "failed" && !stale) return false
+      Object.assign(row, { score_status: "scoring", scoring_started_at: new Date().toISOString() })
+      return true
+    },
+    async saveScore(id, update) {
+      const row = rows.get(id)
+      if (!row) return null
+      const done = update.status === "done"
+      Object.assign(row, {
+        score_status: update.status,
+        score: done ? update.score : null,
+        scorecard: done ? update.scorecard : null,
+        scored_at: done ? new Date().toISOString() : null,
+      })
+      return store.get(id)
+    },
+    async sharedVerifications(candidateId) {
+      const all = await Promise.all([...rows.keys()].map((id) => store.get(id)))
+      return all
+        .filter((r): r is NonNullable<typeof r> => r !== null)
+        .filter(
+          (r) =>
+            r.candidate_id === candidateId &&
+            r.kind === "verification" &&
+            r.status === "completed" &&
+            r.score_status === "done" &&
+            r.share_results
+        )
+        .sort((a, b) => (b.ended_at ?? "").localeCompare(a.ended_at ?? ""))
     },
     async logAiCall(row) {
       aiCalls.push(row)

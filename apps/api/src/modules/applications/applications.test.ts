@@ -4,6 +4,7 @@ import { buildApp } from "../../create-app.js"
 import { readEnv } from "../../env.js"
 import { memoryApplications } from "../../testing/applications.js"
 import { CANDIDATE, fakeAdmin, OTHER, testAuth } from "../../testing/helpers.js"
+import { memoryInterviews } from "../../testing/interviews.js"
 import { memoryPostings } from "../../testing/postings.js"
 import { memoryRecruiters } from "../../testing/recruiters.js"
 
@@ -72,12 +73,14 @@ async function setup() {
     },
     matching: { [CANDIDATE]: CV },
   })
+  const interviews = memoryInterviews()
   const live = await buildApp(readEnv({ NODE_ENV: "test", AI_SERVICE_URL: "http://ai.test" }), {
     verifyToken: auth.verifyToken,
     supabaseAdmin: fakeAdmin(ROLES),
     recruiterStore: recruiters.store,
     postingStore: postings.store,
     applicationStore: db.store,
+    interviewStore: interviews.store,
   })
   const approve = () => {
     recruiters.companies.get(companyId)!.status = "approved"
@@ -85,7 +88,46 @@ async function setup() {
   const nia = await auth.bearer(CANDIDATE)
   const apply = (body: Record<string, unknown>, headers = nia) =>
     live.inject({ method: "POST", url: "/me/applications", headers, payload: body })
-  return { app: live, db, ada, nia, posting, approve, apply }
+  return { app: live, db, ada, nia, posting, approve, apply, interviews }
+}
+
+/** A scored, ended interview of Nia's (5.4). */
+async function scoredInterview(
+  interviews: ReturnType<typeof memoryInterviews>,
+  options: { kind: "practice" | "verification"; share: boolean; score: number }
+) {
+  const id = await interviews.store.create({
+    userId: CANDIDATE,
+    kind: options.kind,
+    track: "technical",
+    room: `room-${Math.random()}`,
+    keyHash: "0".repeat(64),
+    shareResults: options.share,
+    shareRecording: false,
+  })
+  await interviews.store.finish(id, {
+    status: "completed",
+    transcript: [{ role: "candidate", text: "My answer.", at: 3 }],
+    durationS: 700,
+    reason: "finished_by_lynx",
+  })
+  const skills = ["communication", "knowledge", "problem_solving", "hands_on", "rigour"].map(
+    (skill) => ({ skill, score: options.score / 20, evidence: null, note: "Why." })
+  )
+  await interviews.store.saveScore(id, {
+    status: "done",
+    score: options.score,
+    scorecard: {
+      overall: options.score,
+      skills,
+      strengths: ["Private coaching"],
+      improvements: [],
+      questions: [],
+      model: "test",
+      rubric: "2026-12-07",
+    },
+  })
+  return id
 }
 
 const GOOD = { jobId: JOB_ID, cvVersionId: CV, answers: ["Yes, from 5 January."], note: null }
@@ -175,6 +217,9 @@ describe("the recruiter's pipeline", () => {
       history: [{ kind: "applied", byCandidate: true }],
     })
 
+    // No shared interview yet.
+    expect(details.json().application.interview).toBeNull()
+
     const move = await app.inject({
       method: "POST",
       url: `/recruiter/applications/${id}/stage`,
@@ -205,6 +250,30 @@ describe("the recruiter's pipeline", () => {
       payload: { stage: "hired" },
     })
     expect(move.statusCode).toBe(404)
+  })
+})
+
+describe("interview results for recruiters (5.4)", () => {
+  it("shows the badge and scores of a shared verification interview, nothing else", async () => {
+    const { app, ada, apply, approve, interviews } = await setup()
+    approve()
+    const id = (await apply(GOOD)).json().id
+    const details = async () =>
+      (await app.inject({ url: `/recruiter/applications/${id}`, headers: ada })).json().application
+        .interview
+
+    // Practice and unshared verification interviews stay private.
+    await scoredInterview(interviews, { kind: "practice", share: false, score: 90 })
+    await scoredInterview(interviews, { kind: "verification", share: false, score: 90 })
+    expect(await details()).toBeNull()
+
+    await scoredInterview(interviews, { kind: "verification", share: true, score: 80 })
+    const shared = await details()
+    expect(shared).toMatchObject({ track: "technical", score: 80 })
+    expect(shared.verifiedUntil).not.toBeNull()
+    expect(shared.skills[1]).toEqual({ skill: "knowledge", label: "Field knowledge", score: 4 })
+    // Scores only: no transcript, quotes or coaching.
+    expect(JSON.stringify(shared)).not.toMatch(/My answer|Private coaching|Why\./)
   })
 })
 

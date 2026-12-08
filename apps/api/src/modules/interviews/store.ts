@@ -1,6 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import type { InterviewFinishedInput, InterviewStatus } from "../../shared/interviews.js"
+import type {
+  InterviewFinishedInput,
+  InterviewStatus,
+  Scorecard,
+  ScoreStatus,
+} from "../../shared/interviews.js"
 import { type Background, PLAN_FACT_CATEGORIES, toBackground } from "./background.js"
 
 /** Refusals from public.interview_create, by their message. */
@@ -42,7 +47,17 @@ export type InterviewRow = {
   end_reason: string | null
   transcript: { role: string; text: string; at: number }[]
   created_at: string
+  /** The scorecard (5.4): see scoring.ts. */
+  score_status: ScoreStatus | null
+  scoring_started_at: string | null
+  score: number | null
+  scorecard: unknown
+  scored_at: string | null
 }
+
+/** What scoring stores: a scorecard, or why there is none. */
+export type ScoreUpdate =
+  { status: "done"; score: number; scorecard: Scorecard } | { status: "failed" | "skipped" }
 
 export type NewInterview = {
   userId: string
@@ -75,6 +90,17 @@ export interface InterviewStore {
   /** created/live -> the reported end. Returns the row, or null if it had already ended. */
   finish(id: string, report: InterviewFinishedInput): Promise<InterviewRow | null>
   markFailed(id: string, reason: string): Promise<void>
+  /** The plan the agent used (5.3), for the scorecard. */
+  plan(id: string): Promise<unknown>
+  /**
+   * Marks an ended interview as being scored, unless it is already scored or
+   * another request started scoring it after `staleBefore`. Returns whether
+   * this request may score it.
+   */
+  claimScoring(id: string, staleBefore: string): Promise<boolean>
+  saveScore(id: string, update: ScoreUpdate): Promise<InterviewRow | null>
+  /** A candidate's scored verification interviews they share with recruiters, newest first. */
+  sharedVerifications(candidateId: string): Promise<InterviewRow[]>
   /** One ai_calls row per interview (policy AI-07): no transcript, only the facts. */
   logAiCall(row: {
     userId: string
@@ -87,7 +113,8 @@ export interface InterviewStore {
 
 const COLUMNS =
   "id, candidate_id, kind, track, status, room_name, share_results, share_recording, model," +
-  " started_at, ended_at, duration_s, end_reason, transcript, created_at"
+  " started_at, ended_at, duration_s, end_reason, transcript, created_at," +
+  " score_status, scoring_started_at, score, scorecard, scored_at"
 
 export function createSupabaseInterviewStore(db: SupabaseClient): InterviewStore {
   return {
@@ -228,6 +255,55 @@ export function createSupabaseInterviewStore(db: SupabaseClient): InterviewStore
         .eq("id", id)
         .in("status", ["created", "live"])
       if (error) throw error
+    },
+    async plan(id) {
+      const { data, error } = await db.from("interviews").select("plan").eq("id", id).maybeSingle()
+      if (error) throw error
+      return (data as { plan: unknown } | null)?.plan ?? null
+    },
+    async claimScoring(id, staleBefore) {
+      const { data, error } = await db
+        .from("interviews")
+        .update({ score_status: "scoring", scoring_started_at: new Date().toISOString() })
+        .eq("id", id)
+        .in("status", ["completed", "abandoned"])
+        .or(
+          "score_status.is.null,score_status.eq.failed," +
+            `and(score_status.eq.scoring,scoring_started_at.lt.${staleBefore})`
+        )
+        .select("id")
+      if (error) throw error
+      return (data ?? []).length > 0
+    },
+    async saveScore(id, update) {
+      const done = update.status === "done"
+      const { data, error } = await db
+        .from("interviews")
+        .update({
+          score_status: update.status,
+          score: done ? update.score : null,
+          scorecard: done ? update.scorecard : null,
+          scored_at: done ? new Date().toISOString() : null,
+        })
+        .eq("id", id)
+        .select(COLUMNS)
+        .maybeSingle()
+      if (error) throw error
+      return (data as unknown as InterviewRow | null) ?? null
+    },
+    async sharedVerifications(candidateId) {
+      const { data, error } = await db
+        .from("interviews")
+        .select(COLUMNS)
+        .eq("candidate_id", candidateId)
+        .eq("kind", "verification")
+        .eq("status", "completed")
+        .eq("score_status", "done")
+        .eq("share_results", true)
+        .order("ended_at", { ascending: false })
+        .limit(5)
+      if (error) throw error
+      return (data ?? []) as unknown as InterviewRow[]
     },
     async logAiCall(row) {
       const { error } = await db.from("ai_calls").insert({

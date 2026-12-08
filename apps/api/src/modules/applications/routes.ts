@@ -3,6 +3,8 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod"
 import { z } from "zod"
 
 import { ApplicationStage, ApplyInput } from "../../shared/applications.js"
+import { InterviewTrack, SCORE_SKILLS, Scorecard, verifiedUntil } from "../../shared/interviews.js"
+import type { InterviewRow, InterviewStore } from "../interviews/store.js"
 import type { PostingStore } from "../postings/store.js"
 import type { RecruiterStore } from "../recruiters/store.js"
 import {
@@ -44,6 +46,43 @@ const Applicant = z.object({
   }),
 })
 
+/**
+ * The candidate's latest verification interview they share with recruiters
+ * (5.4, ADR 0013): the badge and the scores, never the transcript or coaching.
+ */
+const SharedInterview = z.object({
+  track: InterviewTrack,
+  endedAt: z.string(),
+  score: z.number(),
+  /** When "Lynx Verified" ends, or null if this interview doesn't give it (any more). */
+  verifiedUntil: z.string().nullable(),
+  skills: z.array(z.object({ skill: z.string(), label: z.string(), score: z.number() })),
+})
+
+export function toSharedInterview(row: InterviewRow): z.infer<typeof SharedInterview> | null {
+  const card = Scorecard.safeParse(row.scorecard)
+  const track = InterviewTrack.safeParse(row.track)
+  if (!card.success || !track.success || row.score === null || !row.ended_at) return null
+  const labels: Record<string, string> = SCORE_SKILLS[track.data]
+  return {
+    track: track.data,
+    endedAt: row.ended_at,
+    score: row.score,
+    verifiedUntil:
+      verifiedUntil({
+        kind: row.kind,
+        status: row.status,
+        score: row.score,
+        endedAt: row.ended_at,
+      })?.toISOString() ?? null,
+    skills: card.data.skills.map((s) => ({
+      skill: s.skill,
+      label: labels[s.skill] ?? s.skill,
+      score: s.score,
+    })),
+  }
+}
+
 const ApplicantDetails = Applicant.extend({
   jobTitle: z.string(),
   postingId: z.string(),
@@ -77,6 +116,8 @@ const ApplicantDetails = Applicant.extend({
       byCandidate: z.boolean(),
     })
   ),
+  /** Lynx's verification interview, when the candidate shares its results (5.4). */
+  interview: SharedInterview.nullable(),
 })
 
 const Notification = z.object({
@@ -127,6 +168,8 @@ type ApplicationRoutesOptions = {
   applicationStore: ApplicationStore | undefined
   recruiterStore: RecruiterStore | undefined
   postingStore: PostingStore | undefined
+  /** For shared interview results (5.4). */
+  interviewStore?: InterviewStore | undefined
 }
 
 /** Applying, the candidate's tracker, the recruiter's pipeline and notifications (chunk 4.3). */
@@ -139,6 +182,7 @@ export const applicationRoutes: FastifyPluginAsyncZod<ApplicationRoutesOptions> 
     applicationStore,
     recruiterStore,
     postingStore,
+    interviewStore,
   }
 ) => {
   const candidateOnly = [requireUser, requireCandidate]
@@ -397,6 +441,8 @@ export const applicationRoutes: FastifyPluginAsyncZod<ApplicationRoutesOptions> 
       if (!ctx) return reply
       const row = await ctx.applications.getForCompany(ctx.company.id, request.params.id)
       if (!row) return reply.code(404).send({ error: "not_found" })
+      const shared = (await interviewStore?.sharedVerifications(row.candidate_id)) ?? []
+      const interview = shared.map(toSharedInterview).find((i) => i !== null) ?? null
       return {
         application: {
           ...toApplicant(row),
@@ -429,6 +475,7 @@ export const applicationRoutes: FastifyPluginAsyncZod<ApplicationRoutesOptions> 
             at: e.created_at,
             byCandidate: e.by_candidate,
           })),
+          interview,
         },
       }
     }

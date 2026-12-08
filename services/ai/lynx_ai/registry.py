@@ -118,15 +118,19 @@ class ModelRegistry:
         provider = self.providers.get(provider_name)
         if provider is None or not model_name:
             raise ValueError(f"'{name}': declare provider '{provider_name}' under providers:")
+        from openai import AsyncOpenAI
         from pydantic_ai.models.openai import OpenAIChatModel
         from pydantic_ai.providers.openai import OpenAIProvider
 
         api_key = environ.get(provider.api_key_env)
         if not api_key:
             raise ValueError(f"'{name}': set the {provider.api_key_env} environment variable")
-        return OpenAIChatModel(
-            model_name, provider=OpenAIProvider(base_url=provider.base_url, api_key=api_key)
-        )
+        # No SDK retries (it retries a timed-out call twice by default, so a
+        # 120 s timeout could take 6 minutes): a slow or failing model goes
+        # straight to the next fallback, and run_task retries a transient
+        # failure of the whole chain once.
+        client = AsyncOpenAI(base_url=provider.base_url, api_key=api_key, max_retries=0)
+        return OpenAIChatModel(model_name, provider=OpenAIProvider(openai_client=client))
 
     def build(self, task: str) -> Model | str:
         """A Pydantic AI model for the task: one model, or a FallbackModel chain."""

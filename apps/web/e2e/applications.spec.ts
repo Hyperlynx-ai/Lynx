@@ -6,6 +6,7 @@ import {
   publishJob,
   recruiterWithCompany,
   seedParsedCv,
+  seedScoredInterview,
 } from "./helpers"
 
 /**
@@ -29,6 +30,8 @@ test("a candidate applies and the recruiter moves the application through the pi
   const candidate = await browser.newPage()
   const email = await onboardedCandidate(candidate, "Nia Candidate", "applies")
   await seedParsedCv(email)
+  // ...who shares a scored verification interview (5.4).
+  await seedScoredInterview(email)
   await candidate.goto("/app/opportunities?affiliated=1")
   await candidate.getByRole("link", { name: `View and apply: ${title}` }).click()
   await candidate.getByRole("link", { name: "Apply now" }).click()
@@ -57,6 +60,10 @@ test("a candidate applies and the recruiter moves the application through the pi
   await expect(drawer.getByText("Yes, from 5 January.")).toBeVisible()
   await expect(drawer.getByText("I build logistics reports today.")).toBeVisible()
   await expect(drawer.getByRole("button", { name: "Download CV" })).toBeVisible()
+  // Lynx's verification interview: the badge and scores, never the coaching.
+  await expect(drawer.getByText("Lynx Verified", { exact: true })).toBeVisible()
+  await expect(drawer.getByRole("img", { name: "Field knowledge: 4 out of 5" })).toBeVisible()
+  await expect(drawer.getByText(/window functions/)).toHaveCount(0)
   await drawer.getByRole("button", { name: "Shortlist" }).click()
   await expect(drawer.getByText("Shortlisted", { exact: true })).toBeVisible()
   await page.keyboard.press("Escape")

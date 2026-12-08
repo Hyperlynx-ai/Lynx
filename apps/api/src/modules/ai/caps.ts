@@ -12,6 +12,8 @@ export const DAILY_CAPS: Record<string, number> = {
   // One per interview (3 practice a day, verification every 30 days), with
   // room for an agent retry.
   interview_plan: 8,
+  // One per interview scored; retries after a failure count too.
+  interview_score: 6,
 }
 
 /** Tasks not listed get this cap. */

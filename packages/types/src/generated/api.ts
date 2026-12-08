@@ -4902,6 +4902,18 @@ export interface paths {
                                     at: string;
                                     byCandidate: boolean;
                                 }[];
+                                interview: {
+                                    /** @enum {string} */
+                                    track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                                    endedAt: string;
+                                    score: number;
+                                    verifiedUntil: string | null;
+                                    skills: {
+                                        skill: string;
+                                        label: string;
+                                        score: number;
+                                    }[];
+                                } | null;
                             };
                         };
                     };
@@ -5226,7 +5238,16 @@ export interface paths {
                                 endedAt: string | null;
                                 durationS: number | null;
                                 createdAt: string;
+                                /** @enum {string|null} */
+                                scoreStatus: "scoring" | "done" | "failed" | "skipped" | null;
+                                score: number | null;
+                                verifiedUntil: string | null;
                             }[];
+                            verified: {
+                                interviewId: string;
+                                score: number;
+                                until: string;
+                            } | null;
                         };
                     };
                 };
@@ -5301,6 +5322,10 @@ export interface paths {
                                 endedAt: string | null;
                                 durationS: number | null;
                                 createdAt: string;
+                                /** @enum {string|null} */
+                                scoreStatus: "scoring" | "done" | "failed" | "skipped" | null;
+                                score: number | null;
+                                verifiedUntil: string | null;
                             };
                             connection: {
                                 serverUrl: string;
@@ -5390,7 +5415,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One of the candidate's interviews, with its transcript */
+        /** One of the candidate's interviews, with its transcript and scorecard */
         get: {
             parameters: {
                 query?: never;
@@ -5423,12 +5448,34 @@ export interface paths {
                                 endedAt: string | null;
                                 durationS: number | null;
                                 createdAt: string;
+                                /** @enum {string|null} */
+                                scoreStatus: "scoring" | "done" | "failed" | "skipped" | null;
+                                score: number | null;
+                                verifiedUntil: string | null;
                                 transcript: {
                                     /** @enum {string} */
                                     role: "interviewer" | "candidate";
                                     text: string;
                                     at: number;
                                 }[];
+                                scorecard: {
+                                    overall: number;
+                                    skills: {
+                                        skill: string;
+                                        score: number;
+                                        evidence: string | null;
+                                        note: string;
+                                    }[];
+                                    strengths: string[];
+                                    improvements: string[];
+                                    questions: {
+                                        n: number;
+                                        topic: string;
+                                        stronger: string;
+                                    }[];
+                                    model: string;
+                                    rubric: string;
+                                } | null;
                             };
                         };
                     };
@@ -5470,6 +5517,154 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/interviews/{id}/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Score an ended interview (5.4). Runs once; the page calls it when the candidate opens the interview */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            interview: {
+                                id: string;
+                                /** @enum {string} */
+                                kind: "practice" | "verification" | "job";
+                                /** @enum {string} */
+                                track: "behavioral" | "technical" | "global_fit" | "career_coach";
+                                /** @enum {string} */
+                                status: "created" | "live" | "completed" | "no_show" | "failed" | "abandoned";
+                                shareResults: boolean;
+                                shareRecording: boolean;
+                                startedAt: string | null;
+                                endedAt: string | null;
+                                durationS: number | null;
+                                createdAt: string;
+                                /** @enum {string|null} */
+                                scoreStatus: "scoring" | "done" | "failed" | "skipped" | null;
+                                score: number | null;
+                                verifiedUntil: string | null;
+                                transcript: {
+                                    /** @enum {string} */
+                                    role: "interviewer" | "candidate";
+                                    text: string;
+                                    at: number;
+                                }[];
+                                scorecard: {
+                                    overall: number;
+                                    skills: {
+                                        skill: string;
+                                        score: number;
+                                        evidence: string | null;
+                                        note: string;
+                                    }[];
+                                    strengths: string[];
+                                    improvements: string[];
+                                    questions: {
+                                        n: number;
+                                        topic: string;
+                                        stronger: string;
+                                    }[];
+                                    model: string;
+                                    rubric: string;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -5536,6 +5731,130 @@ export interface paths {
                 };
                 /** @description Default Response */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agent/interviews/{id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The questions for this interview, from the candidate's profile and CV (5.3)
+         * @description Calls services/ai once (logged in ai_calls, counted against the candidate's daily cap). The agent uses its own plan when this fails.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            plan: {
+                                fieldOfWork: string;
+                                /** @enum {string} */
+                                level: "student" | "fresher" | "junior" | "mid" | "senior";
+                                strengths: string[];
+                                gaps: string[];
+                                claims: string[];
+                                questions: {
+                                    /** @enum {string} */
+                                    stage: "cv" | "track" | "motivation";
+                                    topic: string;
+                                    easier: string;
+                                    standard: string;
+                                    harder: string;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                502: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5686,6 +6005,32 @@ export interface paths {
                         }[];
                         durationS: number;
                         reason: string;
+                        plan?: {
+                            fieldOfWork: string;
+                            /** @enum {string} */
+                            level: "student" | "fresher" | "junior" | "mid" | "senior";
+                            strengths: string[];
+                            gaps: string[];
+                            claims: string[];
+                            questions: {
+                                /** @enum {string} */
+                                stage: "cv" | "track" | "motivation";
+                                topic: string;
+                                easier: string;
+                                standard: string;
+                                harder: string;
+                            }[];
+                            /** @enum {string} */
+                            source: "ai" | "fallback";
+                            asked: {
+                                n: number;
+                                topic: string;
+                                level: number;
+                                /** @enum {string} */
+                                previous: "strong" | "adequate" | "weak" | "none";
+                                at: number;
+                            }[];
+                        };
                     };
                 };
             };

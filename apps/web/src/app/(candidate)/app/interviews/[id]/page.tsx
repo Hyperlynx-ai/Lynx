@@ -8,6 +8,8 @@ import { Headline } from "@lynx/ui/components/headline"
 import { Notice } from "@lynx/ui/components/notice"
 import { EmptyState } from "@lynx/ui/components/states"
 
+import { ScoreRunner } from "@/components/interviews/score-runner"
+import { ScorecardView } from "@/components/interviews/scorecard"
 import { getInterview } from "@/lib/interviews/api"
 import { clock, day, STATUS_TONES, statusLabel } from "@/lib/interviews/copy"
 
@@ -24,7 +26,7 @@ const breadcrumb = (
   </p>
 )
 
-/** One interview: what it was, how it ended, and the transcript (roadmap 5.2). */
+/** One interview: what it was, how it ended, Lynx's scorecard (5.4) and the transcript (5.2). */
 export default async function InterviewPage({ params }: Props) {
   const { id } = await params
   const { data, status } = /^[0-9a-f-]{36}$/i.test(id)
@@ -81,6 +83,30 @@ export default async function InterviewPage({ params }: Props) {
           <Badge>Private</Badge>
         )}
       </p>
+
+      {i.status === "completed" || i.status === "abandoned" ? (
+        <section aria-labelledby="scorecard-heading" className="flex flex-col gap-gap-sm">
+          <h2 id="scorecard-heading" className="mt-4 text-heading text-text-primary">
+            Scorecard
+          </h2>
+          {i.scoreStatus === "done" && i.scorecard ? (
+            <ScorecardView
+              scorecard={i.scorecard}
+              track={i.track}
+              kind={i.kind}
+              verifiedUntil={i.verifiedUntil}
+              shared={i.shareResults}
+            />
+          ) : i.scoreStatus === "skipped" ? (
+            <EmptyState
+              title="Too short to score."
+              description="Lynx scores an interview once you've answered at least two questions. Your next interview gets a scorecard."
+            />
+          ) : (
+            <ScoreRunner interviewId={i.id} status={i.scoreStatus} />
+          )}
+        </section>
+      ) : null}
 
       <section aria-labelledby="transcript-heading" className="flex flex-col gap-gap-sm">
         <h2 id="transcript-heading" className="mt-4 text-heading text-text-primary">
