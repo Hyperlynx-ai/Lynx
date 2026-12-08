@@ -27,7 +27,12 @@ export const INTERVIEW_TRACKS = {
   technical: "Technical",
   global_fit: "Working abroad",
   career_coach: "Career coach",
+  /** About one job (5.7): its questions come from the job description. */
+  job: "Job",
 } as const
+
+/** The tracks a candidate picks on the interviews page; "job" starts from a job page. */
+export const CHOOSABLE_TRACKS = ["behavioral", "technical", "global_fit", "career_coach"] as const
 
 export const INTERVIEW_STATUSES = {
   created: "Starting",
@@ -47,16 +52,36 @@ export type InterviewTrack = z.infer<typeof InterviewTrack>
 export const InterviewStatus = z.enum(keys(INTERVIEW_STATUSES))
 export type InterviewStatus = z.infer<typeof InterviewStatus>
 
-/** What a candidate sends to start an interview (5.1; the consent screen comes in 5.2). */
-export const StartInterviewInput = z.object({
-  kind: z.enum(["practice", "verification"]),
-  track: InterviewTrack,
-  /** Lynx hears and sees the candidate: required (policy PRIV-03). */
-  consent: z.literal(true),
-  /** Verification only; practice interviews are never shared. */
-  shareResults: z.boolean().default(true),
-  shareRecording: z.boolean().default(false),
-})
+/**
+ * What a candidate sends to start an interview (5.1). A job interview (5.7)
+ * names the job from the feed: a practice interview for any job (track
+ * "job"), or the interview an affiliated job asks for before applying (kind
+ * "job").
+ */
+export const StartInterviewInput = z
+  .object({
+    kind: InterviewKind,
+    track: InterviewTrack,
+    /** The job in the feed (public.jobs), for the "job" track. */
+    jobId: z.uuid().optional(),
+    /** Lynx hears and sees the candidate: required (policy PRIV-03). */
+    consent: z.literal(true),
+    /** Verification only; practice interviews are never shared. */
+    shareResults: z.boolean().default(true),
+    shareRecording: z.boolean().default(false),
+  })
+  .refine((v) => (v.track === "job") === Boolean(v.jobId), {
+    message: "A job interview needs its job, and only a job interview has one",
+    path: ["jobId"],
+  })
+  .refine((v) => v.kind !== "job" || v.track === "job", {
+    message: "A job interview is on the job track",
+    path: ["track"],
+  })
+  .refine((v) => v.kind !== "verification" || v.track !== "job", {
+    message: "Verification interviews aren't about one job",
+    path: ["track"],
+  })
 export type StartInterviewInput = z.infer<typeof StartInterviewInput>
 
 export const TranscriptEntry = z.object({
@@ -170,6 +195,14 @@ export const SCORE_SKILLS = {
     job_search: "Job search approach",
     next_steps: "Next steps",
   },
+  /** About one job (5.7, owner 2026-12-09): measured against its description. */
+  job: {
+    communication: "Communication",
+    role_knowledge: "Knowledge for the role",
+    experience: "Relevant experience",
+    problem_solving: "Problem solving",
+    motivation: "Motivation for the role",
+  },
 } as const satisfies Record<InterviewTrack, Record<string, string>>
 
 /** A verification interview scoring this or more earns "Lynx Verified" (ADR 0013). */
@@ -220,7 +253,7 @@ export const Scorecard = z.object({
 export type Scorecard = z.infer<typeof Scorecard>
 
 /** The rubric's version: change it when SCORE_SKILLS or the scoring prompt changes. */
-export const SCORE_RUBRIC = "2026-12-07"
+export const SCORE_RUBRIC = "2026-12-09"
 
 /** The overall score: the average of the skill scores (1-5) times 20, so 3.5 is 70. */
 export function overallScore(skills: readonly { score: number }[]): number {
@@ -259,12 +292,13 @@ export function verifiedUntil(
 // Recordings (chunk 5.5, ADR 0013) ---------------------------------------------
 
 /**
- * Which interviews are recorded: verification only until there is paid
- * storage, then every interview (owner, 2026-12-08). Recording is part of
- * the verification consent: it can't be switched off (the badge always has
- * a recording an admin can review).
+ * Which interviews are recorded: verification and the job interviews
+ * recruiters ask for until there is paid storage, then every interview
+ * (owner, 2026-12-08 and 2026-12-09). Recording is part of their consent: it
+ * can't be switched off (an admin can always review what a recruiter or the
+ * badge relies on).
  */
-export const RECORDED_KINDS: readonly string[] = ["verification"]
+export const RECORDED_KINDS: readonly string[] = ["verification", "job"]
 export const isRecorded = (kind: string) => RECORDED_KINDS.includes(kind)
 
 /** Kept this long after the interview, then deleted (30 days until Supabase Pro, then 180). */
@@ -316,8 +350,8 @@ export type RecordingUploadInput = z.infer<typeof RecordingUploadInput>
 
 // Proctoring (chunk 5.6, ADR 0013) ---------------------------------------------
 
-/** Which interviews are proctored: verification only (owner, 2026-12-08). */
-export const PROCTORED_KINDS: readonly string[] = ["verification"]
+/** Which interviews are proctored: verification (owner, 2026-12-08) and job (2026-12-09). */
+export const PROCTORED_KINDS: readonly string[] = ["verification", "job"]
 export const isProctored = (kind: string) => PROCTORED_KINDS.includes(kind)
 
 /**
