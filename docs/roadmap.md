@@ -214,11 +214,11 @@ Every table has row-level security. Main tables:
 |---|---|---|---|
 | 0 | Foundations and production pipeline | none | Done |
 | 1 | Accounts, roles and app shells | 0 | Done (merge #60 to #64) |
-| 2 | Candidate onboarding, profile, CV and Lynx memory | 1 | Approved |
-| 3 | Jobs engine and opportunities feed | 1 | Approved |
+| 2 | Candidate onboarding, profile, CV and Lynx memory | 1 | Done |
+| 3 | Jobs engine and opportunities feed | 1 | Done |
 | 4 | Recruiter onboarding, jobs and applications | 1, 3 | Done |
-| 5 | AI interviews (voice, video, proctoring) | 2, 4 | In progress |
-| 6 | Recruiter candidate search | 4, 5 | Approved |
+| 5 | AI interviews (voice, video, proctoring) | 2, 4 | Built; the live test waits for the Gemini key (KL-36) |
+| 6 | Recruiter candidate search | 4, 5 | In progress |
 | 7 | Lynx assistant | 2, 3 | Approved |
 | 8 | Emails: job alerts and newsletter | 3 | Approved |
 | 9 | Hyperlynx Academy migration | 1 | Approved |
@@ -279,8 +279,8 @@ edit and download their CV.
 | 2.2 | `feat/p2-cv-parse` | Upload PDF or DOCX to the private `cvs` bucket. `services/ai` turns it into structured CV data (the model reads the file; plain-text extraction as fallback). Eval harness in `evals/` with synthetic CVs (never real people's data) and a parsing-accuracy eval. | Done |
 | 2.3 | `feat/p2-onboarding` | Three steps: (1) upload CV; (2) confirm profile: target roles, countries of interest, experience level, education, work authorization or visa status, pathway (internship, job switch, first job, higher education), phone or WhatsApp; (3) consent that approved recruiters can see the profile including contact details (can be hidden later), job alerts every 2 days, weekly newsletter. | Done |
 | 2.4 | `feat/p2-lynx-memory` | Profile page and "What Lynx knows about you": every fact with its source (CV, interview, chat, or the candidate), editable and deletable. "Tell Lynx more" box that turns free text into facts. Download my data. | Done |
-| 2.5 | `feat/p2-cv-editor` | Structured editor. AI edits from an instruction, shown as a before/after diff accepted or rejected per section. Tailor to a target role. Version history. Choose which version is used for matching. | In review |
-| 2.6 | `feat/p2-cv-export` | Three templates: an ATS-friendly classic (based on the prototype's "Jake's Resume" layout), modern, and compact. PDF and DOCX export. Templates may be adapted from an open-source resume builder after a license check. | In review |
+| 2.5 | `feat/p2-cv-editor` | Structured editor. AI edits from an instruction, shown as a before/after diff accepted or rejected per section. Tailor to a target role. Version history. Choose which version is used for matching. | Done (#71) |
+| 2.6 | `feat/p2-cv-export` | Three templates: an ATS-friendly classic (based on the prototype's "Jake's Resume" layout), modern, and compact. PDF and DOCX export. Templates may be adapted from an open-source resume builder after a license check. | Done (#72) |
 
 **Done when:** on production, a new candidate goes from CV upload to an
 AI-edited CV downloaded as PDF and DOCX.
@@ -298,10 +298,10 @@ internships and scholarships from many sources.
 | 3.2 | `feat/p3-scheduler` | GitHub Actions workflows (ADR 0011, replacing Inngest): daily ingestion of enabled sources, hourly "run now" requests, run logs. | Done |
 | 3.3 | `feat/p3-source-curated` | Import the team's Google Sheet (Opportunities and Jobs tabs). Admin screens to manage curated listings, replacing the sheet. | Done |
 | 3.4 | `feat/p3-sources-free-apis` | Free public APIs, each checked for terms and attribution before it is switched on: Arbeitnow, RemoteOK, Himalayas, Jobicy, and Reed (key). Dropped after the terms check: Remotive, The Muse, Careerjet; Adzuna and Jooble (no keys, owner). | Done |
-| 3.5 | `feat/p3-sources-ats` | Public company job boards on Greenhouse, Lever, Ashby, SmartRecruiters and Recruitee (Workable dropped: no public boards found), from an admin-managed company list (Admin -> Companies) seeded with 63 employers hiring in the UAE, Europe and India. "Run now" starts the workflow at once. | In review |
-| 3.6 | `feat/p3-sources-scrapers` | JobSpy (MIT) for LinkedIn, Indeed, Glassdoor and Naukri, each its own source, off until the owner switches it on (KL-27): public search pages only, no logged-in scraping, 30 rotating searches a run. Left out after testing: Google Jobs, Bayt, ZipRecruiter. If GitHub's IPs get blocked, move scrapers to a small always-on worker (decided at that point). | In review |
-| 3.7 | `feat/p3-matching` | Embeddings for jobs and candidates (NVIDIA nemotron-3.5-embed-1b, `halfvec(768)` in pgvector). Score = similarity + the prototype's field, skills and seniority signals, then the AI re-ranks the top 30 with a one-line "why it fits" (eval `job_rerank`: 1.0). Top 100 cached in `job_matches`; recomputed after the daily ingestion and within minutes when the profile changes. | In review |
-| 3.8 | `feat/p3-opportunities-feed` | `/app/opportunities`: Jobs, Internships and Scholarships tabs; cards with title, company, place, type, posted date, match label and Lynx's reason, source credit, **Affiliated** tag, "Apply on source"; search, country, field, remote and saved filters; save and hide. Ranked matches first, then the newest jobs in the candidate's countries. Home tile with the top match. | In review |
+| 3.5 | `feat/p3-sources-ats` | Public company job boards on Greenhouse, Lever, Ashby, SmartRecruiters and Recruitee (Workable dropped: no public boards found), from an admin-managed company list (Admin -> Companies) seeded with 63 employers hiring in the UAE, Europe and India. "Run now" starts the workflow at once. | Done (#78) |
+| 3.6 | `feat/p3-sources-scrapers` | JobSpy (MIT) for LinkedIn, Indeed, Glassdoor and Naukri, each its own source, off until the owner switches it on (KL-27): public search pages only, no logged-in scraping, 30 rotating searches a run. Left out after testing: Google Jobs, Bayt, ZipRecruiter. If GitHub's IPs get blocked, move scrapers to a small always-on worker (decided at that point). | Done (#79) |
+| 3.7 | `feat/p3-matching` | Embeddings for jobs and candidates (NVIDIA nemotron-3.5-embed-1b, `halfvec(768)` in pgvector). Score = similarity + the prototype's field, skills and seniority signals, then the AI re-ranks the top 30 with a one-line "why it fits" (eval `job_rerank`: 1.0). Top 100 cached in `job_matches`; recomputed after the daily ingestion and within minutes when the profile changes. | Done (#80) |
+| 3.8 | `feat/p3-opportunities-feed` | `/app/opportunities`: Jobs, Internships and Scholarships tabs; cards with title, company, place, type, posted date, match label and Lynx's reason, source credit, **Affiliated** tag, "Apply on source"; search, country, field, remote and saved filters; save and hide. Ranked matches first, then the newest jobs in the candidate's countries. Home tile with the top match. | Done (#81) |
 
 **Done when:** the production feed shows ranked opportunities from at least
 10 sources, refreshed daily.
@@ -340,8 +340,8 @@ trustworthy scorecard. This is the main selling point.
 | 5.4 | `feat/p5-scorecard` | Transcript evaluated in `services/ai`: rubric scores, strengths, gaps, overall score, quotes as evidence. "Lynx Verified" badge rules. Verification retake every 30 days; practice unlimited with a daily cap. Evals. | Done |
 | 5.5 | `feat/p5-recording` | With consent, the candidate's browser records the interview (camera and both voices, 480p) and uploads it to the private bucket (owner decision 2026-12-03, instead of LiveKit Egress). Playback through signed URLs. Kept 30 days until Supabase Pro, then 180. Verification interviews only until paid storage (owner, 2026-12-08). | Done |
 | 5.6 | `feat/p5-proctoring` | In the browser with MediaPipe: no face, more than one face, looking away, phone in view. Tab switches, leaving full screen, covered camera. Time-stamped events with snapshots, an integrity summary on the scorecard, and an admin review queue. Verification interviews only; candidates see calm notices and their flagged moments, recruiters the summary, an upheld review removes the badge (owner, 2026-12-08). | Done (#101) |
-| 5.7 | `feat/p5-job-interviews` | Job-specific interviews generated from the job description and the CV. Practice for any job; required for affiliated jobs when the recruiter switched it on; results attached to the application. Interview, then apply, one try per job (again only if it failed on our side); required ones recorded and proctored, no badge; recruiters see the scores and integrity summary only; five job skills (owner, 2026-12-09). | In review |
-| 5.8 | `feat/p5-avatar` (optional) | An AI interviewer with a video face (Anam or Tavus) behind a switch. Needs a paid key. | |
+| 5.7 | `feat/p5-job-interviews` | Job-specific interviews generated from the job description and the CV. Practice for any job; required for affiliated jobs when the recruiter switched it on; results attached to the application. Interview, then apply, one try per job (again only if it failed on our side); required ones recorded and proctored, no badge; recruiters see the scores and integrity summary only; five job skills (owner, 2026-12-09). | Done (#102) |
+| 5.8 | `feat/p5-avatar` (optional) | An AI interviewer with a video face (Anam or Tavus) behind a switch. Needs a paid key. | Left out for now (owner, ADR 0013) |
 
 **Done when:** on production, a candidate completes a video interview and
 gets a scorecard, and a recruiter sees the results the candidate chose to
@@ -349,13 +349,16 @@ share.
 
 ## Phase 6: Recruiter candidate search
 
+Design and the owner's answers to the Phase 6 questions (2026-12-09):
+[ADR 0014](decisions/0014-candidate-search.md).
+
 **Goal:** recruiters find and rank candidates with AI.
 
-| Chunk | Branch | What |
-|---|---|---|
-| 6.1 | `feat/p6-candidate-index` | Embeddings and searchable fields for candidates who are visible to recruiters. |
-| 6.2 | `feat/p6-search` | Plain-language search ("React developers in Dubai with 3+ years") turned into filters + similarity, then re-ranked by an LLM with reasons. Filters: country, level, skills, verified only, score range. "Top candidates" for each of the recruiter's jobs. |
-| 6.3 | `feat/p6-candidate-profile` | Full profile with contact details, CV download, interview results, Verified badge. Shortlists. Every profile view logged; a daily view quota per recruiter to stop bulk copying of candidate data. |
+| Chunk | Branch | What | Status |
+|---|---|---|---|
+| 6.1 | `feat/p6-candidate-index` | Embeddings and searchable fields for candidates who are visible to recruiters. Only those with a CV Lynx has read (owner, 2026-12-09); never their name, contact details or chat facts. | In review |
+| 6.2 | `feat/p6-search` | Plain-language search ("React developers in Dubai with 3+ years") turned into filters + similarity, then re-ranked by an LLM with reasons. Filters: country, level, skills, verified only, score range. "Top candidates" for each of the recruiter's jobs. Results name candidates by first name and initial (owner, 2026-12-09). | |
+| 6.3 | `feat/p6-candidate-profile` | Full profile with contact details, CV download, interview results, Verified badge. Shortlists. Every profile view logged; a daily view quota per recruiter to stop bulk copying of candidate data: 50 a day, applicants to their own jobs not counted; "Invite to apply" for candidates who hide their contact details (owner, 2026-12-09). | |
 
 **Done when:** a recruiter searches, sees ranked candidates with reasons and
 badges, and opens full profiles.
