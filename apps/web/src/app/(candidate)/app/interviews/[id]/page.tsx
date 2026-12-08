@@ -1,11 +1,12 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
-import { INTERVIEW_TRACKS, isProctored, isRecorded } from "@lynx/shared/interviews"
+import { isProctored, isRecorded } from "@lynx/shared/interviews"
 import { Badge } from "@lynx/ui/components/badge"
 import { Button } from "@lynx/ui/components/button"
 import { Headline } from "@lynx/ui/components/headline"
 import { Notice } from "@lynx/ui/components/notice"
+import { Panel } from "@lynx/ui/components/panel"
 import { EmptyState } from "@lynx/ui/components/states"
 
 import { IntegrityPanel } from "@/components/interviews/integrity-panel"
@@ -14,7 +15,7 @@ import { ScoreRunner } from "@/components/interviews/score-runner"
 import { ScorecardView } from "@/components/interviews/scorecard"
 import { SharingChoices } from "@/components/interviews/sharing-choices"
 import { getInterview } from "@/lib/interviews/api"
-import { clock, day, STATUS_TONES, statusLabel } from "@/lib/interviews/copy"
+import { clock, day, interviewTitle, STATUS_TONES, statusLabel } from "@/lib/interviews/copy"
 
 export const metadata: Metadata = { title: "Interview" }
 
@@ -32,7 +33,8 @@ const breadcrumb = (
 /**
  * One interview: what it was, how it ended, Lynx's scorecard (5.4), the
  * recording and sharing choices of a verification interview (5.5), what
- * proctoring noted (5.6), and the transcript (5.2).
+ * proctoring noted (5.6), the way back to the application for a job
+ * interview (5.7), and the transcript (5.2).
  */
 export default async function InterviewPage({ params }: Props) {
   const { id } = await params
@@ -66,7 +68,12 @@ export default async function InterviewPage({ params }: Props) {
 
   const i = data.interview
   const upheld = i.verificationHold === "upheld"
-  const kind = i.kind === "verification" ? "verification" : "practice"
+  const ended = i.status === "completed" || i.status === "abandoned"
+  // A job interview (5.7) unlocks the application once it ended.
+  const applyHref =
+    i.kind === "job" && i.job?.jobId && ended && i.startedAt
+      ? `/app/opportunities/${i.job.jobId}/apply`
+      : null
   const facts = [
     day(i.createdAt),
     i.durationS !== null ? `${Math.max(1, Math.round(i.durationS / 60))} min` : null,
@@ -78,8 +85,9 @@ export default async function InterviewPage({ params }: Props) {
       <Headline
         as="h1"
         size="title"
-        title={`${INTERVIEW_TRACKS[i.track]} ${kind} interview`}
-        lede={facts.join(" · ")}
+        title={interviewTitle(i)}
+        lede={[i.job?.company, ...facts].filter(Boolean).join(" · ")}
+        className="[overflow-wrap:anywhere]"
       />
       <p className="flex flex-wrap items-center gap-2">
         <Badge tone={STATUS_TONES[i.status]} dot>
@@ -87,12 +95,26 @@ export default async function InterviewPage({ params }: Props) {
         </Badge>
         {i.kind === "verification" ? (
           <Badge>{i.shareResults && !upheld ? "Shared with recruiters" : "Not shared"}</Badge>
+        ) : i.kind === "job" ? (
+          <Badge>Goes with your application</Badge>
         ) : (
           <Badge>Private</Badge>
         )}
       </p>
+      {applyHref ? (
+        <Panel className="flex flex-col gap-gap-sm">
+          <h2 className="text-heading text-text-primary">Continue your application</h2>
+          <p className="max-w-[62ch] text-body text-text-secondary">
+            {i.job?.company ?? "The company"} sees your scores and the integrity summary when you
+            apply. Your transcript, recording and Lynx&apos;s coaching stay with you.
+          </p>
+          <Button asChild className="self-start">
+            <Link href={applyHref}>Continue your application</Link>
+          </Button>
+        </Panel>
+      ) : null}
 
-      {i.status === "completed" || i.status === "abandoned" ? (
+      {ended ? (
         <section aria-labelledby="scorecard-heading" className="flex flex-col gap-gap-sm">
           <h2 id="scorecard-heading" className="mt-4 text-heading text-text-primary">
             Scorecard
@@ -132,7 +154,11 @@ export default async function InterviewPage({ params }: Props) {
           <h2 id="integrity-heading" className="mt-4 text-heading text-text-primary">
             Integrity
           </h2>
-          <IntegrityPanel proctoring={i.proctoring} live={i.status === "live"} />
+          <IntegrityPanel
+            proctoring={i.proctoring}
+            live={i.status === "live"}
+            forJob={i.kind === "job"}
+          />
         </section>
       ) : null}
 

@@ -1,5 +1,7 @@
 import { ArrowUpRight } from "lucide-react"
 
+import { INTERVIEW_MINUTES } from "@lynx/shared/interviews"
+
 import { Badge } from "@lynx/ui/components/badge"
 import { Card } from "@lynx/ui/components/card"
 import { Headline } from "@lynx/ui/components/headline"
@@ -32,6 +34,8 @@ export function JobView(props: {
   /** Shown when there is no description (external jobs). */
   noDescription?: React.ReactNode
   applying: React.ReactNode
+  /** Practising for this job with Lynx (5.7). */
+  practice?: React.ReactNode
   about?: JobViewCompany | null
   actions?: React.ReactNode
 }) {
@@ -84,6 +88,7 @@ export function JobView(props: {
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
           <Card className="gap-gap-sm">{props.applying}</Card>
+          {props.practice ? <Card className="gap-gap-sm">{props.practice}</Card> : null}
           {props.about ? (
             <Card className="gap-gap-sm">
               <div className="flex items-center gap-gap-sm">
@@ -137,8 +142,9 @@ export function ApplyingFacts({
       ) : null}
       {requireInterview ? (
         <p>
-          This job asks for a short Lynx interview. Until Lynx interviews launch, you can apply
-          without it.
+          This job asks for a {INTERVIEW_MINUTES}-minute Lynx interview before you apply. It&apos;s
+          recorded and proctored, and you get one try. The company sees your scores and integrity
+          summary with your application.
         </p>
       ) : null}
     </div>

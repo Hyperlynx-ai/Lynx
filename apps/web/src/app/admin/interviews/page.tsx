@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
-import { INTEGRITY_REVIEWS, INTERVIEW_TRACKS, PROCTORING_FLAGS } from "@lynx/shared/interviews"
+import { INTEGRITY_REVIEWS, PROCTORING_FLAGS } from "@lynx/shared/interviews"
 import { Badge } from "@lynx/ui/components/badge"
 import { Card } from "@lynx/ui/components/card"
 import { Headline } from "@lynx/ui/components/headline"
@@ -10,7 +10,7 @@ import { EmptyState } from "@lynx/ui/components/states"
 import { cn } from "@lynx/ui/lib/utils"
 
 import { getReviewQueue, type QueuedInterview } from "@/lib/interviews/admin-api"
-import { day } from "@/lib/interviews/copy"
+import { day, reviewLabel } from "@/lib/interviews/copy"
 
 export const metadata: Metadata = { title: "Admin · Interviews" }
 
@@ -115,7 +115,7 @@ export default async function AdminInterviewsPage({ searchParams }: Props) {
                     )}
                   </div>
                   <p className="text-small text-text-secondary">
-                    {INTERVIEW_TRACKS[i.track]} verification
+                    {reviewLabel(i)}
                     {i.endedAt ? ` · ${day(i.endedAt)}` : ""}
                     {i.durationS !== null
                       ? ` · ${Math.max(1, Math.round(i.durationS / 60))} min`

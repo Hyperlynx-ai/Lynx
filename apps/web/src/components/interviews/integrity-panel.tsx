@@ -12,24 +12,34 @@ import { FlaggedMoments } from "./flagged-moments"
 type Proctoring = NonNullable<InterviewDetail["proctoring"]>
 
 /**
- * What proctoring noted in a verification interview, as the candidate sees it
- * (chunk 5.6, owner 2026-12-08: notices and a summary): the integrity summary,
- * the Hyperlynx team's decision when there was one, and every flagged moment
- * with its picture. Flags never fail anyone on their own (AI-05).
+ * What proctoring noted in a verification or job interview, as the candidate
+ * sees it (chunk 5.6, owner 2026-12-08: notices and a summary): the integrity
+ * summary, the Hyperlynx team's decision when there was one, and every
+ * flagged moment with its picture. Flags never fail anyone on their own
+ * (AI-05). A job interview (5.7) gives no badge: what counts is what the
+ * company sees with the application.
  */
-export function IntegrityPanel({ proctoring, live }: { proctoring: Proctoring; live: boolean }) {
+export function IntegrityPanel({
+  proctoring,
+  live,
+  forJob = false,
+}: {
+  proctoring: Proctoring
+  live: boolean
+  forJob?: boolean
+}) {
   const p = proctoring
   const watched = p.checks.includes("face")
   return (
     <div className="flex flex-col gap-gap-sm">
-      <Summary proctoring={p} live={live} watched={watched} />
+      <Summary proctoring={p} live={live} watched={watched} forJob={forJob} />
       {p.review === "upheld" ? (
         <Notice title="The flags were upheld">
           {p.reviewNote ? <span className="block">{p.reviewNote}</span> : null}
           <span className="mt-2 block">
-            This interview doesn&apos;t give the Lynx Verified badge, and recruiters don&apos;t see
-            it. You can take another verification interview {VERIFICATION_EVERY_DAYS} days after
-            this one.
+            {forJob
+              ? "The company doesn't see this interview with your application."
+              : `This interview doesn't give the Lynx Verified badge, and recruiters don't see it. You can take another verification interview ${VERIFICATION_EVERY_DAYS} days after this one.`}
           </span>
         </Notice>
       ) : null}
@@ -53,10 +63,12 @@ function Summary({
   proctoring: p,
   live,
   watched,
+  forJob,
 }: {
   proctoring: Proctoring
   live: boolean
   watched: boolean
+  forJob: boolean
 }) {
   const line = (badge: ReactNode, text: string) => (
     <div className="flex flex-col gap-2">
@@ -77,7 +89,7 @@ function Summary({
       </Badge>,
       `The Hyperlynx team looked at the flagged moments${
         p.reviewedAt ? ` on ${day(p.reviewedAt)}` : ""
-      } and cleared them. Your score and badge count as usual.`
+      } and cleared them. ${forJob ? "Your scores count as usual." : "Your score and badge count as usual."}`
     )
   }
   if (p.review === "upheld") {
@@ -94,7 +106,7 @@ function Summary({
     case "minor":
       return line(
         <Badge dot>Minor flags</Badge>,
-        "A few short moments were noted. They don't affect your score or badge."
+        `A few short moments were noted. They don't affect your ${forJob ? "scores" : "score or badge"}.`
       )
     case "needs_review":
       return line(
@@ -105,7 +117,11 @@ function Summary({
           watched
             ? "Some moments need a person to look at them."
             : "The camera checks didn't run in your browser, so a person watches the recording instead."
-        } Until the Hyperlynx team has reviewed it, the Lynx Verified badge waits and recruiters see that it's under review. A flag never fails you on its own; the decision shows here.`
+        } ${
+          forJob
+            ? "Until the Hyperlynx team has reviewed it, the company sees that it's under review."
+            : "Until the Hyperlynx team has reviewed it, the Lynx Verified badge waits and recruiters see that it's under review."
+        } A flag never fails you on its own; the decision shows here.`
       )
     default:
       return line(<Badge dot>Not checked</Badge>, "This interview wasn't proctored.")

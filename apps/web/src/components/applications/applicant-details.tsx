@@ -57,9 +57,11 @@ function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
 
 /**
  * Everything the company sees about one applicant (applying is consent,
- * ADR 0012): stage and moves, contact details, profile, Lynx's verification
- * interview when the candidate shares it (5.4) with its recording (5.5) and
- * integrity summary (5.6), answers, the note, the CV sent and the history.
+ * ADR 0012): stage and moves, contact details, profile, the Lynx interview
+ * the job asked for (5.7: scores and integrity summary only), Lynx's
+ * verification interview when the candidate shares it (5.4) with its
+ * recording (5.5) and integrity summary (5.6), answers, the note, the CV
+ * sent and the history.
  */
 export function ApplicantDetails({ a }: { a: Details }) {
   const name = a.candidate.name ?? "This candidate"
@@ -148,8 +150,10 @@ export function ApplicantDetails({ a }: { a: Details }) {
         />
       </Section>
 
+      {a.jobInterview ? <JobInterviewSection i={a.jobInterview} /> : null}
+
       {a.interview ? (
-        <Section title="Lynx interview">
+        <Section title="Lynx verification interview">
           <p className="flex flex-wrap items-center gap-x-gap-sm gap-y-2">
             {a.interview.verifiedUntil ? (
               <Badge tone="accent" dot>
@@ -275,5 +279,64 @@ export function ApplicantDetails({ a }: { a: Details }) {
         </ol>
       </Section>
     </div>
+  )
+}
+
+const SCORE_WAITING: Record<string, string> = {
+  skipped: "Too short to score: the candidate said too little.",
+  failed: "Lynx couldn't score it yet. It tries again when the candidate opens it.",
+}
+
+/** The Lynx interview the job asked for (5.7, owner 2026-12-09): scores and the summary. */
+function JobInterviewSection({ i }: { i: NonNullable<Details["jobInterview"]> }) {
+  const minutes = i.durationS !== null ? Math.max(1, Math.round(i.durationS / 60)) : null
+  const facts = [
+    i.status === "abandoned" ? "Ended early" : "Completed",
+    minutes ? `${minutes} min` : null,
+    i.endedAt ? dateFormat.format(new Date(i.endedAt)) : null,
+  ].filter(Boolean)
+  return (
+    <Section title="Lynx interview for this job">
+      <p className="flex flex-wrap items-center gap-x-gap-sm gap-y-2">
+        {i.integrity ? (
+          <Badge tone={i.integrity === "under_review" ? "warning" : "neutral"} dot>
+            {RECRUITER_INTEGRITY[i.integrity]}
+          </Badge>
+        ) : null}
+        <span className="text-body text-text-secondary">
+          {i.score !== null ? (
+            <>
+              <span className="font-mono text-mono text-text-primary tabular">{i.score}</span> / 100
+              ·{" "}
+            </>
+          ) : null}
+          {facts.join(" · ")}
+        </span>
+      </p>
+      {i.skills.length ? (
+        <ul className="flex flex-col">
+          {i.skills.map((s) => (
+            <li
+              key={s.skill}
+              className="flex flex-wrap items-center justify-between gap-gap-sm border-b border-border-subtle py-2"
+            >
+              <span className="text-body text-text-primary">{s.label}</span>
+              <SkillMeter score={s.score} label={s.label} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-body text-text-secondary">
+          {SCORE_WAITING[i.scoreStatus ?? ""] ??
+            "Lynx scores it when the candidate opens their interview. Check back later."}
+        </p>
+      )}
+      <p className="text-small text-text-secondary">
+        Lynx asked about this job&apos;s description and the candidate&apos;s CV, and scored five
+        skills from 1 to 5. Integrity comes from proctoring in the candidate&apos;s browser;
+        anything serious is reviewed by a person at Hyperlynx. You don&apos;t see the transcript or
+        the recording. Use it as one input: you decide.
+      </p>
+    </Section>
   )
 }

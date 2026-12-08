@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { CANDIDATE_STAGES } from "@lynx/shared/applications"
+import { INTERVIEW_MINUTES } from "@lynx/shared/interviews"
 import { Button } from "@lynx/ui/components/button"
 import { Headline } from "@lynx/ui/components/headline"
 import { Notice } from "@lynx/ui/components/notice"
@@ -9,6 +10,7 @@ import { Panel } from "@lynx/ui/components/panel"
 import { EmptyState } from "@lynx/ui/components/states"
 
 import { ApplyForm } from "@/components/applications/apply-form"
+import { JobInterviewStep } from "@/components/jobs/job-interview"
 import { getApplyContext } from "@/lib/applications/api"
 
 export const metadata: Metadata = { title: "Apply" }
@@ -27,7 +29,11 @@ const toApplications = (
   </Button>
 )
 
-/** Applying to an affiliated job on Hyperlynx (roadmap 4.3). */
+/**
+ * Applying to an affiliated job on Hyperlynx (roadmap 4.3); a job that asks
+ * for a Lynx interview needs it first, and its scores go with the
+ * application (5.7).
+ */
 export default async function ApplyPage({ params }: Props) {
   const { id } = await params
   const { data, status } = /^[0-9a-f-]{36}$/i.test(id)
@@ -83,6 +89,19 @@ export default async function ApplyPage({ params }: Props) {
         description="Your opportunities have more like it."
       />
     )
+  } else if (data.job.requireInterview && !data.jobInterview?.taken) {
+    body = (
+      <Panel className="flex flex-col gap-gap-sm">
+        <h2 className="text-heading text-text-primary">Take the Lynx interview first</h2>
+        <p className="max-w-[62ch] text-body text-text-secondary">
+          {data.job.company} asks for a short interview with Lynx before you apply: about{" "}
+          {INTERVIEW_MINUTES}
+          minutes, recorded and proctored, and one try. They see your scores and integrity summary
+          with your application.
+        </p>
+        <JobInterviewStep jobId={id} company={data.job.company} interview={data.jobInterview} />
+      </Panel>
+    )
   } else if (data.cvVersions.length === 0) {
     body = (
       <EmptyState
@@ -124,9 +143,16 @@ export default async function ApplyPage({ params }: Props) {
           className="[overflow-wrap:anywhere]"
         />
       </div>
-      {data?.job.requireInterview && data.job.open && !data.existing ? (
-        <Notice title="This job asks for a Lynx interview">
-          Lynx interviews launch soon. Until then you can apply without one.
+      {data?.job.requireInterview && data.jobInterview?.taken && data.job.open && !data.existing ? (
+        <Notice title="Your Lynx interview goes with this application">
+          {data.job.company} sees your overall score, your skill scores and the integrity summary.
+          Never the transcript, the recording or Lynx&apos;s coaching.{" "}
+          <Link
+            href={`/app/interviews/${data.jobInterview.id}`}
+            className="text-text-primary underline"
+          >
+            See your interview
+          </Link>
         </Notice>
       ) : null}
       {body}
