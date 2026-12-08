@@ -4,7 +4,7 @@ Read this first if you are an agent (or a teammate) picking up the work. It
 summarises the state of the project, what comes next, how we work, and the
 traps we already fell into. Everything else lives in the repository:
 `AGENTS.md` (rules for every agent), `docs/roadmap.md` (all phases and
-chunks), `docs/known-limitations.md` (KL-01…KL-49), `docs/decisions/`
+chunks), `docs/known-limitations.md` (KL-01…KL-54), `docs/decisions/`
 (ADRs 0001–0013), `docs/policies/`, `infra/README.md` (accounts, projects,
 environment variables, workflows, Vercel quirks).
 
@@ -60,7 +60,7 @@ Inngest (ADR 0011).
   added, what was checked. End with the Claude Code line. Commits end with
   a `Co-Authored-By:` line for the agent.
 - **Log every limitation** you can't resolve now in
-  `docs/known-limitations.md` (next free number: **KL-50**) in the same PR.
+  `docs/known-limitations.md` (next free number: **KL-55**) in the same PR.
 - Update `docs/roadmap.md` chunk status (In review / Done) in each PR.
 - **Never edit a migration that was applied** (even locally merged ones):
   add a new one. `node scripts/check-migrations.mjs origin/main` checks it.
@@ -211,8 +211,14 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   candidate opens the ended interview (KL-43). 5.5 (verification interviews
   recorded in the browser at 480p, uploaded after the room, played through
   signed links, shared with recruiters only if the candidate chooses, deleted
-  after 30 days by a Vercel Cron job) is in review on `feat/p5-recording`;
-  the clean-up needs `CRON_SECRET` in `lynx-api` (KL-46 to KL-49).
+  after 30 days by a Vercel Cron job) is done (#100; `CRON_SECRET` is set
+  in `lynx-api`, KL-46 to KL-48). 5.6 (proctoring of verification
+  interviews in the browser with MediaPipe: faces, looking away, a phone, a
+  covered or switched-off camera, the tab, other windows and full screen;
+  flagged moments with small pictures; the integrity summary; the badge held
+  while flags need review; the admin review queue at `/admin/interviews`;
+  recruiters see the summary only) is in review on `feat/p5-proctoring`
+  (KL-50 to KL-54).
   The room and both modes are untested until the Gemini key arrives (KL-36,
   KL-42); don't spend LiveKit Inference credits on tests.
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)

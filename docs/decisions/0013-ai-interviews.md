@@ -149,6 +149,40 @@ small snapshots only at flagged moments, an integrity summary (clear, minor,
 needs review) on the scorecard, and an admin review queue; "needs review"
 holds the badge.
 
+Built in 5.6 (owner, 2026-12-08): only verification interviews are
+proctored, like recording. The candidate sees a calm notice in the room
+while a flag lasts, and the summary with every flagged moment on their
+interview page; recruiters see only the summary (clear, minor flags, under
+review, cleared after review), never the moments; flags an admin upholds
+mean no badge and nothing shared, the candidate reads why, and the usual
+30-day wait applies before a retake. In the room, once Lynx joins,
+`InterviewProctor` (`apps/web/src/lib/interviews/proctor.ts`) checks a
+320x180 copy of the camera once a second: a covered or dark camera
+(the camera check's light test), faces with MediaPipe BlazeFace (none, more
+than one, or the head turned: the nose far off the line between the eyes),
+and every other second a phone with EfficientDet-Lite0 (COCO's "cell
+phone"). It listens for the tab being hidden, another window taking focus
+and, when the interview started in full screen (verification asks for it),
+leaving full screen. A condition is flagged only once it has lasted the
+flag's `confirmS` (2 to 8 s, `PROCTORING_FLAGS`); camera flags keep a
+320x180 JPEG from that moment. When a moment ends it goes, with its time
+from the start of the recording, its length and the picture, to
+`POST /me/interviews/:id/proctoring/events` a few at a time, after
+`POST .../proctoring/start` said which checks the browser could run.
+Pictures are stored in the private `proctoring-snapshots` bucket at
+`<candidate>/<interview>-<event>.jpg` (removed with the account), linked for
+an hour, and deleted after 30 days by the daily clean-up; the moments stay.
+The API recomputes the summary (`integritySummary`) with each report and
+when the agent reports the end: "needs review" for a phone or another
+person even once, 60 s out of view (no face, covered or off), 120 s turned
+away, the tab hidden 30 s or 3 times, another window 60 s or 5 times, or
+when the camera checks never ran; leaving full screen is only ever minor.
+"Needs review" holds the badge (`verificationHold`) until an admin, at
+`/admin/interviews`, watches the recording from each moment and clears the
+flags or upholds them with a note for the candidate
+(`POST /admin/interviews/:id/review`). Consent version 2026-12-08.2 adds
+`interview_proctoring` for verification interviews.
+
 **Sharing** (owner): verification results are shared with recruiters by
 default (the candidate can switch it off); practice interviews are never
 shared; sharing the recording starts off. Each choice is a `consents` row.
@@ -168,7 +202,12 @@ exists. The video avatar (5.8) is left out for now.
   LiveKit Egress remains the upgrade path. Like the room, it is untested in
   a live interview (KL-47).
 - Free storage limits recordings to verification interviews, kept 30 days
-  (KL-48); the Hyperlynx team can't play them until 5.6 (KL-49).
+  (KL-48); the Hyperlynx team plays them on the review page (5.6).
+- Proctoring in the browser is a deterrent and a hint, not proof: it can be
+  fooled (KL-50), its detectors are simple (KL-51), it is untested in a live
+  room (KL-52), moments can be lost when the page closes (KL-53), and nobody
+  is told when an interview waits for review (KL-54). A person decides every
+  "needs review" (AI-05).
 - Planned questions depend on free NVIDIA NIM models (KL-41); when they are
   slow or down, interviews use Lynx's own questions and aren't grounded in
   the CV. The pipeline and OpenAI modes are as untested as Gemini Live
