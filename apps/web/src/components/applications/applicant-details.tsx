@@ -7,7 +7,7 @@ import {
   VISA_STATUSES,
 } from "@lynx/shared/candidate"
 import { CvData } from "@lynx/shared/cv"
-import { INTERVIEW_TRACKS, RECORDING_KEEP_DAYS } from "@lynx/shared/interviews"
+import { INTERVIEW_TRACKS, RECORDING_KEEP_DAYS, RECRUITER_INTEGRITY } from "@lynx/shared/interviews"
 import { Badge } from "@lynx/ui/components/badge"
 import { Notice } from "@lynx/ui/components/notice"
 
@@ -58,8 +58,8 @@ function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
 /**
  * Everything the company sees about one applicant (applying is consent,
  * ADR 0012): stage and moves, contact details, profile, Lynx's verification
- * interview when the candidate shares it (5.4) with its recording (5.5), answers, the note, the CV
- * sent and the history.
+ * interview when the candidate shares it (5.4) with its recording (5.5) and
+ * integrity summary (5.6), answers, the note, the CV sent and the history.
  */
 export function ApplicantDetails({ a }: { a: Details }) {
   const name = a.candidate.name ?? "This candidate"
@@ -156,6 +156,11 @@ export function ApplicantDetails({ a }: { a: Details }) {
                 Lynx Verified
               </Badge>
             ) : null}
+            {a.interview.integrity ? (
+              <Badge tone={a.interview.integrity === "under_review" ? "warning" : "neutral"} dot>
+                {RECRUITER_INTEGRITY[a.interview.integrity]}
+              </Badge>
+            ) : null}
             <span className="text-body text-text-secondary">
               <span className="font-mono text-mono text-text-primary tabular">
                 {a.interview.score}
@@ -177,7 +182,9 @@ export function ApplicantDetails({ a }: { a: Details }) {
           </ul>
           <p className="text-small text-text-secondary">
             Scored by Lynx from a spoken interview, each skill from 1 to 5. Lynx Verified means a
-            score of 70 or more in the last 12 months. Use it as one input: you decide.
+            score of 70 or more in the last 12 months. Integrity comes from proctoring in the
+            candidate&apos;s browser; anything serious is reviewed by a person at Hyperlynx before
+            the badge is given. Use it as one input: you decide.
           </p>
           {a.interview.recordingUrl ? (
             <div className="flex flex-col gap-2">
