@@ -108,7 +108,7 @@ export default async function RecruiterJobsPage() {
                         {job.status === "draft" ? null : (
                           <Link
                             href={`/recruiter/jobs/${job.id}/applicants`}
-                            aria-label={`${job.applicants} applicants for ${job.title}`}
+                            aria-label={`${job.applicants} ${job.applicants === 1 ? "applicant" : "applicants"} for ${job.title}`}
                             className="text-text-primary underline-offset-4 hover:underline"
                           >
                             {job.applicants}
