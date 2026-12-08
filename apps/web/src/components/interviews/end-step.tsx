@@ -10,6 +10,9 @@ import { LoadingState } from "@lynx/ui/components/states"
 
 import { interviewStatus } from "@/lib/interviews/actions"
 import { clock } from "@/lib/interviews/copy"
+import type { Recording } from "@/lib/interviews/recorder"
+
+import { RecordingUpload } from "./recording-upload"
 
 /** How the room closed, as the browser saw it. */
 export type EndReason = "lynx_left" | "lynx_missing" | "you_left" | "connection_lost"
@@ -56,9 +59,21 @@ const WAITING: Record<EndReason, { title: string; lede: string }> = {
 
 /**
  * After the room (roadmap 5.2): waits for Lynx's report, then says how the
- * interview ended and leads to the scorecard and transcript (5.4).
+ * interview ended and leads to the scorecard and transcript (5.4). A recorded
+ * interview's file uploads here (5.5).
  */
-export function EndStep({ interviewId, reason }: { interviewId: string; reason: EndReason }) {
+export function EndStep({
+  interviewId,
+  reason,
+  recorded = false,
+  recording = null,
+}: {
+  interviewId: string
+  reason: EndReason
+  /** The interview was meant to be recorded (verification). */
+  recorded?: boolean
+  recording?: Recording | null
+}) {
   const [result, setResult] = useState<{
     status: InterviewStatus
     durationS: number | null
@@ -100,6 +115,12 @@ export function EndStep({ interviewId, reason }: { interviewId: string; reason: 
         </p>
       ) : null}
       {!result && !gaveUp ? <LoadingState label="waiting for Lynx's report" /> : null}
+      {recording ? <RecordingUpload interviewId={interviewId} recording={recording} /> : null}
+      {recorded && !recording && reason !== "lynx_missing" ? (
+        <p className="text-body text-text-secondary">
+          No recording was made: your browser couldn&apos;t record this interview.
+        </p>
+      ) : null}
       {gaveUp ? (
         <p className="text-body text-text-secondary">
           Lynx is taking longer than usual. The transcript appears on the interview&apos;s page

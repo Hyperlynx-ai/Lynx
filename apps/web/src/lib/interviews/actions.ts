@@ -1,6 +1,13 @@
 "use server"
 
-import { type InterviewStatus, StartInterviewInput } from "@lynx/shared/interviews"
+import { revalidatePath } from "next/cache"
+
+import {
+  InterviewSharingInput,
+  type InterviewStatus,
+  RecordingUploadInput,
+  StartInterviewInput,
+} from "@lynx/shared/interviews"
 
 import { apiFetchAsUser } from "@/lib/api/server"
 
@@ -61,4 +68,65 @@ export async function scoreInterview(id: string): Promise<ScoreResult> {
   if (res.ok) return { ok: true }
   const body = (await res.json().catch(() => null)) as { error?: string } | null
   return { ok: false, error: body?.error ?? `http_${res.status}` }
+}
+
+export type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string }
+
+async function errorOf(res: Response) {
+  const body = (await res.json().catch(() => null)) as { error?: string } | null
+  return body?.error ?? `http_${res.status}`
+}
+
+/**
+ * A signed link to upload a verification interview's recording to (5.5).
+ * The browser then uploads the file straight to Storage (not through here:
+ * server actions and Vercel functions take a few MB at most).
+ */
+export async function startRecordingUpload(
+  id: string,
+  upload: RecordingUploadInput
+): Promise<ActionResult<{ uploadUrl: string }>> {
+  const parsed = RecordingUploadInput.safeParse(upload)
+  if (!parsed.success) return { ok: false, error: "too_large" }
+  const res = await apiFetchAsUser(`/me/interviews/${encodeURIComponent(id)}/recording`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(parsed.data),
+  })
+  if (!res.ok) return { ok: false, error: await errorOf(res) }
+  return { ok: true, data: (await res.json()) as { uploadUrl: string } }
+}
+
+/** Tells the API the upload finished, so it checks and keeps the recording (5.5). */
+export async function recordingSaved(id: string): Promise<ActionResult> {
+  const res = await apiFetchAsUser(`/me/interviews/${encodeURIComponent(id)}/recording/saved`, {
+    method: "POST",
+  })
+  return res.ok ? { ok: true, data: undefined } : { ok: false, error: await errorOf(res) }
+}
+
+/** Changes what recruiters see of a verification interview (5.5). */
+export async function updateSharing(
+  id: string,
+  sharing: InterviewSharingInput
+): Promise<ActionResult<{ shareResults: boolean; shareRecording: boolean }>> {
+  const parsed = InterviewSharingInput.safeParse(sharing)
+  if (!parsed.success) return { ok: false, error: "invalid_input" }
+  const res = await apiFetchAsUser(`/me/interviews/${encodeURIComponent(id)}/sharing`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(parsed.data),
+  })
+  if (!res.ok) return { ok: false, error: await errorOf(res) }
+  const data = (await res.json()) as {
+    interview: { shareResults: boolean; shareRecording: boolean }
+  }
+  revalidatePath(`/app/interviews/${id}`)
+  return {
+    ok: true,
+    data: {
+      shareResults: data.interview.shareResults,
+      shareRecording: data.interview.shareRecording,
+    },
+  }
 }

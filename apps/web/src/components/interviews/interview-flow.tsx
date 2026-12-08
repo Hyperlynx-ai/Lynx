@@ -3,7 +3,9 @@
 import dynamic from "next/dynamic"
 import { useState } from "react"
 
-import type { InterviewTrack } from "@lynx/shared/interviews"
+import { isRecorded, type InterviewTrack } from "@lynx/shared/interviews"
+
+import type { Recording } from "@/lib/interviews/recorder"
 
 import { ConsentStep, type ConsentChoices } from "./consent-step"
 import { DeviceCheck, type ChosenDevices } from "./device-check"
@@ -26,7 +28,7 @@ type Step =
       token: string
       devices: ChosenDevices
     }
-  | { name: "ended"; interviewId: string; reason: EndReason }
+  | { name: "ended"; interviewId: string; reason: EndReason; recording: Recording | null }
 
 /**
  * The interview, one step at a time on one page: the join token lives only
@@ -60,10 +62,20 @@ export function InterviewFlow({ kind, track }: { kind: Kind; track: InterviewTra
           serverUrl={step.serverUrl}
           token={step.token}
           devices={step.devices}
-          onEnded={(reason) => setStep({ name: "ended", interviewId: step.interviewId, reason })}
+          record={isRecorded(kind)}
+          onEnded={(reason, recording) =>
+            setStep({ name: "ended", interviewId: step.interviewId, reason, recording })
+          }
         />
       )
     case "ended":
-      return <EndStep interviewId={step.interviewId} reason={step.reason} />
+      return (
+        <EndStep
+          interviewId={step.interviewId}
+          reason={step.reason}
+          recorded={isRecorded(kind)}
+          recording={step.recording}
+        />
+      )
   }
 }
