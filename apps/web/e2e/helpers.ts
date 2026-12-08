@@ -136,6 +136,47 @@ export async function seedParsedCv(email: string) {
 }
 
 /**
+ * Lists a test candidate in recruiter search as the index run would (6.1),
+ * straight into the local database (the e2e stack has no embedding service):
+ * their latest CV, its search document and skills, and a placeholder
+ * embedding. The candidate must already be visible to recruiters.
+ */
+export async function seedSearchListing(
+  email: string,
+  listing: { headline: string; skills: string[]; years: number; document: string }
+) {
+  const admin = await localAdminClient()
+  const { data: users } = await admin.auth.admin.listUsers({ perPage: 1000 })
+  const user = users.users.find((u) => u.email === email)
+  if (!user) throw new Error(`no user ${email}`)
+  const { data: version, error: noCv } = await admin
+    .from("cv_versions")
+    .select("id")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single()
+  if (noCv) throw noCv
+  const { data, error } = await admin
+    .from("candidate_search")
+    .update({
+      listed: true,
+      cv_version_id: version.id,
+      headline: listing.headline,
+      skills: listing.skills,
+      years_experience: listing.years,
+      document: listing.document,
+      embedding: `[${Array.from({ length: 768 }, () => 0.1).join(",")}]`,
+      requested_at: null,
+      indexed_at: new Date().toISOString(),
+    })
+    .eq("user_id", user.id)
+    .select("user_id")
+  if (error) throw error
+  if (!data?.length) throw new Error(`${email} isn't visible to recruiters`)
+}
+
+/**
  * Seeds one job and ranks it as a strong match for a test user, straight into
  * the local database (the e2e stack runs no ingestion or matcher). Returns a
  * function that removes the job again (its match and saves go with it).

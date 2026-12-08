@@ -66,6 +66,16 @@ export default async function RecruiterHome() {
               action={live || drafts ? "See your jobs" : "Post a job"}
             />
             <HomeTile
+              title="Candidates"
+              status={
+                company.status === "approved"
+                  ? "Search people who chose to be visible to recruiters."
+                  : "Search opens once your company is approved."
+              }
+              href="/recruiter/search"
+              action="Search candidates"
+            />
+            <HomeTile
               title="Your company"
               status={`${company.name} · ${
                 company.status === "approved"
