@@ -73,5 +73,5 @@ forgotten: each item says what it affects and what unblocks it.
 | ID | Limitation | Resolved in |
 |---|---|---|
 | KL-17 | `gemini-3.8-flash` overloaded | Superseded: NVIDIA NIM became the primary provider and 3.8 isn't used (2.5 PR). |
-| KL-45 | The badge didn't wait for proctoring | Proctoring holds "Lynx Verified" while flags need review, and an upheld review removes it (5.6 PR). |
-| KL-49 | The Hyperlynx team couldn't watch recordings | The admin review page plays the recording with each flagged moment one click away (5.6 PR). |
+| KL-45 | The badge didn't wait for proctoring | Proctoring holds "Lynx Verified" while flags need review, and an upheld review removes it (#101). |
+| KL-49 | The Hyperlynx team couldn't watch recordings | The admin review page plays the recording with each flagged moment one click away (#101). |
