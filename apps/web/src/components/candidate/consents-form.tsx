@@ -56,7 +56,7 @@ export function ConsentsForm({
         <Checkbox
           className="pl-7"
           label="Also show them my email and phone"
-          description="So they can contact you directly. Without this, they contact you through Hyperlynx."
+          description="So they can contact you directly. Without this, they can only invite you to apply for a job, and you choose whether to."
           checked={values.visibleToRecruiters && values.showContactToRecruiters}
           disabled={!values.visibleToRecruiters}
           onChange={(e) => set("showContactToRecruiters", e.target.checked)}

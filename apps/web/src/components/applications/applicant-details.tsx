@@ -32,7 +32,7 @@ const HISTORY: Record<string, string> = {
   withdrawn: "Withdrew the application",
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-gap-sm border-t border-border pt-gap-md">
       <h3 className="text-label text-text-primary">{title}</h3>
@@ -41,7 +41,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
+export function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
   const shown = rows.filter(([, value]) => value !== null && value !== "" && value !== undefined)
   return (
     <dl className="grid gap-x-gap-md gap-y-2 text-body sm:grid-cols-[9rem_minmax(0,1fr)]">
@@ -66,7 +66,6 @@ function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
 export function ApplicantDetails({ a }: { a: Details }) {
   const name = a.candidate.name ?? "This candidate"
   const cv = a.cv ? CvData.safeParse(a.cv.data) : null
-  const digits = a.contact.phone?.replace(/[^\d]/g, "") ?? ""
 
   return (
     <div className="flex flex-col gap-gap-md">
@@ -96,44 +95,7 @@ export function ApplicantDetails({ a }: { a: Details }) {
       </div>
 
       <Section title="Contact">
-        <Facts
-          rows={[
-            [
-              "Email",
-              a.contact.email ? (
-                <a
-                  href={`mailto:${a.contact.email}`}
-                  className="underline-offset-4 hover:underline"
-                >
-                  {a.contact.email}
-                </a>
-              ) : null,
-            ],
-            [
-              "Phone",
-              a.contact.phone ? (
-                <span className="flex flex-wrap items-center gap-x-gap-sm">
-                  <a
-                    href={`tel:${a.contact.phone.replace(/\s/g, "")}`}
-                    className="font-mono text-mono underline-offset-4 hover:underline"
-                  >
-                    {a.contact.phone}
-                  </a>
-                  {a.contact.phoneIsWhatsapp && digits ? (
-                    <a
-                      href={`https://wa.me/${digits}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-small text-text-secondary underline-offset-4 hover:text-text-primary hover:underline"
-                    >
-                      WhatsApp
-                    </a>
-                  ) : null}
-                </span>
-              ) : null,
-            ],
-          ]}
-        />
+        <ContactFacts contact={a.contact} />
       </Section>
 
       <Section title="Profile">
@@ -152,63 +114,7 @@ export function ApplicantDetails({ a }: { a: Details }) {
 
       {a.jobInterview ? <JobInterviewSection i={a.jobInterview} /> : null}
 
-      {a.interview ? (
-        <Section title="Lynx verification interview">
-          <p className="flex flex-wrap items-center gap-x-gap-sm gap-y-2">
-            {a.interview.verifiedUntil ? (
-              <Badge tone="accent" dot>
-                Lynx Verified
-              </Badge>
-            ) : null}
-            {a.interview.integrity ? (
-              <Badge tone={a.interview.integrity === "under_review" ? "warning" : "neutral"} dot>
-                {RECRUITER_INTEGRITY[a.interview.integrity]}
-              </Badge>
-            ) : null}
-            <span className="text-body text-text-secondary">
-              <span className="font-mono text-mono text-text-primary tabular">
-                {a.interview.score}
-              </span>{" "}
-              / 100 · {INTERVIEW_TRACKS[a.interview.track]} verification interview,{" "}
-              {dateFormat.format(new Date(a.interview.endedAt))}
-            </span>
-          </p>
-          <ul className="flex flex-col">
-            {a.interview.skills.map((s) => (
-              <li
-                key={s.skill}
-                className="flex flex-wrap items-center justify-between gap-gap-sm border-b border-border-subtle py-2"
-              >
-                <span className="text-body text-text-primary">{s.label}</span>
-                <SkillMeter score={s.score} label={s.label} />
-              </li>
-            ))}
-          </ul>
-          <p className="text-small text-text-secondary">
-            Scored by Lynx from a spoken interview, each skill from 1 to 5. Lynx Verified means a
-            score of 70 or more in the last 12 months. Integrity comes from proctoring in the
-            candidate&apos;s browser; anything serious is reviewed by a person at Hyperlynx before
-            the badge is given. Use it as one input: you decide.
-          </p>
-          {a.interview.recordingUrl ? (
-            <div className="flex flex-col gap-2">
-              <video
-                controls
-                playsInline
-                preload="metadata"
-                src={a.interview.recordingUrl}
-                aria-label="Recording of the candidate's interview"
-                className="aspect-video w-full border border-border bg-surface"
-              />
-              <p className="text-small text-text-secondary">
-                The candidate chose to share this recording. It&apos;s kept for{" "}
-                {RECORDING_KEEP_DAYS} days after the interview; reopen the applicant if it stops
-                playing.
-              </p>
-            </div>
-          ) : null}
-        </Section>
-      ) : null}
+      {a.interview ? <VerificationInterview i={a.interview} /> : null}
 
       {a.answers.length ? (
         <Section title="Answers">
@@ -279,6 +185,113 @@ export function ApplicantDetails({ a }: { a: Details }) {
         </ol>
       </Section>
     </div>
+  )
+}
+
+/** Email, phone (mono) and a WhatsApp link, as far as the candidate shares them. */
+export function ContactFacts({
+  contact,
+}: {
+  contact: { email: string | null; phone: string | null; phoneIsWhatsapp: boolean }
+}) {
+  const digits = contact.phone?.replace(/[^\d]/g, "") ?? ""
+  return (
+    <Facts
+      rows={[
+        [
+          "Email",
+          contact.email ? (
+            <a href={`mailto:${contact.email}`} className="underline-offset-4 hover:underline">
+              {contact.email}
+            </a>
+          ) : null,
+        ],
+        [
+          "Phone",
+          contact.phone ? (
+            <span className="flex flex-wrap items-center gap-x-gap-sm">
+              <a
+                href={`tel:${contact.phone.replace(/\s/g, "")}`}
+                className="font-mono text-mono underline-offset-4 hover:underline"
+              >
+                {contact.phone}
+              </a>
+              {contact.phoneIsWhatsapp && digits ? (
+                <a
+                  href={`https://wa.me/${digits}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-small text-text-secondary underline-offset-4 hover:text-text-primary hover:underline"
+                >
+                  WhatsApp
+                </a>
+              ) : null}
+            </span>
+          ) : null,
+        ],
+      ]}
+    />
+  )
+}
+
+/**
+ * Lynx's verification interview the candidate shares (5.4): the badge, the
+ * integrity summary (5.6), the scores and the recording when shared (5.5).
+ */
+export function VerificationInterview({ i }: { i: NonNullable<Details["interview"]> }) {
+  return (
+    <Section title="Lynx verification interview">
+      <p className="flex flex-wrap items-center gap-x-gap-sm gap-y-2">
+        {i.verifiedUntil ? (
+          <Badge tone="accent" dot>
+            Lynx Verified
+          </Badge>
+        ) : null}
+        {i.integrity ? (
+          <Badge tone={i.integrity === "under_review" ? "warning" : "neutral"} dot>
+            {RECRUITER_INTEGRITY[i.integrity]}
+          </Badge>
+        ) : null}
+        <span className="text-body text-text-secondary">
+          <span className="font-mono text-mono text-text-primary tabular">{i.score}</span> / 100 ·{" "}
+          {INTERVIEW_TRACKS[i.track]} verification interview,{" "}
+          {dateFormat.format(new Date(i.endedAt))}
+        </span>
+      </p>
+      <ul className="flex flex-col">
+        {i.skills.map((s) => (
+          <li
+            key={s.skill}
+            className="flex flex-wrap items-center justify-between gap-gap-sm border-b border-border-subtle py-2"
+          >
+            <span className="text-body text-text-primary">{s.label}</span>
+            <SkillMeter score={s.score} label={s.label} />
+          </li>
+        ))}
+      </ul>
+      <p className="text-small text-text-secondary">
+        Scored by Lynx from a spoken interview, each skill from 1 to 5. Lynx Verified means a score
+        of 70 or more in the last 12 months. Integrity comes from proctoring in the candidate&apos;s
+        browser; anything serious is reviewed by a person at Hyperlynx before the badge is given.
+        Use it as one input: you decide.
+      </p>
+      {i.recordingUrl ? (
+        <div className="flex flex-col gap-2">
+          <video
+            controls
+            playsInline
+            preload="metadata"
+            src={i.recordingUrl}
+            aria-label="Recording of the candidate's interview"
+            className="aspect-video w-full border border-border bg-surface"
+          />
+          <p className="text-small text-text-secondary">
+            The candidate chose to share this recording. It&apos;s kept for {RECORDING_KEEP_DAYS}{" "}
+            days after the interview; reload the page if it stops playing.
+          </p>
+        </div>
+      ) : null}
+    </Section>
   )
 }
 
