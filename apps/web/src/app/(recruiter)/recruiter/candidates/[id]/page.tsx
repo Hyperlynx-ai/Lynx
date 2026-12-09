@@ -141,10 +141,7 @@ export default async function CandidateProfilePage({ params, searchParams }: Pro
     p.yearsExperience !== null
       ? `${yearsText(p.yearsExperience)} (from the CV)`
       : label(EXPERIENCE_LEVELS, p.experienceLevel)
-  const excluded = [
-    ...p.invites.map((i) => i.postingId),
-    ...p.applications.filter((a) => !a.withdrawn).map((a) => a.postingId),
-  ]
+  const excluded = [...p.invites.map((i) => i.postingId), ...p.applications.map((a) => a.postingId)]
 
   return (
     <div className="flex flex-col gap-gap-md">
