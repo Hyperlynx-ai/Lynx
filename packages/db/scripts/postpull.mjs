@@ -13,6 +13,26 @@ const dir = join(import.meta.dirname, "..", "src", "generated")
 
 const schemaPath = join(dir, "schema.ts")
 let schema = readFileSync(schemaPath, "utf8")
+// drizzle-kit 0.31 writes a column's empty-string default ('') as `.default(')`,
+// which doesn't compile (job_postings.description).
+if (schema.includes(".default(')")) {
+  schema = schema.replaceAll(".default(')", ".default('')")
+  writeFileSync(schemaPath, schema)
+}
+// It can't read pgvector's halfvec(n) either (the search and matching
+// embeddings) and writes `unknown(...)`; drizzle-orm has the type.
+const halfvecColumn =
+  /([ \t]*)\/\/ TODO: failed to parse database type 'halfvec\((\d+)\)'\n[ \t]*(\w+): unknown\("([^"]+)"\)/g
+if (halfvecColumn.test(schema)) {
+  schema = schema
+    .replace(halfvecColumn, '$1$3: halfvec("$4", { dimensions: $2 })')
+    .replace(/import \{ ([^}]*) \} from "drizzle-orm\/pg-core"/, (line, names) =>
+      names.split(", ").includes("halfvec")
+        ? line
+        : `import { ${names}, halfvec } from "drizzle-orm/pg-core"`
+    )
+  writeFileSync(schemaPath, schema)
+}
 if (schema.includes("[users.id]") && !schema.includes("drizzle-orm/supabase")) {
   const header = [
     'import { authUsers } from "drizzle-orm/supabase"',
