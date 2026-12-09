@@ -1,6 +1,6 @@
 -- Run with: pnpm db:test
 begin;
-select plan(30);
+select plan(38);
 
 -- Synthetic users only (policy PRIV-01).
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -100,18 +100,29 @@ select throws_ok(
   'recruiters of companies waiting for approval open nothing');
 
 -- Shortlists: shared by the company, read live.
-insert into public.shortlists (id, company_id, created_by, name)
-select 'f2000000-0000-0000-0000-000000000001', id, 'f0000000-0000-0000-0000-000000000001', 'Analysts'
-from public.companies where email_domain = 'profile-co.test';
-insert into public.shortlist_candidates (shortlist_id, candidate_id) values
-  ('f2000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-000000000003'),
-  ('f2000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-000000000004'),
-  ('f2000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-000000000007');
+select public.shortlist_create('f0000000-0000-0000-0000-000000000001', ' Analysts ', 1) as list \gset
+select is((select name from public.shortlists where id = :'list'), 'Analysts',
+  'a recruiter creates a shortlist for the company');
+select throws_ok($$ select public.shortlist_create('f0000000-0000-0000-0000-000000000001', 'More', 1) $$,
+  'P0001', 'shortlist_limit', 'up to the company''s limit of lists');
+create function pg_temp.add(list uuid, candidate text, who text default 'f0000000-0000-0000-0000-000000000001')
+returns text language sql as $$ select public.shortlist_add(list, candidate::uuid, who::uuid, 2) $$;
+select is(pg_temp.add(:'list', 'f0000000-0000-0000-0000-000000000003'), 'added', 'and adds a candidate');
+select is(pg_temp.add(:'list', 'f0000000-0000-0000-0000-000000000003'), 'exists', 'once');
+select is(pg_temp.add(:'list', 'f0000000-0000-0000-0000-000000000007'), 'not_found',
+  'only candidates who can be found');
+select is(pg_temp.add(:'list', 'f0000000-0000-0000-0000-000000000004', 'f0000000-0000-0000-0000-000000000002'),
+  'not_found', 'other companies can''t add to it');
+select is(pg_temp.add(:'list', 'f0000000-0000-0000-0000-000000000004'), 'added', 'a second candidate');
+select is(pg_temp.add(:'list', 'f0000000-0000-0000-0000-000000000006'), 'full', 'up to the list''s limit');
+-- Uma was findable when she was added, and isn't any more.
+insert into public.shortlist_candidates (shortlist_id, candidate_id)
+  values (:'list', 'f0000000-0000-0000-0000-000000000007');
 select is((select array_agg(short_name order by short_name)
-           from public.shortlist_page('f2000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-000000000001')),
+           from public.shortlist_page(:'list', 'f0000000-0000-0000-0000-000000000001')),
   array['Nia B.', 'Oli'], 'a shortlist shows findable candidates by first name and initial');
 select is((select count(*)::int
-           from public.shortlist_page('f2000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-000000000002')),
+           from public.shortlist_page(:'list', 'f0000000-0000-0000-0000-000000000002')),
   0, 'other companies can''t read it');
 select is((select candidates from public.shortlist_summaries('f0000000-0000-0000-0000-000000000001')), 2,
   'the count leaves out candidates who can''t be found');

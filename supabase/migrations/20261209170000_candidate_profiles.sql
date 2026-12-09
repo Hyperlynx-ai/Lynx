@@ -262,6 +262,74 @@ as $$
   order by sc.created_at desc;
 $$;
 
+-- Creates a shortlist for p_recruiter's company; raises shortlist_limit when
+-- the company already has p_max.
+create function public.shortlist_create(p_recruiter uuid, p_name text, p_max integer)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_company uuid := public.recruiter_approved_company(p_recruiter);
+  v_id uuid;
+begin
+  if v_company is null then
+    raise exception 'company_not_approved' using errcode = '42501';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('shortlists:' || v_company, 0));
+  if (select count(*) from public.shortlists s where s.company_id = v_company) >= greatest(p_max, 0) then
+    raise exception 'shortlist_limit' using errcode = 'P0001';
+  end if;
+  insert into public.shortlists (company_id, created_by, name)
+  values (v_company, p_recruiter, trim(p_name))
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- Adds p_candidate to one of the company's shortlists. Returns 'added',
+-- 'exists', 'full' (it holds p_max candidates) or 'not_found' (no such list
+-- in the company, or the candidate can't be found).
+create function public.shortlist_add(
+  p_shortlist uuid, p_candidate uuid, p_recruiter uuid, p_max integer
+)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_company uuid := public.recruiter_approved_company(p_recruiter);
+begin
+  if v_company is null then
+    raise exception 'company_not_approved' using errcode = '42501';
+  end if;
+  -- Locks the list, so two additions can't both take its last place.
+  perform 1 from public.shortlists s
+  where s.id = p_shortlist and s.company_id = v_company
+  for update;
+  if not found or p_candidate = p_recruiter or not public.candidate_listed(p_candidate) then
+    return 'not_found';
+  end if;
+  if exists (
+    select 1 from public.shortlist_candidates sc
+    where sc.shortlist_id = p_shortlist and sc.candidate_id = p_candidate
+  ) then
+    return 'exists';
+  end if;
+  if (
+    select count(*) from public.shortlist_candidates sc where sc.shortlist_id = p_shortlist
+  ) >= greatest(p_max, 0) then
+    return 'full';
+  end if;
+  insert into public.shortlist_candidates (shortlist_id, candidate_id, added_by)
+  values (p_shortlist, p_candidate, p_recruiter);
+  update public.shortlists set updated_at = now() where id = p_shortlist;
+  return 'added';
+end;
+$$;
+
 -- The company's shortlists with how many findable candidates each holds.
 create function public.shortlist_summaries(p_recruiter uuid)
 returns table (id uuid, name text, candidates integer, updated_at timestamptz)
@@ -359,6 +427,8 @@ revoke execute on function
   public.candidate_listed(uuid),
   public.candidate_profile_quota(uuid),
   public.candidate_profile_open(uuid, uuid, uuid, integer),
+  public.shortlist_create(uuid, text, integer),
+  public.shortlist_add(uuid, uuid, uuid, integer),
   public.shortlist_page(uuid, uuid),
   public.shortlist_summaries(uuid),
   public.candidate_invite(uuid, uuid, uuid, integer)
@@ -367,6 +437,8 @@ from public, anon, authenticated;
 grant execute on function
   public.candidate_profile_quota(uuid),
   public.candidate_profile_open(uuid, uuid, uuid, integer),
+  public.shortlist_create(uuid, text, integer),
+  public.shortlist_add(uuid, uuid, uuid, integer),
   public.shortlist_page(uuid, uuid),
   public.shortlist_summaries(uuid),
   public.candidate_invite(uuid, uuid, uuid, integer)
