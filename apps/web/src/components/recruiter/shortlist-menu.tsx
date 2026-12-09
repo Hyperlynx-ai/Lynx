@@ -45,16 +45,19 @@ export function ShortlistMenu({
 
   useEffect(() => {
     if (!open) return
-    const outside = (event: PointerEvent) => {
+    // On click, not pointerdown: closing the menu can shorten the page, and
+    // a page that moves between press and release loses the click (on
+    // "View profile", say).
+    const outside = (event: MouseEvent) => {
       if (!box.current?.contains(event.target as Node)) setOpen(false)
     }
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false)
     }
-    document.addEventListener("pointerdown", outside)
+    document.addEventListener("click", outside)
     document.addEventListener("keydown", escape)
     return () => {
-      document.removeEventListener("pointerdown", outside)
+      document.removeEventListener("click", outside)
       document.removeEventListener("keydown", escape)
     }
   }, [open])
