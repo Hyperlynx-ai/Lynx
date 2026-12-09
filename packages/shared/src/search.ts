@@ -85,6 +85,21 @@ export const SearchView = z.object({
 })
 export type SearchView = z.infer<typeof SearchView>
 
+/**
+ * Full profiles (chunk 6.3, ADR 0014): a recruiter may open this many
+ * different candidates in any 24 hours (owner, 2026-12-09). Reopening one
+ * already opened in that time is free; applicants to their company never count.
+ */
+export const PROFILE_VIEWS_PER_DAY = 50
+/** Invitations to apply a recruiter may send in any 24 hours. */
+export const INVITES_PER_DAY = 50
+/** Shortlists a company may keep, and candidates per shortlist. */
+export const SHORTLISTS_MAX = 100
+export const SHORTLIST_CANDIDATES_MAX = 200
+
+export const ShortlistInput = z.object({ name: z.string().trim().min(1).max(80) })
+export type ShortlistInput = z.infer<typeof ShortlistInput>
+
 /** Lynx's fit as a label: strong 80+, good 60-79, partial 40-59, else none. */
 export function fitLabel(fit: number | null): "strong" | "good" | "partial" | null {
   if (fit === null) return null
