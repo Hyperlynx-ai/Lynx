@@ -41,6 +41,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Supabase's local ports (54320-54329) sit inside Linux's range for
+      # outgoing connections (32768-60999). While Docker pulls the images, one
+      # of those connections can take 54322 just before the database binds
+      # it, and the stack fails with "address already in use". Reserving the
+      # range keeps it for Supabase.
+      - name: Keep Supabase's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - name: Start the local Supabase stack (Docker)
         run: pnpm db:start
 

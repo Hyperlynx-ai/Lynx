@@ -53,13 +53,16 @@ jobs:
             echo "go=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # GitHub's release downloads sometimes answer 403 or 5xx for a moment
+      # (2026-12-09), so each download is tried up to five times.
       - name: Install the LiveKit CLI
         if: steps.ready.outputs.go == 'true'
         run: |
           archive="lk_${LK_VERSION}_linux_amd64.tar.gz"
           base="https://github.com/livekit/livekit-cli/releases/download/v${LK_VERSION}"
-          curl -fsSLO "$base/$archive"
-          curl -fsSL "$base/checksums.txt" | grep " $archive\$" | sha256sum -c -
+          fetch() { curl -fsSL --retry 4 --retry-all-errors --retry-delay 5 "$@"; }
+          fetch -O "$base/$archive"
+          fetch "$base/checksums.txt" | grep " $archive\$" | sha256sum -c -
           tar -xzf "$archive" lk
           sudo mv lk /usr/local/bin/lk
           lk --version
