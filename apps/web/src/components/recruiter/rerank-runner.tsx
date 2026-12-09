@@ -6,7 +6,18 @@ import { useEffect, useRef, useState } from "react"
 import type { RerankState } from "@lynx/shared/search"
 import { LoadingState } from "@lynx/ui/components/states"
 
-import { rerankSearch } from "@/lib/recruiter/search-actions"
+/**
+ * Starts the re-rank through a route rather than a server action: server
+ * actions run one at a time, and this one can take a minute.
+ */
+async function rerankSearch(id: string) {
+  const res = await fetch("/recruiter/search/rerank", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id }),
+  })
+  return { ok: res.ok }
+}
 
 /** While another request re-ranks (another tab, or a cut-off request), look again. */
 const RECHECK_MS = 6_000
