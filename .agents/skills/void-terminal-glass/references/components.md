@@ -9,7 +9,7 @@ Read this when building or changing a component. Tokens live in
 - Buttons
 - App shell and navbar
 - Page header
-- Cards (job card, candidate card, application card, tiles)
+- Cards (job card, candidate card, candidate profile, shortlists, application card, tiles)
 - Badges and chips
 - The Lynx reason box
 - Forms, notices and errors
@@ -98,7 +98,7 @@ Top to bottom:
 Grid: one column on phones, two from `md`. The page's results count sits
 above the grid in `text-small` grey with `tabular` digits.
 
-### Candidate card (recruiter search, 6.2 built)
+### Candidate card (recruiter search and shortlists, 6.2-6.3 built)
 
 Top to bottom:
 
@@ -113,8 +113,49 @@ Top to bottom:
 3. **Chips:** years of experience from the CV ("4.5 years of experience";
    the chosen level when the CV has no dates), then up to five skills.
 4. **Lynx reason box** with Lynx's one sentence, once re-ranked.
-5. **Footer:** "Wants to work in ..." in `text-small` grey; "View profile"
-   (`heroSecondary`) and shortlist (`ghostIcon`, toggles) arrive with 6.3.
+5. **Footer:** "Wants to work in ..." in `text-small` grey, then a row with
+   "View profile" (`heroSecondary` link, never prefetched: opening a
+   profile is logged and counted) and the card's action on the right: in
+   search the shortlist menu (`ghostIcon` `ListPlus`), on a shortlist
+   "Remove" (`link`, confirmed by "Remove Nia C.").
+
+The **shortlist menu** is a popover under its icon (`bg-surface`, 1px
+`border`, `shadow-popover`, `w-72`, `animate-slide-up-fade` from the top
+right): "Add Nia C. to" in label style, the company's lists as 44px rows
+(name, and a mint `Check` "Added" / "Already in" after picking), then a
+ruled "New shortlist" input with "Create and add" (`heroSecondary`).
+Escape and a click outside close it; errors show in `error` under it.
+
+### Candidate profile (recruiter, 6.3)
+
+`/recruiter/candidates/[id]`: breadcrumb "Candidates / Profile", `Headline`
+(the full name; lede "headline · place"), a badge row (Lynx Verified,
+"Interview score 76" with the number in mono, "Applied to your jobs"), and
+one `text-small` grey line with the views used ("12 of 50 profile views
+used in the last 24 hours", numbers in mono; it says when this opening used
+no view). Then two columns from `lg` (`minmax(0,1fr) 22rem`): the reading
+column as ruled sections (Profile facts, Skills chips, Lynx verification
+interview with the recording, CV with "Download CV" and "Read the CV here",
+"With your company": applications with their stage badge and invitations,
+dates in mono), and a sticky side column of three cards: **Contact** (email,
+phone in mono, WhatsApp; or one grey sentence that they keep them private),
+**Invite to apply** (one grey sentence, a "Job" select of open jobs not yet
+invited or applied to, and the white pill: the one primary action of the
+page; a success `Notice` per invitation sent), **Shortlists** (a native
+checkbox row per list, "See all" link, and a ruled "New shortlist" form).
+Past the day's views the page shows only an info `Notice` with the time the
+next view frees up.
+
+### Shortlists (recruiter, 6.3)
+
+`/recruiter/shortlists`: page header, a "Shortlist name" input with
+"Create shortlist" (`heroSecondary`, one row from `md`) that opens the new
+list, then a table (Shortlist as a label-style link, Candidates in mono
+right-aligned, Last change in mono). Empty: an `EmptyState` with a link to
+search. `/recruiter/shortlists/[id]`: breadcrumb, `Headline` (the list's
+name; lede with the count and who shares it), the candidate cards in the
+search grid, and under a hairline "Delete shortlist" (`link`), confirmed by
+a sentence on the consequence and "Delete <name>" (`heroSecondary`).
 
 ### Candidate search page (6.2, built)
 
