@@ -1,6 +1,6 @@
 -- Run with: pnpm db:test
 begin;
-select plan(15);
+select plan(17);
 
 -- Synthetic users only (policy PRIV-01).
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -90,6 +90,31 @@ select isnt((select requested_at from public.candidate_search where user_id = 'e
 select is((select count(*)::int from public.candidate_search
            where user_id = 'eeeeeeee-0000-0000-0000-000000000002'), 0,
   'a candidate who never opted in is never indexed');
+
+-- Deleting the account of a listed candidate with two CV versions removes
+-- everything (the CV trigger must not trip over the candidate row going first).
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('eeeeeeee-0000-0000-0000-000000000003', 'search-3@example.test', '{}');
+insert into public.candidates (user_id, target_roles, countries, visible_to_recruiters, onboarded_at)
+  values ('eeeeeeee-0000-0000-0000-000000000003', '{Nurse}', '{DE}', true, now());
+insert into public.cvs (id, user_id, storage_path, file_name, media_type, status) values
+  ('e1000000-0000-0000-0000-000000000003', 'eeeeeeee-0000-0000-0000-000000000003',
+   'eeeeeeee-0000-0000-0000-000000000003/cv.pdf', 'cv.pdf', 'application/pdf', 'parsed');
+insert into public.cv_versions (id, cv_id, user_id, version, source, data) values
+  ('e2000000-0000-0000-0000-000000000003', 'e1000000-0000-0000-0000-000000000003',
+   'eeeeeeee-0000-0000-0000-000000000003', 1, 'parsed', '{}'),
+  ('e2000000-0000-0000-0000-000000000004', 'e1000000-0000-0000-0000-000000000003',
+   'eeeeeeee-0000-0000-0000-000000000003', 2, 'candidate_edit', '{}');
+update public.candidate_search set
+  listed = true, cv_version_id = 'e2000000-0000-0000-0000-000000000004',
+  embedding = array_fill(0.1, array[768])::extensions.halfvec, requested_at = null
+  where user_id = 'eeeeeeee-0000-0000-0000-000000000003';
+select lives_ok(
+  $$ delete from auth.users where id = 'eeeeeeee-0000-0000-0000-000000000003' $$,
+  'a listed candidate with CV versions can delete their account');
+select is((select count(*)::int from public.candidate_search
+           where user_id = 'eeeeeeee-0000-0000-0000-000000000003'), 0,
+  'and they leave the index with it');
 
 select * from finish();
 rollback;

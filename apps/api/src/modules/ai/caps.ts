@@ -14,6 +14,11 @@ export const DAILY_CAPS: Record<string, number> = {
   interview_plan: 8,
   // One per interview scored; retries after a failure count too.
   interview_score: 6,
+  // Recruiter search (6.2): reading and embedding the words of each new search
+  // (the same search within 15 minutes is reused), and Lynx's re-ranking of
+  // the top 20.
+  candidate_query: 100,
+  candidate_rerank: 40,
 }
 
 /** Tasks not listed get this cap. */

@@ -1,7 +1,8 @@
 """Candidate index command line, run by the jobs workflow (ADR 0014).
 
     python -m lynx_ai.search index --requested  # candidates whose profile or CV changed
-    python -m lynx_ai.search index --all        # every visible candidate (daily)
+    python -m lynx_ai.search index --all        # every visible candidate, and delete
+                                                # searches over 30 days old (daily)
 
 Needs DATABASE_URL and NVIDIA_API_KEY. Prints counts only (workflow logs are public).
 """
@@ -23,12 +24,15 @@ def main(argv: list[str] | None = None) -> int:
     index.add_argument("--minutes", type=float, default=15, help="time budget (default 15)")
     args = parser.parse_args(argv)
 
+    from .indexer import CandidateIndexer
+
+    if args.all:
+        deleted = CandidateIndexer(get_engine()).forget_old_searches()
+        print(f"Deleted {deleted} recruiter searches over 30 days old.")
     if not os.environ.get("NVIDIA_API_KEY"):
         # Not set up yet (repository secret): skip rather than fail the workflow.
         print("Skipped index: NVIDIA_API_KEY is not set.")
         return 0
-    from .indexer import CandidateIndexer
-
     indexer = CandidateIndexer(get_engine())
     s = indexer.run(requested_only=args.requested, budget_s=args.minutes * 60)
     totals = indexer.counts()

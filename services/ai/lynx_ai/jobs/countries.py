@@ -300,3 +300,36 @@ def find_country(text: str | None) -> tuple[str | None, str | None]:
 def is_open_region(text: str | None) -> bool:
     """True for remote locations open to anyone or to our regions."""
     return bool(text and _REGION.search(text.lower()))
+
+
+#: City names that are everyday English words: never read as places in free text.
+_WORD_CITIES = {"nice", "cork"}
+
+
+def country_mentions(text: str | None) -> list[tuple[int, int, str]]:
+    """(start, end, country code) for every country or city a free text names,
+    in order, without overlaps (the longest name wins: "Papua New Guinea" is
+    not also "Guinea"). For recruiters' searches (6.2); job locations use
+    find_country."""
+    if not text:
+        return []
+    lower = text.lower()
+    candidates = [
+        (m.start(), m.end(), code) for pattern, code in _ALIASES for m in pattern.finditer(lower)
+    ] + [
+        (m.start(), m.end(), code)
+        for pattern, city, code in _CITY_PATTERNS
+        if city not in _WORD_CITIES
+        for m in pattern.finditer(lower)
+    ]
+    taken: list[tuple[int, int, str]] = []
+    for start, end, code in sorted(candidates, key=lambda c: (c[0] - c[1], c[0])):
+        if all(end <= s or start >= e for s, e, _ in taken):
+            taken.append((start, end, code))
+    return sorted(taken)
+
+
+def find_countries(text: str | None) -> list[str]:
+    """Every country a free text names, by country or city, in the order they
+    appear ("Dubai or Berlin" -> ["AE", "DE"])."""
+    return list(dict.fromkeys(code for _, _, code in country_mentions(text)))

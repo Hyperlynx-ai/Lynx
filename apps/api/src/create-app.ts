@@ -60,6 +60,8 @@ import {
 import { interviewCallbackUrl, interviewRoutes } from "./modules/interviews/routes.js"
 import { createSupabaseInterviewStore, type InterviewStore } from "./modules/interviews/store.js"
 import { postingRoutes } from "./modules/postings/routes.js"
+import { searchRoutes } from "./modules/search/routes.js"
+import { createSupabaseSearchStore, type SearchStore } from "./modules/search/store.js"
 import { createSupabasePostingStore, type PostingStore } from "./modules/postings/store.js"
 import { healthRoutes } from "./modules/health/routes.js"
 import { meRoutes } from "./modules/me/routes.js"
@@ -113,6 +115,8 @@ export type AppDeps = {
   recordingFiles?: RecordingFiles
   /** Proctoring snapshots in Storage (5.6). */
   snapshotFiles?: SnapshotFiles
+  /** Recruiters' candidate searches (admin client; routes check the company). */
+  searchStore?: SearchStore
 }
 
 function defaultDeps(env: Env): AppDeps {
@@ -136,6 +140,7 @@ function defaultDeps(env: Env): AppDeps {
     interviewStore: supabaseAdmin ? createSupabaseInterviewStore(supabaseAdmin) : undefined,
     recordingFiles: supabaseAdmin ? createSupabaseRecordingFiles(supabaseAdmin) : undefined,
     snapshotFiles: supabaseAdmin ? createSupabaseSnapshotFiles(supabaseAdmin) : undefined,
+    searchStore: supabaseAdmin ? createSupabaseSearchStore(supabaseAdmin) : undefined,
     liveKit:
       env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET
         ? createLiveKitGateway(env.LIVEKIT_URL, env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET)
@@ -198,6 +203,7 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     liveKit,
     recordingFiles,
     snapshotFiles,
+    searchStore,
   } = deps ?? defaultDeps(env)
 
   app.setValidatorCompiler(validatorCompiler)
@@ -299,6 +305,15 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     requireRecruiter,
     recruiterStore,
     postingStore,
+    aiClient,
+  })
+
+  await app.register(searchRoutes, {
+    requireUser,
+    requireRecruiter,
+    recruiterStore,
+    postingStore,
+    searchStore,
     aiClient,
   })
 

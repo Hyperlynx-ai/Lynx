@@ -10,7 +10,12 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose"
 
 import { createTokenVerifier, type VerifyToken } from "../modules/auth/verify-token.js"
-import type { CandidateRow, CandidateStore, ConsentRow } from "../modules/candidates/store.js"
+import type {
+  CandidateRow,
+  CandidateStore,
+  ConsentRow,
+  SearchListingRow,
+} from "../modules/candidates/store.js"
 import type { CvRow, CvStore, CvVersionRow } from "../modules/cvs/store.js"
 import type { FactRow, FactStore } from "../modules/facts/store.js"
 import { CvData } from "../shared/cv.js"
@@ -157,6 +162,7 @@ export function memoryDb() {
 export function memoryCandidates() {
   const rows = new Map<string, CandidateRow>()
   const consents = new Map<string, ConsentRow[]>()
+  const listings = new Map<string, SearchListingRow>()
   function storeFor(userId: string): CandidateStore {
     return {
       async get() {
@@ -196,9 +202,12 @@ export function memoryCandidates() {
       async listConsents() {
         return consents.get(userId) ?? []
       },
+      async searchListing() {
+        return listings.get(userId) ?? null
+      },
     }
   }
-  return { rows, consents, storeFor }
+  return { rows, consents, listings, storeFor }
 }
 
 /** In-memory facts per user ("What Lynx knows about you"). */

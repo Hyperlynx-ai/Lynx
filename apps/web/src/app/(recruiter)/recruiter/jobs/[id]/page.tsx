@@ -78,6 +78,14 @@ export default async function JobPage({ params, searchParams }: Props) {
                 See applicants
               </Link>
             ) : null}
+            {data && data.canPublish ? (
+              <Link
+                href={`/recruiter/search?job=${data.job.id}`}
+                className="text-text-primary underline-offset-4 hover:underline"
+              >
+                Find candidates for this job
+              </Link>
+            ) : null}
             {data ? (
               <Link
                 href={`/recruiter/jobs/${data.job.id}/preview`}

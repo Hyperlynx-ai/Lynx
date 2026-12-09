@@ -98,13 +98,39 @@ Top to bottom:
 Grid: one column on phones, two from `md`. The page's results count sits
 above the grid in `text-small` grey with `tabular` digits.
 
-### Candidate card (recruiter search, Phase 6)
+### Candidate card (recruiter search, 6.2 built)
 
-Name (`text-heading`), headline and location (`text-body` grey), verified
-and interview badges, three to five skill chips, the Lynx "why they fit"
-reason box, footer with "View profile" (`heroSecondary`) and shortlist
-(`ghostIcon`, toggles). Avatar: 40px square image or initials on
-`neutral-tint`, never stretched (`shrink-0`, `object-cover`).
+Top to bottom:
+
+1. **Status row** (only when there is something to show): Lynx's fit
+   (`Strong fit` = `accent` with dot; `Good fit`, `Partial fit` = `neutral`
+   with dot; nothing below 40), `Lynx Verified` (`accent` with dot) and
+   "Interview score" with the number in mono (`neutral`).
+2. **Who:** a 40px square with the initials on `neutral-tint` (an image
+   later, `shrink-0`, `object-cover`), then the first name and initial
+   ("Nia C.", `text-heading`) and the headline (white) · location (grey) in
+   `text-body`, two lines at most. Search never shows the full name.
+3. **Chips:** years of experience from the CV ("4.5 years of experience";
+   the chosen level when the CV has no dates), then up to five skills.
+4. **Lynx reason box** with Lynx's one sentence, once re-ranked.
+5. **Footer:** "Wants to work in ..." in `text-small` grey; "View profile"
+   (`heroSecondary`) and shortlist (`ghostIcon`, toggles) arrive with 6.3.
+
+### Candidate search page (6.2, built)
+
+`/recruiter/search`: page header, then a GET form (works without
+JavaScript): the words in a full-width input ("Who are you looking for?"),
+then country, level, years, skills, a "Lynx Verified" checkbox and the
+`heroSecondary` "Search" button (one row from `lg`, two columns from `md`).
+Before a search, an `EmptyState` names what to type, with three example
+searches as links. After it: an info `Notice` when Lynx left protected words
+out (quoting them) or matched by keywords; the count in `text-small` with
+"Lynx read: ..." under it when the words became filters; "Clear search" as a
+text link; Lynx's re-ranking status (`LoadingState` "lynx is reading the top
+profiles" with one grey sentence, replaced by Lynx's order when it lands,
+or one grey sentence when it is unavailable); then the cards, one column on
+phones, two from `md`. Companies awaiting approval see an info `Notice`
+instead of the form.
 
 ### Application card (4.3, built)
 

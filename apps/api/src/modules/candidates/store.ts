@@ -32,6 +32,9 @@ export type ConsentRow = {
   created_at: string
 }
 
+/** The candidate's place in recruiter search (6.1): null until they are visible. */
+export type SearchListingRow = { listed: boolean; requested_at: string | null }
+
 /** The candidate's own profile and consent log, always as the user (RLS applies). */
 export interface CandidateStore {
   get(): Promise<CandidateRow | null>
@@ -39,6 +42,7 @@ export interface CandidateStore {
   save(fields: CandidateFields): Promise<CandidateRow>
   addConsents(rows: { kind: ConsentKind; granted: boolean; text_version: string }[]): Promise<void>
   listConsents(): Promise<ConsentRow[]>
+  searchListing(): Promise<SearchListingRow | null>
 }
 
 const COLUMNS =
@@ -82,6 +86,16 @@ export function createSupabaseCandidateStore(db: SupabaseClient, userId: string)
         .limit(200)
       if (error) throw error
       return (data ?? []) as ConsentRow[]
+    },
+
+    async searchListing() {
+      const { data, error } = await db
+        .from("candidate_search")
+        .select("listed, requested_at")
+        .eq("user_id", userId)
+        .maybeSingle()
+      if (error) throw error
+      return (data as SearchListingRow | null) ?? null
     },
   }
 }

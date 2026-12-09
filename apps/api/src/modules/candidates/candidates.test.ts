@@ -74,6 +74,7 @@ describe("onboarding", () => {
         phone: "+91 90000 00001",
         educationLevel: "bachelors",
       },
+      search: null,
     })
     await app.close()
   })
@@ -209,6 +210,25 @@ describe("onboarding", () => {
       headers: await auth.bearer(RECRUITER),
     })
     expect(recruiter.statusCode).toBe(403)
+    await app.close()
+  })
+
+  it("says where a visible candidate stands in recruiter search", async () => {
+    const { app, candidates } = await setup()
+    const headers = await auth.bearer(CANDIDATE)
+    const search = async () => (await app.inject({ url: "/me/candidate", headers })).json().search
+    await app.inject({ method: "PUT", url: "/me/candidate/profile", headers, payload: PROFILE })
+    expect(await search()).toBeNull() // not visible to recruiters
+
+    await candidates.storeFor(CANDIDATE).save({ visible_to_recruiters: true })
+    // Just turned on: the index run picks them up.
+    expect(await search()).toEqual({ listed: false, updating: true })
+    candidates.listings.set(CANDIDATE, { listed: false, requested_at: null })
+    expect(await search()).toEqual({ listed: false, updating: false }) // no CV
+    candidates.listings.set(CANDIDATE, { listed: true, requested_at: null })
+    expect(await search()).toEqual({ listed: true, updating: false })
+    candidates.listings.set(CANDIDATE, { listed: true, requested_at: new Date().toISOString() })
+    expect(await search()).toEqual({ listed: true, updating: true })
     await app.close()
   })
 })

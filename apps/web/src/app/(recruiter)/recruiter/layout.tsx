@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/auth/require-role"
 const nav = [
   { href: "/recruiter", label: "Home" },
   { href: "/recruiter/jobs", label: "Jobs" },
+  { href: "/recruiter/search", label: "Candidates" },
   { href: "/recruiter/company", label: "Company" },
   { href: "/recruiter/settings", label: "Settings" },
 ]
