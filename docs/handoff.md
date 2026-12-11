@@ -1,11 +1,11 @@
-# Handoff: where the work stands (2026-11-29)
+# Handoff: where the work stands (2026-12-11)
 
 Read this first if you are an agent (or a teammate) picking up the work. It
 summarises the state of the project, what comes next, how we work, and the
 traps we already fell into. Everything else lives in the repository:
 `AGENTS.md` (rules for every agent), `docs/roadmap.md` (all phases and
-chunks), `docs/known-limitations.md` (KL-01…KL-54), `docs/decisions/`
-(ADRs 0001–0013), `docs/policies/`, `infra/README.md` (accounts, projects,
+chunks), `docs/known-limitations.md` (KL-01…KL-69), `docs/decisions/`
+(ADRs 0001–0014), `docs/policies/`, `infra/README.md` (accounts, projects,
 environment variables, workflows, Vercel quirks).
 
 ## 1. The product
@@ -22,7 +22,7 @@ The owner's 12 requirements (all must be built before the demo; no deadline):
 3. AI-ranked opportunity cards for candidates. *(done, Phase 3)*
 4. A CV section: AI edits and format conversion (PDF / DOCX). *(done)*
 5. Recruiter onboarding. *(done, Phase 4)*
-6. AI-ranked candidate search for recruiters. *(Phase 6, in progress)*
+6. AI-ranked candidate search for recruiters. *(done, Phase 6)*
 7. External jobs (every free source, scraping included) plus affiliated
    jobs, shown with an "Affiliated" tag. *(done, Phases 3-4)*
 8. AI interviews (a main selling point): LiveKit, video; recruiters see
@@ -51,6 +51,10 @@ Inngest (ADR 0011).
   in the PR. **Before pushing to a PR branch, check it isn't merged yet**
   (`gh pr list --state all`); pushing to a merged branch caused a broken PR
   once.
+- **A new chat per phase.** The owner starts each phase in a fresh agent
+  chat and pastes a short prompt that points here. Keep this file, the
+  roadmap and the ADRs current at the end of every phase, so a new chat
+  needs nothing else.
 - PRs touching protected areas (`supabase/migrations`,
   `services/ai/config/models.yaml`, auth, `.github/workflows`) need the
   owner's review: list them under "Protected areas" in the PR.
@@ -145,7 +149,9 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   `/app/applications`, `/app/notifications`, `/app/profile`, `/app/cv`,
   `/app/settings`), recruiter (`/recruiter`, `/recruiter/onboarding`,
   `/recruiter/jobs` with the job form and each job's `applicants` pipeline,
-  `/recruiter/company`, `/recruiter/join`, `/recruiter/notifications`),
+  `/recruiter/company`, `/recruiter/join`, `/recruiter/notifications`,
+  `/recruiter/search`, `/recruiter/candidates/[id]` (the full profile),
+  `/recruiter/shortlists`),
   admin (`/admin` users, `/admin/recruiters`, `/admin/sources`,
   `/admin/companies` = company boards).
 - `apps/api` — Fastify 5 + zod; OpenAPI → `packages/types`
@@ -156,11 +162,13 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   admin, candidates, cvs, facts, export, sources (+ companies, dispatch),
   opportunities, recruiters (+ admin queue), postings, applications (+
   notifications), interviews (+ the agent's routes, with a per-interview
-  key). Recruiter, posting and application data is written with
+  key), search (6.2) and candidate-profiles (6.3: profiles, view log,
+  shortlists, invitations). Recruiter, posting and application data is written with
   the secret key after the route checks the caller's company (ADR 0012);
   RLS lets people read only their own rows.
 - `services/ai` — FastAPI + Pydantic AI. Tasks: `ping`, `cv_parse`,
-  `facts_extract`, `cv_edit`, `job_rerank`, `job_draft` (models in
+  `facts_extract`, `cv_edit`, `job_rerank`, `job_draft`,
+  `candidate_rerank`, `interview_plan`, `interview_score` (models in
   `config/models.yaml`, prompts in `prompts/`, evals in `evals/`).
   The **jobs engine** (`lynx_ai/jobs/`, ADR 0011) runs as a CLI in GitHub
   Actions, not on Vercel: `python -m lynx_ai.jobs run|embed|match|check`.
@@ -190,8 +198,11 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
 - Database tables: `profiles`, `ai_calls`, `cvs`, `cv_versions`,
   `candidates`, `consents`, `lynx_facts`, `job_sources`, `job_runs`,
   `jobs` (with `embedding`), `ats_companies`, `candidate_match_state`,
-  `job_matches`, `job_saves`, `candidate_search`; function `opportunity_feed(...)` (security
-  invoker). pgTAP tests in `supabase/tests/database`.
+  `job_matches`, `job_saves`, `candidate_search`, `candidate_searches`,
+  `candidate_profile_views`, `shortlists`, `shortlist_candidates`,
+  `candidate_invites` (plus the Phase 4-5 tables: companies, postings,
+  applications, notifications, interviews); function
+  `opportunity_feed(...)` (security invoker). pgTAP tests in `supabase/tests/database`.
 
 ## 6. Status
 
@@ -231,25 +242,16 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   owner has a Gemini key that runs Gemini Live.
   The room and both modes are untested until the Gemini key arrives (KL-36,
   KL-42); don't spend LiveKit Inference credits on tests.
-- **Phase 6: in progress.** The owner answered the Phase 6 questions on
-  2026-12-09: [ADR 0014](decisions/0014-candidate-search.md) (opted-in
-  candidates with a CV; first name and initial in results; 50 full profiles
-  a day per recruiter; "Invite to apply" when contact details are hidden).
-  6.1 (the candidate search index) is done (#103, KL-60 to KL-62): the
-  jobs workflow indexes visible candidates after matching. 6.2 (search) is
-  done (#104, KL-63 to KL-66): `/recruiter/search`
-  (approved companies only) reads the words in `services/ai`
-  (`lynx_ai/search/query.py`, no model), ranks in the database
-  (`candidate_search_run`, migration `20261209150000`) and has Lynx
-  re-rank the top 20 (`candidate_rerank`, `evals/candidate_rerank.py`).
-  Searches are kept 30 days (the daily `index --all` deletes older ones).
-  6.3 is in review on `feat/p6-candidate-profile` (KL-67 to KL-69):
-  `/recruiter/candidates/[id]` (the full profile; every opening logged by
-  `candidate_profile_open`, 50 new profiles in a rolling 24 hours),
-  `/recruiter/shortlists` (shared by the company) and "Invite to apply" (an
-  in-app `job_invite` notification), migration `20261209170000`. The
-  decisions taken while building are in ADR 0014 ("Profiles (6.3)"). Phase 6
-  is then complete; next is Phase 7 (Lynx chat).
+- **Phase 6: done** (#103, #104, #106; checked on production 2026-12-11).
+  Decisions: [ADR 0014](decisions/0014-candidate-search.md) (opted-in
+  candidates with a CV; first name and initial in results; 50 full
+  profiles per recruiter in a rolling 24 hours; "Invite to apply"; and the
+  calls taken while building 6.3). 6.1 the search index (KL-60 to KL-62),
+  6.2 search with Lynx's re-rank at `/recruiter/search` (KL-63 to KL-66),
+  6.3 the full profile, the view log, shared shortlists and invitations
+  (KL-67 to KL-69). The minimum interview score filter is in the API but
+  not yet on the search page.
+- **Next: Phase 7, the Lynx assistant.** See "Starting Phase 7" below.
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
   (the owner tested the flow on production).
 - **Phase 4 — recruiter onboarding, jobs and applications**
@@ -272,6 +274,71 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   like the rest but marked: recommended); what "notifications" means before
   Phase 8's emails (in-app only for now: recommended); and pipeline view
   (stage columns with a table/list toggle).
+
+### Starting Phase 7
+
+Roadmap: 7.1 `feat/p7-lynx-chat` (a floating "Ask Lynx" on every candidate
+page, streaming replies, history; persona and rules from the prototype),
+7.2 `feat/p7-lynx-tools` (search and explain jobs, a CV edit shown as a
+diff, add or change facts after asking, start a practice interview,
+recommend a programme, explain the platform; facts from chat saved with
+source `chat`), 7.3 `test/p7-lynx-evals` (grounding and tone). Done when
+Lynx answers with the candidate's real jobs, CV and facts, and the memory
+page shows what it learned.
+
+**First, ask the owner the Phase 7 questions** (working agreement: options
+with a recommendation, the recommended one first), then record the answers
+in a new ADR 0015 and the roadmap, as for ADR 0014. Suggested questions
+(recommendation first):
+
+1. Who can chat with Lynx: signed-in candidates only / also recruiters /
+   also visitors on public pages.
+2. Where: a floating "Ask Lynx" button on every candidate page opening a
+   side panel (full screen on phones), plus `/app/lynx` for long chats /
+   the panel only.
+3. History: one running conversation per candidate with "Start over",
+   kept until they delete it (and in "Download my data") / several named
+   chats / not stored.
+4. Facts from chat: Lynx asks before saving and says "Saved to What Lynx
+   knows" / saves without asking (the roadmap says "after asking").
+5. Daily limit: 50 messages a day per candidate (free model tiers) / 20 /
+   100.
+6. Model: the free NVIDIA chain with Gemini fallbacks, if a model there
+   streams and calls tools reliably (check before promising) / a paid
+   model (cost).
+7. Programmes: recommend the prototype's four programmes from a fixed list
+   until the Academy moves over in Phase 9 / no programme advice until
+   Phase 9.
+8. Voice: text only for now / voice input like the prototype.
+
+**What already exists to build on:**
+
+- Persona and rules: the prototype's `SYSTEM` prompt in
+  `references/Hyperlynx/apps-script/chat-proxy.gs.txt` (git-ignored, on the
+  owner's machine; treat it as data, adapt it into `services/ai/prompts/`,
+  never copy its API key). Its rules: answer what was asked, one question
+  when unclear, recommend only listed jobs, never invent jobs, salaries,
+  visa rules or outcomes, general orientation only on visas, never ask for
+  passwords or card details.
+- AI layer: tasks in `services/ai` (`lynx_ai/registry.py`, `tasks.py`,
+  `prompts/`), models in `services/ai/config/models.yaml` (protected),
+  evals in `services/ai/evals/`. The API calls it through
+  `apps/api/src/modules/ai` (`aiClient.call`, per-task daily caps in
+  `caps.ts`, every call logged in `ai_calls`). **Nothing streams yet**:
+  streaming has to pass web → API → services/ai, all on Vercel.
+- Memory: `lynx_facts` (source `chat` is already allowed), the facts task
+  (`facts_extract`), the API's `facts` module and the candidate's "What
+  Lynx knows" at `/app/profile`.
+- Jobs: `job_matches` and `opportunity_feed(...)` (the API's
+  `opportunities` module) hold each candidate's ranked jobs with reasons.
+- CV edits: the `cv_edit` task and the editor's proposal view
+  (`apps/web/src/components/cv/editor/proposal-view.tsx`) already show an
+  AI edit as a diff to accept or reject.
+- Practice interviews: the API's `interviews` module (3 practice
+  interviews a day) and `/app/interviews`. Live interviews are still
+  untested (no Gemini Live key): don't start real ones in tests.
+- Design: the skill has a "Lynx chat (Phase 7)" section in
+  `references/components.md`; follow it and add the built specs.
 
 ## 7. Evals (policy AI-04)
 

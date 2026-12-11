@@ -218,8 +218,8 @@ Every table has row-level security. Main tables:
 | 3 | Jobs engine and opportunities feed | 1 | Done |
 | 4 | Recruiter onboarding, jobs and applications | 1, 3 | Done |
 | 5 | AI interviews (voice, video, proctoring) | 2, 4 | Built; the live test waits for the Gemini key (KL-36) |
-| 6 | Recruiter candidate search | 4, 5 | In progress |
-| 7 | Lynx assistant | 2, 3 | Approved |
+| 6 | Recruiter candidate search | 4, 5 | Done (#103, #104, #106) |
+| 7 | Lynx assistant | 2, 3 | Next: ask the Phase 7 questions first (handoff §6) |
 | 8 | Emails: job alerts and newsletter | 3 | Approved |
 | 9 | Hyperlynx Academy migration | 1 | Approved |
 | 10 | Demo readiness and hardening | all | Approved |
@@ -358,7 +358,7 @@ Design and the owner's answers to the Phase 6 questions (2026-12-09):
 |---|---|---|---|
 | 6.1 | `feat/p6-candidate-index` | Embeddings and searchable fields for candidates who are visible to recruiters. Only those with a CV Lynx has read (owner, 2026-12-09); never their name, contact details or chat facts. | Done (#103) |
 | 6.2 | `feat/p6-search` | Plain-language search ("React developers in Dubai with 3+ years") turned into filters + similarity, then re-ranked by an LLM with reasons. Filters: country, level, skills, verified only, score range. "Top candidates" for each of the recruiter's jobs. Results name candidates by first name and initial (owner, 2026-12-09). Built: the words read without a model (countries, years, "verified"; protected words left out and shown), ranked by meaning with a keyword fallback, Lynx re-ranks the top 20; "Find candidates for this job" on each job; candidates see in settings whether they are listed. The minimum interview score is in the API, not yet on the page. | Done (#104) |
-| 6.3 | `feat/p6-candidate-profile` | Full profile with contact details, CV download, interview results, Verified badge. Shortlists. Every profile view logged; a daily view quota per recruiter to stop bulk copying of candidate data: 50 a day, applicants to their own jobs not counted; "Invite to apply" for candidates who hide their contact details (owner, 2026-12-09). Built: the profile page (full name, CV download, shared interview with recording, contact when shared or after applying, applications and invitations), views counted over a rolling 24 hours and logged, shortlists shared by the company (from a card or the profile; 100 lists of 200), "Invite to apply" to any open job for any listed candidate (50 a day, an in-app notification). | In review |
+| 6.3 | `feat/p6-candidate-profile` | Full profile with contact details, CV download, interview results, Verified badge. Shortlists. Every profile view logged; a daily view quota per recruiter to stop bulk copying of candidate data: 50 a day, applicants to their own jobs not counted; "Invite to apply" for candidates who hide their contact details (owner, 2026-12-09). Built: the profile page (full name, CV download, shared interview with recording, contact when shared or after applying, applications and invitations), views counted over a rolling 24 hours and logged, shortlists shared by the company (from a card or the profile; 100 lists of 200), "Invite to apply" to any open job for any listed candidate (50 a day, an in-app notification). | Done (#106) |
 
 **Done when:** a recruiter searches, sees ranked candidates with reasons and
 badges, and opens full profiles.
