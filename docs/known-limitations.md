@@ -103,4 +103,4 @@ forgotten: each item says what it affects and what unblocks it.
 | KL-49 | The Hyperlynx team couldn't watch recordings | The admin review page plays the recording with each flagged moment one click away (#101). |
 | KL-31 | "Require Lynx interview" wasn't enforced | Job interviews (5.7): applying to a job that asks for one needs a taken interview, and its scores go with the application (#102). |
 | KL-70 | Lynx's chat couldn't see jobs or the CV | Lynx's tools (7.2): it searches and explains jobs, reads the CV and drafts edits to apply, and saves or corrects facts with Undo (#109). Applications and interview results remain (KL-77). |
-| KL-79 | Lynx sometimes searched without the role | find_jobs' query is required (it may be null); on the last eval run every search had the role (7.3). |
+| KL-79 | Lynx sometimes searched without the role | find_jobs' query is required (it may be null); on the last eval run every search had the role (#110). |
