@@ -43,10 +43,13 @@ class FindJobs(BaseModel):
     query: str | None = Field(
         default=None,
         max_length=100,
-        description="Words to look for in the title, company or description, e.g. 'data analyst'.",
+        description="The role or field they asked for, in a few words, e.g. 'ICU nurse' or "
+        "'data analyst'. Leave it out only when they want anything that fits their profile.",
     )
     country: str | None = Field(
-        default=None, max_length=60, description="A country name, e.g. 'United Arab Emirates'."
+        default=None,
+        max_length=60,
+        description="A country name, e.g. 'United Arab Emirates' (Dubai is in it).",
     )
     kind: Literal["jobs", "internships", "scholarships"] = "jobs"
     remote_only: bool = False
