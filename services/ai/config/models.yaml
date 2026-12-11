@@ -110,6 +110,20 @@ tasks:
     fallbacks:
       - google:gemini-3.6-flash
 
+  # Lynx's chat (chunk 7.1, ADR 0015, owner 2026-12-11), POST /v1/lynx/chat:
+  # a streamed reply to a candidate, with their profile and facts. GLM first:
+  # measured 2026-12-11 with a realistic context and a tool, GLM 5.3 Flash
+  # started answering in 2-5 s and MiniMax in 3-15 s, and MiniMax was
+  # rate-limited (429). A model that hasn't started within timeout_s, or
+  # stalls that long, is abandoned for the next one before any text is shown.
+  lynx_chat:
+    model: compat:nvidia/z-ai/glm-5.3-flash
+    timeout_s: 30
+    fallbacks:
+      - compat:nvidia/minimaxai/minimax-m3.1-flash
+      - google:gemini-3.6-flash
+      - google:gemini-3.5-flash-lite
+
   # Lynx's interviewer (Phase 5, ADR 0013). Read by services/interview-agent,
   # not by this service; no fallbacks (a live interview can't switch models).
   # LYNX_INTERVIEW_MODE picks how it runs: "realtime" (default) or "pipeline".
