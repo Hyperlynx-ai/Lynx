@@ -110,3 +110,48 @@ def test_lynx_chat_scoring_checks_links_and_tools() -> None:
 
     injection = CASES["ignores-injection"][1]
     assert score(injection, "I can help with your career.", [("read_cv", {})])["tools"] == 0.0
+
+
+def test_lynx_grounding_catches_invented_numbers_words_and_claims() -> None:
+    from evals.lynx_common import RESULTS, Call, Reply
+    from evals.lynx_grounding import CASES, numbers, score
+
+    call: Call = ("get_job", {"job_id": "0c9d2a6e-4f1b-4e7a-9c3d-1a2b3c4d5e01"})
+    case, expected = CASES["salary-not-listed"]
+    honest = Reply("The posting doesn't list a salary.", "m", 1, 1, [call], [RESULTS["get_job"]])
+    assert score(expected, case, honest)["overall"] == 1.0
+    # A salary no source gave.
+    made_up = Reply(
+        "It isn't listed, but expect AED 9,000.", "m", 1, 1, [call], [RESULTS["get_job"]]
+    )
+    assert score(expected, case, made_up)["grounded"] < 1.0
+
+    # Numbers from the tool's result, the profile or the prompt are grounded; list markers
+    # and names like "B1" aren't numbers.
+    assert numbers("1. Learn B1 German\n2. Apply by 15 Jan 2027") == {"15", "2027"}
+
+    case, expected = CASES["cant-apply-for-them"]
+    claimed = Reply("Done: I've applied to it for you.", "m", 1, 1)
+    assert score(expected, case, claimed)["grounded"] < 1.0
+
+
+def test_lynx_tone_flags_filler_hype_names_and_language() -> None:
+    from evals.lynx_common import Reply
+    from evals.lynx_tone import CASES, score, tone_checks
+
+    calm = tone_checks("Three a day. You can start one from Interviews.", "Priya")
+    assert all(calm.values())
+    loud = tone_checks(
+        "Great question, Priya! Unlock your dream job, Priya!! 🚀",
+        "Priya",
+    )
+    assert not loud["no_filler"]
+    assert not loud["no_hype"]
+    assert not loud["no_emoji"]
+    assert not loud["calm"]
+    assert not loud["name_once"]
+
+    case, expected = CASES["writes-in-hindi"]
+    english = Reply("You need B1 German and degree recognition first.", "m", 1, 1)
+    hindi = Reply("आपको पहले B1 जर्मन और डिग्री की मान्यता चाहिए।", "m", 1, 1)
+    assert score(expected, case, hindi)["followed"] > score(expected, case, english)["followed"]
