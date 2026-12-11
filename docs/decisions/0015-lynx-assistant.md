@@ -118,6 +118,48 @@ views a day (ADR 0014). It keeps no memory about recruiters.
   interview room and the CV editor (which has its own Ask Lynx per section
   and a save bar where the button would sit).
 
+### Decided while building 7.2
+
+- **The model asks, the API acts.** `services/ai` declares Lynx's seven
+  tools to the model (`lynx_ai/lynx_tools.py`) but never runs them: when
+  the model calls tools, it streams which ones and stops. The API runs them
+  as the person (row-level security, the usual caps) and calls again with
+  each call and its result, up to three rounds of tools per reply (KL-78).
+  Arguments are checked on both sides against one fixture
+  (`packages/shared/fixtures/lynx-tools.json`); a bad argument or a failure
+  goes back to the model as an error it can explain.
+- **The tools:** `find_jobs` (the person's own ranked feed, with the
+  Opportunities filters), `get_job`, `read_cv` (the CV used for matching,
+  else the newest, as text, without contact details), `suggest_cv_edit`,
+  `remember`, `correct_fact` and `practice_interview`. Explaining the
+  platform needs no tool: the prompt lists the pages.
+- **The cap counts a message once.** The first call of a reply is
+  `lynx_chat` (20 a day); later rounds are logged as `lynx_chat_step` and
+  aren't capped. A CV edit drafted in the chat counts toward the editor's
+  own `cv_edit` cap.
+- **Cards.** What a tool did is saved on the reply as a card (jobs, a fact
+  saved or changed, a CV edit, a practice interview) and streams as it
+  happens, with a status line while a tool runs. Earlier replies reach the
+  model with a line per card ("Shown: 1. Staff Nurse (id ...)"), so "the
+  second one" still makes sense. A reply whose tool already acted is kept
+  even if the model fails after it.
+- **Facts:** saved at once with source `chat`, with Undo (the owner's
+  answer). Lynx names a fact by the last 8 characters of its id, which the
+  context shows. Undo puts back the words and the source (a CV fact edited
+  in chat and restored becomes the candidate's own, as an edit on the
+  profile does), and refuses if the person edited the fact since.
+- **CV edits** use the editor's own proposal and its honesty guard (AI-08),
+  and change nothing until Apply. Apply saves a new version (`ai_edit`,
+  labelled "Lynx: <instruction>") only if the CV hasn't changed since the
+  draft; otherwise the card says to ask again.
+- **Practice interviews:** Lynx offers a button to the interview page; the
+  person still gives consent and starts it there, and the database keeps
+  the limit of three a day.
+- **Never claims without a tool.** The prompt tells Lynx to say it saved or
+  changed something only when a tool did it in that reply, and never to save
+  health, religion, family plans, money troubles, ID numbers or contact
+  details. The eval checks both (`wont-save-health`, `drafts-a-cv-edit`).
+
 ## Consequences
 
 - Chat text, the profile and Lynx's facts go to free model providers
@@ -125,7 +167,8 @@ views a day (ADR 0014). It keeps no memory about recruiters.
   key (AI-02, KL-05).
 - The AI service and the API each hold a connection open while Lynx answers;
   the API gives up after 150 s, within Vercel's 300 s (KL-74).
-- Limitations from 7.1 are KL-70 to KL-76.
+- Limitations from 7.1 are KL-70 to KL-76; from 7.2, KL-77 to KL-82 (KL-70 resolved).
+- Lynx can change a person's facts and CV, always with Undo or an Apply they press, never on its own.
 - The recruiters' Lynx waits for 7.4, after the candidates' chat, tools and
   evals.
 - Programme advice waits for Phase 9.
