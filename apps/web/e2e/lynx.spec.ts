@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { onboardedCandidate, seedLynxChat } from "./helpers"
+import { onboardedCandidate, seedLynxChat, seedLynxFact, seedParsedCv } from "./helpers"
 
 test("Ask Lynx: the panel sends a message, or says clearly Lynx couldn't answer", async ({
   page,
@@ -75,4 +75,83 @@ test("Lynx's page: open a saved chat, rename it, delete it", async ({ page }) =>
   await page.getByRole("button", { name: "Delete “Dubai plan”" }).click()
   await expect(page.getByText("No chats yet. Your first message starts one.")).toBeVisible()
   await expect(page).toHaveURL(/\/app\/lynx$/)
+})
+
+test("Lynx's cards: undo a saved fact, apply a CV edit, open a job", async ({ page }) => {
+  const email = await onboardedCandidate(page, "Ines Cardtest", "lynx-cards")
+  const cvId = await seedParsedCv(email)
+  const factId = await seedLynxFact(email, "goal", "Wants to work in Dubai by 2027")
+  const job = "0c9d2a6e-4f1b-4e7a-9c3d-1a2b3c4d5e01"
+  await seedLynxChat(
+    email,
+    "My plans",
+    ["I want to work in Dubai by 2027. Can you tidy my summary too?", "Noted, and here's a draft."],
+    [
+      {
+        kind: "fact",
+        factId,
+        category: "goal",
+        text: "Wants to work in Dubai by 2027",
+        status: "saved",
+      },
+      {
+        kind: "cv_edit",
+        cvId,
+        version: 1,
+        section: "summary",
+        instruction: "Tidy my summary",
+        before: "Analyst who likes data.",
+        after: "Data analyst who turns SQL into decisions.",
+        explanation: "Leads with what you do.",
+        warnings: [],
+        status: "proposed",
+      },
+      {
+        kind: "jobs",
+        items: [
+          {
+            id: job,
+            title: "Junior Data Analyst",
+            company: "Example Co",
+            place: "Dubai",
+            reason: null,
+          },
+        ],
+      },
+    ]
+  )
+
+  await page.goto("/app/lynx")
+  const fact = page.getByRole("region", { name: "Fact Lynx saved" })
+  await expect(fact.getByText("Wants to work in Dubai by 2027")).toBeVisible()
+  await fact.getByRole("button", { name: "Undo" }).click()
+  await expect(fact.getByText("Lynx won't use this.")).toBeVisible()
+  await expect(fact.getByRole("button", { name: "Undo" })).toHaveCount(0)
+
+  const edit = page.getByRole("region", { name: "CV edit Lynx drafted: Summary" })
+  // The word diff: added words are insertions, removed ones deletions.
+  await expect(
+    edit.getByRole("insertion").filter({ hasText: "turns SQL into decisions" })
+  ).toBeVisible()
+  await expect(edit.getByRole("deletion").filter({ hasText: "likes data" })).toBeVisible()
+  await edit.getByRole("button", { name: "Apply to my CV" }).click()
+  await expect(edit.getByText("Saved as version 2.")).toBeVisible()
+
+  await expect(
+    page.getByRole("region", { name: "Opportunities Lynx found" }).getByRole("link", {
+      name: "Junior Data Analyst",
+    })
+  ).toHaveAttribute("href", `/app/opportunities/${job}`)
+
+  // What was done stays done: after a reload, and on the profile.
+  await page.reload()
+  await expect(
+    page.getByRole("region", { name: "Fact Lynx saved" }).getByText("Undone")
+  ).toBeVisible()
+  await expect(
+    page.getByRole("region", { name: "CV edit Lynx drafted: Summary" }).getByText("Applied")
+  ).toBeVisible()
+  await page.goto("/app/profile")
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+  await expect(page.getByText("Wants to work in Dubai by 2027")).toHaveCount(0)
 })
