@@ -33,7 +33,7 @@ from pydantic_ai.messages import (
     TextPartDelta,
     UserPromptPart,
 )
-from pydantic_ai.settings import ModelSettings
+from pydantic_ai.models.openai import OpenAIChatModelSettings
 
 from .prompts import load_prompt
 from .registry import get_registry
@@ -42,7 +42,8 @@ from .tasks import RETRY_SECONDS, Usage, is_transient
 
 TASK = "lynx_chat"
 #: Longest reply, in tokens: about 220 words with room to finish a sentence.
-MAX_OUTPUT_TOKENS = 1200
+#: Room for a short think plus the longest reply the prompt allows (220 words).
+MAX_OUTPUT_TOKENS = 2000
 
 router = APIRouter(prefix="/v1/lynx", dependencies=[Depends(require_service_token)])
 
@@ -95,7 +96,14 @@ class LynxChatRequest(BaseModel):
 def get_lynx_chat_agent() -> Agent[None, str]:
     """Lynx's chat agent. Tests replace it via dependency overrides."""
     timeout = get_registry().resolve(TASK).timeout_s
-    settings: ModelSettings = {"max_tokens": MAX_OUTPUT_TOKENS, "temperature": 0.3}
+    settings: OpenAIChatModelSettings = {
+        "max_tokens": MAX_OUTPUT_TOKENS,
+        "temperature": 0.3,
+        # GLM and MiniMax on NIM always think before they answer, and by default
+        # long enough to use up the budget and delay the first word by 10 s or
+        # more. "low" keeps it to a few sentences (Gemini ignores this setting).
+        "openai_reasoning_effort": "low",
+    }
     if timeout:
         settings["timeout"] = timeout
     return Agent(
