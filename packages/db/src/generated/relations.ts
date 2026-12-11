@@ -1,37 +1,24 @@
 import { relations } from "drizzle-orm/relations";
-import { usersInAuth, interviews, jobs, jobPostings, applications, companies, cvVersions, companyMembers, companyInvites, notifications, applicationEvents, interviewProctoringEvents, candidateMatchState, profiles, aiCalls, cvs, candidates, candidateSearch, lynxFacts, consents, jobSources, jobRuns, candidateProfileViews, shortlists, candidateInvites, candidateSearches, jobSaves, shortlistCandidates, candidateSearchResults, jobMatches } from "./schema";
+import { usersInAuth, lynxChats, lynxMessages, profiles, aiCalls, cvs, cvVersions, consents, lynxFacts, candidates, jobs, jobSources, jobRuns, candidateMatchState, companies, companyMembers, companyInvites, jobPostings, candidateProfileViews, applicationEvents, applications, shortlists, candidateInvites, notifications, interviews, interviewProctoringEvents, candidateSearches, candidateSearch, jobSaves, shortlistCandidates, candidateSearchResults, jobMatches } from "./schema";
 
-export const interviewsRelations = relations(interviews, ({one, many}) => ({
-	usersInAuth_candidateId: one(usersInAuth, {
-		fields: [interviews.candidateId],
-		references: [usersInAuth.id],
-		relationName: "interviews_candidateId_usersInAuth_id"
+export const lynxChatsRelations = relations(lynxChats, ({one, many}) => ({
+	usersInAuth: one(usersInAuth, {
+		fields: [lynxChats.userId],
+		references: [usersInAuth.id]
 	}),
-	usersInAuth_integrityReviewedBy: one(usersInAuth, {
-		fields: [interviews.integrityReviewedBy],
-		references: [usersInAuth.id],
-		relationName: "interviews_integrityReviewedBy_usersInAuth_id"
-	}),
-	job: one(jobs, {
-		fields: [interviews.jobId],
-		references: [jobs.id]
-	}),
-	jobPosting: one(jobPostings, {
-		fields: [interviews.postingId],
-		references: [jobPostings.id]
-	}),
-	applications: many(applications),
-	interviewProctoringEvents: many(interviewProctoringEvents),
+	lynxMessages: many(lynxMessages),
 }));
 
 export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
-	interviews_candidateId: many(interviews, {
-		relationName: "interviews_candidateId_usersInAuth_id"
-	}),
-	interviews_integrityReviewedBy: many(interviews, {
-		relationName: "interviews_integrityReviewedBy_usersInAuth_id"
-	}),
-	applications: many(applications),
+	lynxChats: many(lynxChats),
+	profiles: many(profiles),
+	aiCalls: many(aiCalls),
+	cvs: many(cvs),
+	cvVersions: many(cvVersions),
+	consents: many(consents),
+	lynxFacts: many(lynxFacts),
+	candidates: many(candidates),
+	candidateMatchStates: many(candidateMatchState),
 	companies_createdBy: many(companies, {
 		relationName: "companies_createdBy_usersInAuth_id"
 	}),
@@ -45,23 +32,14 @@ export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
 	companyInvites_invitedBy: many(companyInvites, {
 		relationName: "companyInvites_invitedBy_usersInAuth_id"
 	}),
-	notifications: many(notifications),
-	applicationEvents: many(applicationEvents),
-	candidateMatchStates: many(candidateMatchState),
-	profiles: many(profiles),
-	aiCalls: many(aiCalls),
-	cvs: many(cvs),
-	cvVersions: many(cvVersions),
 	jobPostings: many(jobPostings),
-	lynxFacts: many(lynxFacts),
-	consents: many(consents),
-	candidates: many(candidates),
 	candidateProfileViews_candidateId: many(candidateProfileViews, {
 		relationName: "candidateProfileViews_candidateId_usersInAuth_id"
 	}),
 	candidateProfileViews_recruiterId: many(candidateProfileViews, {
 		relationName: "candidateProfileViews_recruiterId_usersInAuth_id"
 	}),
+	applicationEvents: many(applicationEvents),
 	shortlists: many(shortlists),
 	candidateInvites_candidateId: many(candidateInvites, {
 		relationName: "candidateInvites_candidateId_usersInAuth_id"
@@ -69,6 +47,14 @@ export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
 	candidateInvites_recruiterId: many(candidateInvites, {
 		relationName: "candidateInvites_recruiterId_usersInAuth_id"
 	}),
+	notifications: many(notifications),
+	interviews_candidateId: many(interviews, {
+		relationName: "interviews_candidateId_usersInAuth_id"
+	}),
+	interviews_integrityReviewedBy: many(interviews, {
+		relationName: "interviews_integrityReviewedBy_usersInAuth_id"
+	}),
+	applications: many(applications),
 	candidateSearches: many(candidateSearches),
 	jobSaves: many(jobSaves),
 	shortlistCandidates_addedBy: many(shortlistCandidates, {
@@ -81,8 +67,80 @@ export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
 	jobMatches: many(jobMatches),
 }));
 
+export const lynxMessagesRelations = relations(lynxMessages, ({one}) => ({
+	lynxChat: one(lynxChats, {
+		fields: [lynxMessages.chatId],
+		references: [lynxChats.id]
+	}),
+}));
+
+export const profilesRelations = relations(profiles, ({one}) => ({
+	usersInAuth: one(usersInAuth, {
+		fields: [profiles.id],
+		references: [usersInAuth.id]
+	}),
+}));
+
+export const aiCallsRelations = relations(aiCalls, ({one}) => ({
+	usersInAuth: one(usersInAuth, {
+		fields: [aiCalls.userId],
+		references: [usersInAuth.id]
+	}),
+}));
+
+export const cvsRelations = relations(cvs, ({one, many}) => ({
+	usersInAuth: one(usersInAuth, {
+		fields: [cvs.userId],
+		references: [usersInAuth.id]
+	}),
+	cvVersions: many(cvVersions),
+}));
+
+export const cvVersionsRelations = relations(cvVersions, ({one, many}) => ({
+	cv: one(cvs, {
+		fields: [cvVersions.cvId],
+		references: [cvs.id]
+	}),
+	usersInAuth: one(usersInAuth, {
+		fields: [cvVersions.userId],
+		references: [usersInAuth.id]
+	}),
+	lynxFacts: many(lynxFacts),
+	candidates: many(candidates),
+	applications: many(applications),
+}));
+
+export const consentsRelations = relations(consents, ({one}) => ({
+	usersInAuth: one(usersInAuth, {
+		fields: [consents.userId],
+		references: [usersInAuth.id]
+	}),
+}));
+
+export const lynxFactsRelations = relations(lynxFacts, ({one}) => ({
+	cvVersion: one(cvVersions, {
+		fields: [lynxFacts.cvVersionId],
+		references: [cvVersions.id]
+	}),
+	usersInAuth: one(usersInAuth, {
+		fields: [lynxFacts.userId],
+		references: [usersInAuth.id]
+	}),
+}));
+
+export const candidatesRelations = relations(candidates, ({one, many}) => ({
+	cvVersion: one(cvVersions, {
+		fields: [candidates.matchingCvVersionId],
+		references: [cvVersions.id]
+	}),
+	usersInAuth: one(usersInAuth, {
+		fields: [candidates.userId],
+		references: [usersInAuth.id]
+	}),
+	candidateSearches: many(candidateSearch),
+}));
+
 export const jobsRelations = relations(jobs, ({one, many}) => ({
-	interviews: many(interviews),
 	job: one(jobs, {
 		fields: [jobs.duplicateOf],
 		references: [jobs.id],
@@ -95,51 +153,31 @@ export const jobsRelations = relations(jobs, ({one, many}) => ({
 		fields: [jobs.sourceId],
 		references: [jobSources.id]
 	}),
+	interviews: many(interviews),
 	jobSaves: many(jobSaves),
 	jobMatches: many(jobMatches),
 }));
 
-export const jobPostingsRelations = relations(jobPostings, ({one, many}) => ({
-	interviews: many(interviews),
-	applications: many(applications),
-	company: one(companies, {
-		fields: [jobPostings.companyId],
-		references: [companies.id]
-	}),
-	usersInAuth: one(usersInAuth, {
-		fields: [jobPostings.createdBy],
-		references: [usersInAuth.id]
-	}),
-	candidateInvites: many(candidateInvites),
-	candidateSearches: many(candidateSearches),
+export const jobSourcesRelations = relations(jobSources, ({many}) => ({
+	jobs: many(jobs),
+	jobRuns: many(jobRuns),
 }));
 
-export const applicationsRelations = relations(applications, ({one, many}) => ({
+export const jobRunsRelations = relations(jobRuns, ({one}) => ({
+	jobSource: one(jobSources, {
+		fields: [jobRuns.sourceId],
+		references: [jobSources.id]
+	}),
+}));
+
+export const candidateMatchStateRelations = relations(candidateMatchState, ({one}) => ({
 	usersInAuth: one(usersInAuth, {
-		fields: [applications.candidateId],
+		fields: [candidateMatchState.userId],
 		references: [usersInAuth.id]
 	}),
-	company: one(companies, {
-		fields: [applications.companyId],
-		references: [companies.id]
-	}),
-	cvVersion: one(cvVersions, {
-		fields: [applications.cvVersionId],
-		references: [cvVersions.id]
-	}),
-	interview: one(interviews, {
-		fields: [applications.interviewId],
-		references: [interviews.id]
-	}),
-	jobPosting: one(jobPostings, {
-		fields: [applications.postingId],
-		references: [jobPostings.id]
-	}),
-	applicationEvents: many(applicationEvents),
 }));
 
 export const companiesRelations = relations(companies, ({one, many}) => ({
-	applications: many(applications),
 	usersInAuth_createdBy: one(usersInAuth, {
 		fields: [companies.createdBy],
 		references: [usersInAuth.id],
@@ -156,21 +194,8 @@ export const companiesRelations = relations(companies, ({one, many}) => ({
 	candidateProfileViews: many(candidateProfileViews),
 	shortlists: many(shortlists),
 	candidateInvites: many(candidateInvites),
-	candidateSearches: many(candidateSearches),
-}));
-
-export const cvVersionsRelations = relations(cvVersions, ({one, many}) => ({
 	applications: many(applications),
-	cv: one(cvs, {
-		fields: [cvVersions.cvId],
-		references: [cvs.id]
-	}),
-	usersInAuth: one(usersInAuth, {
-		fields: [cvVersions.userId],
-		references: [usersInAuth.id]
-	}),
-	lynxFacts: many(lynxFacts),
-	candidates: many(candidates),
+	candidateSearches: many(candidateSearches),
 }));
 
 export const companyMembersRelations = relations(companyMembers, ({one}) => ({
@@ -201,107 +226,19 @@ export const companyInvitesRelations = relations(companyInvites, ({one}) => ({
 	}),
 }));
 
-export const notificationsRelations = relations(notifications, ({one}) => ({
-	usersInAuth: one(usersInAuth, {
-		fields: [notifications.userId],
-		references: [usersInAuth.id]
-	}),
-}));
-
-export const applicationEventsRelations = relations(applicationEvents, ({one}) => ({
-	usersInAuth: one(usersInAuth, {
-		fields: [applicationEvents.actorId],
-		references: [usersInAuth.id]
-	}),
-	application: one(applications, {
-		fields: [applicationEvents.applicationId],
-		references: [applications.id]
-	}),
-}));
-
-export const interviewProctoringEventsRelations = relations(interviewProctoringEvents, ({one}) => ({
-	interview: one(interviews, {
-		fields: [interviewProctoringEvents.interviewId],
-		references: [interviews.id]
-	}),
-}));
-
-export const candidateMatchStateRelations = relations(candidateMatchState, ({one}) => ({
-	usersInAuth: one(usersInAuth, {
-		fields: [candidateMatchState.userId],
-		references: [usersInAuth.id]
-	}),
-}));
-
-export const profilesRelations = relations(profiles, ({one}) => ({
-	usersInAuth: one(usersInAuth, {
-		fields: [profiles.id],
-		references: [usersInAuth.id]
-	}),
-}));
-
-export const aiCallsRelations = relations(aiCalls, ({one}) => ({
-	usersInAuth: one(usersInAuth, {
-		fields: [aiCalls.userId],
-		references: [usersInAuth.id]
-	}),
-}));
-
-export const cvsRelations = relations(cvs, ({one, many}) => ({
-	usersInAuth: one(usersInAuth, {
-		fields: [cvs.userId],
-		references: [usersInAuth.id]
-	}),
-	cvVersions: many(cvVersions),
-}));
-
-export const candidateSearchRelations = relations(candidateSearch, ({one}) => ({
-	candidate: one(candidates, {
-		fields: [candidateSearch.userId],
-		references: [candidates.userId]
-	}),
-}));
-
-export const candidatesRelations = relations(candidates, ({one, many}) => ({
-	candidateSearches: many(candidateSearch),
-	cvVersion: one(cvVersions, {
-		fields: [candidates.matchingCvVersionId],
-		references: [cvVersions.id]
+export const jobPostingsRelations = relations(jobPostings, ({one, many}) => ({
+	company: one(companies, {
+		fields: [jobPostings.companyId],
+		references: [companies.id]
 	}),
 	usersInAuth: one(usersInAuth, {
-		fields: [candidates.userId],
+		fields: [jobPostings.createdBy],
 		references: [usersInAuth.id]
 	}),
-}));
-
-export const lynxFactsRelations = relations(lynxFacts, ({one}) => ({
-	cvVersion: one(cvVersions, {
-		fields: [lynxFacts.cvVersionId],
-		references: [cvVersions.id]
-	}),
-	usersInAuth: one(usersInAuth, {
-		fields: [lynxFacts.userId],
-		references: [usersInAuth.id]
-	}),
-}));
-
-export const consentsRelations = relations(consents, ({one}) => ({
-	usersInAuth: one(usersInAuth, {
-		fields: [consents.userId],
-		references: [usersInAuth.id]
-	}),
-}));
-
-export const jobSourcesRelations = relations(jobSources, ({many}) => ({
-	jobs: many(jobs),
-	jobRuns: many(jobRuns),
-}));
-
-export const jobRunsRelations = relations(jobRuns, ({one}) => ({
-	jobSource: one(jobSources, {
-		fields: [jobRuns.sourceId],
-		references: [jobSources.id]
-	}),
+	candidateInvites: many(candidateInvites),
+	interviews: many(interviews),
+	applications: many(applications),
+	candidateSearches: many(candidateSearches),
 }));
 
 export const candidateProfileViewsRelations = relations(candidateProfileViews, ({one}) => ({
@@ -318,6 +255,41 @@ export const candidateProfileViewsRelations = relations(candidateProfileViews, (
 		fields: [candidateProfileViews.recruiterId],
 		references: [usersInAuth.id],
 		relationName: "candidateProfileViews_recruiterId_usersInAuth_id"
+	}),
+}));
+
+export const applicationEventsRelations = relations(applicationEvents, ({one}) => ({
+	usersInAuth: one(usersInAuth, {
+		fields: [applicationEvents.actorId],
+		references: [usersInAuth.id]
+	}),
+	application: one(applications, {
+		fields: [applicationEvents.applicationId],
+		references: [applications.id]
+	}),
+}));
+
+export const applicationsRelations = relations(applications, ({one, many}) => ({
+	applicationEvents: many(applicationEvents),
+	usersInAuth: one(usersInAuth, {
+		fields: [applications.candidateId],
+		references: [usersInAuth.id]
+	}),
+	company: one(companies, {
+		fields: [applications.companyId],
+		references: [companies.id]
+	}),
+	cvVersion: one(cvVersions, {
+		fields: [applications.cvVersionId],
+		references: [cvVersions.id]
+	}),
+	interview: one(interviews, {
+		fields: [applications.interviewId],
+		references: [interviews.id]
+	}),
+	jobPosting: one(jobPostings, {
+		fields: [applications.postingId],
+		references: [jobPostings.id]
 	}),
 }));
 
@@ -354,6 +326,43 @@ export const candidateInvitesRelations = relations(candidateInvites, ({one}) => 
 	}),
 }));
 
+export const notificationsRelations = relations(notifications, ({one}) => ({
+	usersInAuth: one(usersInAuth, {
+		fields: [notifications.userId],
+		references: [usersInAuth.id]
+	}),
+}));
+
+export const interviewsRelations = relations(interviews, ({one, many}) => ({
+	usersInAuth_candidateId: one(usersInAuth, {
+		fields: [interviews.candidateId],
+		references: [usersInAuth.id],
+		relationName: "interviews_candidateId_usersInAuth_id"
+	}),
+	usersInAuth_integrityReviewedBy: one(usersInAuth, {
+		fields: [interviews.integrityReviewedBy],
+		references: [usersInAuth.id],
+		relationName: "interviews_integrityReviewedBy_usersInAuth_id"
+	}),
+	job: one(jobs, {
+		fields: [interviews.jobId],
+		references: [jobs.id]
+	}),
+	jobPosting: one(jobPostings, {
+		fields: [interviews.postingId],
+		references: [jobPostings.id]
+	}),
+	applications: many(applications),
+	interviewProctoringEvents: many(interviewProctoringEvents),
+}));
+
+export const interviewProctoringEventsRelations = relations(interviewProctoringEvents, ({one}) => ({
+	interview: one(interviews, {
+		fields: [interviewProctoringEvents.interviewId],
+		references: [interviews.id]
+	}),
+}));
+
 export const candidateSearchesRelations = relations(candidateSearches, ({one, many}) => ({
 	company: one(companies, {
 		fields: [candidateSearches.companyId],
@@ -368,6 +377,13 @@ export const candidateSearchesRelations = relations(candidateSearches, ({one, ma
 		references: [usersInAuth.id]
 	}),
 	candidateSearchResults: many(candidateSearchResults),
+}));
+
+export const candidateSearchRelations = relations(candidateSearch, ({one}) => ({
+	candidate: one(candidates, {
+		fields: [candidateSearch.userId],
+		references: [candidates.userId]
+	}),
 }));
 
 export const jobSavesRelations = relations(jobSaves, ({one}) => ({
