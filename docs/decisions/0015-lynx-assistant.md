@@ -1,0 +1,102 @@
+# 0015: The Lynx assistant (Phase 7)
+
+- Status: accepted
+- Date: 2026-12-11
+- Decided by: owner (the Phase 7 questions, all answered on 2026-12-11);
+  details by the building agent.
+
+## Context
+
+Phase 7 turns Lynx into an assistant people can talk to (roadmap 7.1-7.3):
+a chat that streams its replies, keeps a history, answers from the
+candidate's real jobs, CV and facts, and updates "What Lynx knows". The old
+prototype had such a chat (`chat-proxy.gs`: one Gemini call through Apps
+Script, the last 12 messages, the CV text and the ranked job list pasted into
+the prompt) and its persona and rules are worth keeping: answer what was
+asked, one question when something is unclear, recommend only listed jobs,
+never invent jobs, salaries, visa rules or outcomes, general orientation only
+on visas, never ask for passwords or card details.
+
+Nothing in the platform streamed yet. A reply has to pass the web app, the
+API and the AI service, all on Vercel's Hobby plan. Every AI provider is on a
+free tier, so only synthetic or test data may reach them (AI-02, KL-05), and
+the free quotas are small (KL-20, KL-21).
+
+## Decision
+
+### The owner's answers (2026-12-11)
+
+**Who:** candidates **and recruiters**. Candidates come first (7.1-7.3);
+the recruiters' Lynx is a new chunk, **7.4 `feat/p7-lynx-recruiter`**,
+reusing the same chat, panel and history with recruiter tools and its own
+eval.
+
+**Where:** a floating "Ask Lynx" button on every page of the signed-in area
+opens a side panel (full screen on phones), and the same chats are on a page
+of their own for long conversations: `/app/lynx` (and `/recruiter/lynx` in
+7.4).
+
+**History:** **several named chats** per person, kept until they delete them,
+included in "Download my data", deleted with the account.
+
+**Facts from chat:** Lynx **saves what it learns at once** (source `chat`)
+and shows each saved fact as a card in the chat with **Undo**. (The roadmap
+said "after asking"; the owner chose saving with Undo.)
+
+**Daily limit:** **20 messages a day** per person, over a rolling 24 hours
+like the other AI caps.
+
+**Model:** a new task, `lynx_chat`, in `services/ai/config/models.yaml`:
+**GLM 5.3 Flash** (NVIDIA NIM) first, then MiniMax M3.1 Flash (NIM), then
+Gemini 3.6 Flash and Gemini 3.5 Flash Lite. Measured on 2026-12-11 with
+synthetic data: both NIM models stream and call tools correctly (the right
+tool, valid arguments, an answer grounded in the tool's result); with a
+realistic context GLM started answering in 2-5 s and finished in 4-8 s,
+MiniMax took 3-15 s for its first words and was rate-limited (429) on the
+third question. Free tiers, so test data only (AI-02).
+
+**Programmes:** **no programme advice until the Academy moves over** (Phase
+9). Asked about programmes, Lynx says they come later and points to Contact.
+
+**Voice:** **text only** for now.
+
+**Recruiter Lynx (7.4):** answers about the company's jobs and applicants,
+runs a candidate search for the recruiter (counted in the 100 searches a day;
+results show first name and initial, as on the search page), drafts or
+improves job descriptions, and explains the platform. It **never opens a full
+profile**: that stays the recruiter's own click and counts toward the 50
+views a day (ADR 0014). It keeps no memory about recruiters.
+
+### How it is built (7.1)
+
+- **The path of a reply:** the browser posts to `/api/lynx/...` (the web
+  app's existing rewrite to `apps/api`, with the user's token), the API
+  calls `services/ai` (`POST /v1/lynx/chat`), and the answer streams back the
+  whole way as newline-delimited JSON events (text as it arrives, then the
+  saved message). Vercel's proxy waits up to 120 s for the first byte and then
+  streams, and functions may run up to 300 s on Hobby, far above a chat
+  reply.
+- **The AI service only runs the model.** It gets the persona
+  (`prompts/lynx_chat.md`), the context the API built and the recent
+  messages, and streams the reply. It never reads the database.
+- **The API owns the chat:** it checks the daily cap, stores the messages,
+  builds the context as the user (row-level security applies), and from 7.2
+  runs Lynx's tools as the user too, so permissions stay in the API and the
+  database (SEC-02), never in the model service.
+- **Tables:** `lynx_chats` (owner, area `candidate` or `recruiter`, title)
+  and `lynx_messages` (role, text, cards from 7.2). People read, rename and
+  delete their own chats; messages are written by the API.
+- **The cap counts `ai_calls`**, not stored messages, so deleting a chat
+  doesn't reset it.
+
+## Consequences
+
+- Chat text, the profile and Lynx's facts go to free model providers
+  (NVIDIA, then Google), as for the other tasks: test data only until a paid
+  key (AI-02, KL-05).
+- The AI service and the API each hold a connection open while Lynx answers;
+  a reply that takes more than a few minutes would be cut off by Vercel's
+  limits.
+- The recruiters' Lynx waits for 7.4, after the candidates' chat, tools and
+  evals.
+- Programme advice waits for Phase 9.
