@@ -1,10 +1,13 @@
-"""Lynx chat (chunk 7.1, ADR 0015): POST /v1/lynx/chat streams Lynx's reply.
+"""Lynx chat (chunks 7.1-7.2, ADR 0015): POST /v1/lynx/chat streams Lynx's reply.
 
-apps/api owns the chat: it checks the daily cap, stores the messages and
-builds the candidate's context as the user. This route only runs the model
-and streams the answer as newline-delimited JSON events:
+apps/api owns the chat: it checks the daily cap, stores the messages, builds
+the candidate's context and runs Lynx's tools, all as the user. This route
+only runs the model and streams the answer as newline-delimited JSON events:
 
     {"type": "text", "delta": "..."}     text as it arrives
+    {"type": "tool_calls", "calls": []}  the model called tools (lynx_tools.py):
+                                         the API runs them and calls again
+                                         with this turn's steps
     {"type": "done", "usage": {...}}     the end, with what the call cost
     {"type": "error"}                    the model failed after it began
 
@@ -21,34 +24,46 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field, model_validator
-from pydantic_ai import Agent, AgentRunResultEvent
+from pydantic import BaseModel, Field, JsonValue, model_validator
+from pydantic_ai import Agent, AgentRunResultEvent, DeferredToolRequests
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
     ModelResponse,
+    ModelResponsePart,
     PartDeltaEvent,
     PartStartEvent,
     TextPart,
     TextPartDelta,
+    ToolCallPart,
+    ToolReturnPart,
     UserPromptPart,
 )
 from pydantic_ai.models.openai import OpenAIChatModelSettings
+from pydantic_ai.toolsets import ExternalToolset
 
+from .lynx_tools import tool_definitions
 from .prompts import load_prompt
 from .registry import get_registry
 from .security import require_service_token
 from .tasks import RETRY_SECONDS, Usage, is_transient
 
 TASK = "lynx_chat"
-#: Longest reply, in tokens: about 220 words with room to finish a sentence.
 #: Room for a short think plus the longest reply the prompt allows (220 words).
 MAX_OUTPUT_TOKENS = 2000
+#: Tool rounds in one reply; the API stops calling after this many.
+MAX_STEPS = 4
+#: A tool result's size once written as JSON.
+MAX_RESULT_CHARS = 30_000
+
+LynxAgent = Agent[None, str | DeferredToolRequests]
 
 router = APIRouter(prefix="/v1/lynx", dependencies=[Depends(require_service_token)])
 
 
 class Fact(BaseModel):
+    #: The start of the fact's id, so Lynx can correct it (correct_fact).
+    id: str | None = Field(default=None, max_length=8)
     category: str = Field(max_length=40)
     text: str = Field(max_length=300)
 
@@ -81,10 +96,43 @@ class ChatMessage(BaseModel):
     content: str = Field(min_length=1, max_length=12000)
 
 
+class ToolCall(BaseModel):
+    id: str = Field(min_length=1, max_length=200)
+    name: str = Field(min_length=1, max_length=40)
+    args: dict[str, JsonValue] = Field(default_factory=dict)
+
+
+class ToolResult(BaseModel):
+    id: str = Field(min_length=1, max_length=200)
+    content: JsonValue
+
+    @model_validator(mode="after")
+    def _not_too_big(self) -> "ToolResult":
+        if len(json.dumps(self.content, ensure_ascii=False)) > MAX_RESULT_CHARS:
+            raise ValueError("tool result too large")
+        return self
+
+
+class ToolStep(BaseModel):
+    """One round of this reply: what Lynx wrote, the tools it called, the results."""
+
+    text: str = Field(default="", max_length=12000)
+    calls: list[ToolCall] = Field(min_length=1, max_length=6)
+    results: list[ToolResult] = Field(min_length=1, max_length=6)
+
+    @model_validator(mode="after")
+    def _a_result_per_call(self) -> "ToolStep":
+        if sorted(c.id for c in self.calls) != sorted(r.id for r in self.results):
+            raise ValueError("each tool call needs exactly one result")
+        return self
+
+
 class LynxChatRequest(BaseModel):
     context: ChatContext
     #: The recent messages of the chat, oldest first; the last is the person's.
     messages: list[ChatMessage] = Field(min_length=1, max_length=40)
+    #: The tool rounds of the reply being written, oldest first.
+    steps: list[ToolStep] = Field(default_factory=list, max_length=MAX_STEPS)
 
     @model_validator(mode="after")
     def _ends_with_the_question(self) -> "LynxChatRequest":
@@ -93,7 +141,7 @@ class LynxChatRequest(BaseModel):
         return self
 
 
-def get_lynx_chat_agent() -> Agent[None, str]:
+def get_lynx_chat_agent() -> LynxAgent:
     """Lynx's chat agent. Tests replace it via dependency overrides."""
     timeout = get_registry().resolve(TASK).timeout_s
     settings: OpenAIChatModelSettings = {
@@ -108,9 +156,10 @@ def get_lynx_chat_agent() -> Agent[None, str]:
         settings["timeout"] = timeout
     return Agent(
         get_registry().build(TASK),
-        output_type=str,
+        output_type=[str, DeferredToolRequests],
         instructions=load_prompt(TASK),
         model_settings=settings,
+        toolsets=[ExternalToolset(tool_definitions())],
     )
 
 
@@ -140,37 +189,66 @@ def render_context(context: ChatContext) -> str:
             _line("Lives in", profile.current_location),
         ]
     lines.append("")
-    lines.append("WHAT LYNX KNOWS ABOUT THEM (facts with their category)")
+    lines.append("WHAT LYNX KNOWS ABOUT THEM (facts: [id] (category) text)")
     if context.facts:
-        lines += [f"- [{fact.category}] {fact.text}" for fact in context.facts]
+        lines += [
+            f"- [{fact.id}] ({fact.category}) {fact.text}"
+            if fact.id
+            else f"- ({fact.category}) {fact.text}"
+            for fact in context.facts
+        ]
     else:
         lines.append("Nothing yet.")
     return "\n".join(line for line in lines if line is not None)
 
 
-def to_history(messages: list[ChatMessage]) -> list[ModelMessage]:
-    """Earlier messages as model history: it starts with the person's message."""
-    earlier = messages[:-1]
-    while earlier and earlier[0].role != "user":
-        earlier = earlier[1:]
+def to_history(
+    messages: list[ChatMessage], steps: list[ToolStep] | None = None
+) -> list[ModelMessage]:
+    """The chat as model history, starting with a message of the person's.
+
+    Without steps the last message (the question) is left out: it is the run's
+    prompt. With steps it is kept, followed by each round's tool calls and
+    their results, and the run continues from there with no new prompt.
+    """
+    chat = messages if steps else messages[:-1]
+    while chat and chat[0].role != "user":
+        chat = chat[1:]
     history: list[ModelMessage] = []
-    for message in earlier:
+    for message in chat:
         if message.role == "user":
             history.append(ModelRequest(parts=[UserPromptPart(content=message.content)]))
         else:
             history.append(ModelResponse(parts=[TextPart(content=message.content)]))
+    for step in steps or []:
+        parts: list[ModelResponsePart] = [TextPart(content=step.text)] if step.text else []
+        parts += [
+            ToolCallPart(tool_name=call.name, args=call.args, tool_call_id=call.id)
+            for call in step.calls
+        ]
+        names = {call.id: call.name for call in step.calls}
+        history.append(ModelResponse(parts=parts))
+        history.append(
+            ModelRequest(
+                parts=[
+                    ToolReturnPart(
+                        tool_name=names[result.id], content=result.content, tool_call_id=result.id
+                    )
+                    for result in step.results
+                ]
+            )
+        )
     return history
 
 
-async def stream_reply(
-    agent: Agent[None, str], body: LynxChatRequest
-) -> AsyncGenerator[dict[str, Any]]:
-    """Runs the model and yields the text as it arrives, then the usage."""
+async def stream_reply(agent: LynxAgent, body: LynxChatRequest) -> AsyncGenerator[dict[str, Any]]:
+    """Runs the model and yields the text as it arrives, the tools it called
+    (if any), then the usage."""
     started = time.perf_counter()
     result = None
     async with agent.run_stream_events(
-        body.messages[-1].content,
-        message_history=to_history(body.messages),
+        None if body.steps else body.messages[-1].content,
+        message_history=to_history(body.messages, body.steps),
         instructions=render_context(body.context),
     ) as events:
         async for event in events:
@@ -183,6 +261,14 @@ async def stream_reply(
                 result = event.result
             if delta:
                 yield {"type": "text", "delta": delta}
+    if result is not None and isinstance(result.output, DeferredToolRequests):
+        yield {
+            "type": "tool_calls",
+            "calls": [
+                {"id": call.tool_call_id, "name": call.tool_name, "args": call.args_as_dict()}
+                for call in result.output.calls
+            ],
+        }
     latency_ms = int((time.perf_counter() - started) * 1000)
     model = TASK
     input_tokens = output_tokens = 0
@@ -202,7 +288,7 @@ async def stream_reply(
 
 
 async def open_reply(
-    agent: Agent[None, str], body: LynxChatRequest
+    agent: LynxAgent, body: LynxChatRequest
 ) -> tuple[dict[str, Any], AsyncGenerator[dict[str, Any]]]:
     """Starts the reply and waits for its first event, so a model that fails
     before saying anything becomes a 502 (after one retry if it was busy)."""
@@ -226,7 +312,7 @@ def _ndjson(event: dict[str, Any]) -> bytes:
 @router.post("/chat")
 async def lynx_chat(
     body: LynxChatRequest,
-    agent: Annotated[Agent[None, str], Depends(get_lynx_chat_agent)],
+    agent: Annotated[LynxAgent, Depends(get_lynx_chat_agent)],
 ) -> StreamingResponse:
     first, events = await open_reply(agent, body)
 
