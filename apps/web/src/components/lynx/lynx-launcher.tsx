@@ -12,8 +12,16 @@ import { LynxChatList } from "./lynx-chat-list"
 import { LynxConversation } from "./lynx-conversation"
 import { useLynx } from "./use-lynx"
 
-/** Pages without the button: Lynx's own page, and the interview room (no help mid-interview). */
-const HIDDEN = [/^\/app\/lynx(\/|$)/, /^\/app\/interviews\/new(\/|$)/]
+/**
+ * Pages without the button: Lynx's own page, the interview room (no help
+ * mid-interview) and the CV editor, which has its own Ask Lynx per section
+ * and a save bar where the button would sit.
+ */
+const HIDDEN = [
+  /^\/app\/lynx(\/|$)/,
+  /^\/app\/interviews\/new(\/|$)/,
+  /^\/app\/cv\/[^/]+\/edit(\/|$)/,
+]
 
 const PHONE = "(max-width: 767px)"
 
@@ -30,6 +38,9 @@ export function LynxLauncher() {
   const [open, setOpen] = useState(false)
   const [list, setList] = useState(false)
   const loaded = useRef(false)
+  // Set on pages without the button (Lynx's page can rename, delete or add
+  // chats), so the panel reloads the next time it opens.
+  const stale = useRef(false)
   const launcher = useRef<HTMLButtonElement>(null)
   const hidden = HIDDEN.some((pattern) => pattern.test(pathname))
   const busy = state.status === "thinking" || state.status === "writing"
@@ -39,9 +50,10 @@ export function LynxLauncher() {
 
   const show = () => {
     setOpen(true)
-    if (!loaded.current) {
+    if (!loaded.current || (stale.current && !busy)) {
       loaded.current = true
-      void load()
+      stale.current = false
+      void load(state.chatId ?? undefined)
     }
   }
   const close = () => {
@@ -49,6 +61,10 @@ export function LynxLauncher() {
     setList(false)
     launcher.current?.focus()
   }
+
+  useEffect(() => {
+    if (hidden) stale.current = true
+  }, [hidden])
 
   // On phones the panel covers the page: following a link in a reply closes it.
   useEffect(() => {

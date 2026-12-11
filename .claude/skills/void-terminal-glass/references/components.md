@@ -386,8 +386,9 @@ All on `bg-surface`, 1px `border`, 0 radius, `shadow-popover`.
 - **Launcher:** "Ask Lynx" on every candidate page, fixed bottom-right
   (`right-6 bottom-6`, `md:right-10 md:bottom-8`): a `heroSecondary` pill
   on `bg-surface` with `shadow-popover` and a message icon. Hidden on
-  `/app/lynx` (the page is the chat) and in the interview room
-  (`/app/interviews/new`). An `h-16` spacer ends the page so the button
+  `/app/lynx` (the page is the chat), in the interview room
+  (`/app/interviews/new`) and in the CV editor (its own Ask Lynx per
+  section, and a sticky save bar). An `h-16` spacer ends the page so the button
   never covers its last lines.
 - **Panel:** a non-modal dialog, so the page stays usable beside it. On
   desktop a right panel, `max-w-md`, `bg-surface`, `border-l`,
