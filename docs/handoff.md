@@ -237,14 +237,19 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   a day per recruiter; "Invite to apply" when contact details are hidden).
   6.1 (the candidate search index) is done (#103, KL-60 to KL-62): the
   jobs workflow indexes visible candidates after matching. 6.2 (search) is
-  in review on `feat/p6-search` (KL-63 to KL-66): `/recruiter/search`
+  done (#104, KL-63 to KL-66): `/recruiter/search`
   (approved companies only) reads the words in `services/ai`
   (`lynx_ai/search/query.py`, no model), ranks in the database
   (`candidate_search_run`, migration `20261209150000`) and has Lynx
   re-rank the top 20 (`candidate_rerank`, `evals/candidate_rerank.py`).
   Searches are kept 30 days (the daily `index --all` deletes older ones).
-  Next is 6.3: the full profile, shortlists, the 50-a-day view quota and
-  "Invite to apply".
+  6.3 is in review on `feat/p6-candidate-profile` (KL-67 to KL-69):
+  `/recruiter/candidates/[id]` (the full profile; every opening logged by
+  `candidate_profile_open`, 50 new profiles in a rolling 24 hours),
+  `/recruiter/shortlists` (shared by the company) and "Invite to apply" (an
+  in-app `job_invite` notification), migration `20261209170000`. The
+  decisions taken while building are in ADR 0014 ("Profiles (6.3)"). Phase 6
+  is then complete; next is Phase 7 (Lynx chat).
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
   (the owner tested the flow on production).
 - **Phase 4 — recruiter onboarding, jobs and applications**
@@ -347,3 +352,16 @@ admin). Local data: about 12,000 company-board jobs with embeddings.
 - New candidates are redirected from `/app` to `/app/onboarding` until
   onboarding is complete; e2e tests use `onboardedCandidate()`.
 - Pages with an AI call take 15–60 s; show a `LoadingState`.
+- **Long calls are not server actions:** Next.js runs a page's server
+  actions one at a time, so a minute-long action (Lynx's re-rank) made
+  every other action on the page wait. Call long work through a route
+  handler with `fetch` (`/recruiter/search/rerank`).
+- **Profile links are never prefetched** (`prefetch={false}`): opening a
+  candidate's profile is logged and counted.
+- **After a migration, run `pnpm db:pull`** (policy DB-07) and commit the
+  Drizzle schema; it was skipped from Phase 0 until 6.3, and
+  `packages/db/scripts/postpull.mjs` now fixes what drizzle-kit can't print
+  (empty-string defaults, `halfvec` columns).
+- On Windows the first visit to a dev route can take 10–15 s to compile:
+  warm new pages before running Playwright against `pnpm dev`, or expect
+  first-run timeouts.

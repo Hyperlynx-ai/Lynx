@@ -62,6 +62,11 @@ import { createSupabaseInterviewStore, type InterviewStore } from "./modules/int
 import { postingRoutes } from "./modules/postings/routes.js"
 import { searchRoutes } from "./modules/search/routes.js"
 import { createSupabaseSearchStore, type SearchStore } from "./modules/search/store.js"
+import { candidateProfileRoutes } from "./modules/candidate-profiles/routes.js"
+import {
+  type CandidateProfileStore,
+  createSupabaseCandidateProfileStore,
+} from "./modules/candidate-profiles/store.js"
 import { createSupabasePostingStore, type PostingStore } from "./modules/postings/store.js"
 import { healthRoutes } from "./modules/health/routes.js"
 import { meRoutes } from "./modules/me/routes.js"
@@ -117,6 +122,8 @@ export type AppDeps = {
   snapshotFiles?: SnapshotFiles
   /** Recruiters' candidate searches (admin client; routes check the company). */
   searchStore?: SearchStore
+  /** Full candidate profiles, shortlists and invitations (admin client; routes check the company). */
+  profileStore?: CandidateProfileStore
 }
 
 function defaultDeps(env: Env): AppDeps {
@@ -141,6 +148,7 @@ function defaultDeps(env: Env): AppDeps {
     recordingFiles: supabaseAdmin ? createSupabaseRecordingFiles(supabaseAdmin) : undefined,
     snapshotFiles: supabaseAdmin ? createSupabaseSnapshotFiles(supabaseAdmin) : undefined,
     searchStore: supabaseAdmin ? createSupabaseSearchStore(supabaseAdmin) : undefined,
+    profileStore: supabaseAdmin ? createSupabaseCandidateProfileStore(supabaseAdmin) : undefined,
     liveKit:
       env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET
         ? createLiveKitGateway(env.LIVEKIT_URL, env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET)
@@ -204,6 +212,7 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     recordingFiles,
     snapshotFiles,
     searchStore,
+    profileStore,
   } = deps ?? defaultDeps(env)
 
   app.setValidatorCompiler(validatorCompiler)
@@ -315,6 +324,15 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     postingStore,
     searchStore,
     aiClient,
+  })
+  await app.register(candidateProfileRoutes, {
+    requireUser,
+    requireRecruiter,
+    recruiterStore,
+    postingStore,
+    profileStore,
+    interviewStore,
+    recordingFiles,
   })
 
   app.get("/openapi.json", { schema: { hide: true } }, async () => app.swagger())

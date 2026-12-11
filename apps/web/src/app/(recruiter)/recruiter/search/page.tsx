@@ -12,8 +12,10 @@ import { EmptyState } from "@lynx/ui/components/states"
 
 import { CandidateCard } from "@/components/recruiter/candidate-card"
 import { RerankRunner } from "@/components/recruiter/rerank-runner"
+import { ShortlistMenu } from "@/components/recruiter/shortlist-menu"
 import { requireCompany } from "@/lib/recruiter/api"
 import { getJob } from "@/lib/recruiter/jobs"
+import { getShortlists, getViewQuota } from "@/lib/recruiter/profiles"
 import { runSearch, type SearchView } from "@/lib/recruiter/search"
 
 export const metadata: Metadata = { title: "Candidates" }
@@ -101,9 +103,9 @@ export default async function CandidateSearchPage({
     params.q || params.country || params.level || params.years || params.skills || params.verified
   )
   const approved = me?.company?.status === "approved"
-  const result =
+  const [result, lists, quota] = await Promise.all([
     asked && approved
-      ? await runSearch(
+      ? runSearch(
           SearchInput.parse({
             query: params.q ?? "",
             countries: params.country ? [params.country] : [],
@@ -114,7 +116,11 @@ export default async function CandidateSearchPage({
             postingId: job ? job.id : null,
           })
         )
-      : null
+      : null,
+    asked && approved ? getShortlists() : null,
+    asked && approved ? getViewQuota() : null,
+  ])
+  const shortlists = (lists?.shortlists ?? []).map(({ id, name }) => ({ id, name }))
   const search = result?.search ?? null
   const filtered = Boolean(
     params.country || params.level || params.years || params.skills || params.verified
@@ -277,6 +283,9 @@ export default async function CandidateSearchPage({
                   <p className="text-small text-text-secondary tabular">
                     {plural(search.candidates.length, "candidate", "candidates")}
                     {search.rerank === "done" ? " · top 20 ordered by Lynx" : ""}
+                    {quota
+                      ? ` · ${quota.used} of ${quota.limit} profile views used in the last 24 hours`
+                      : ""}
                   </p>
                   {understood ? (
                     <p className="text-small [overflow-wrap:anywhere] text-text-secondary">
@@ -309,7 +318,18 @@ export default async function CandidateSearchPage({
               ) : (
                 <ul className="grid gap-4 md:grid-cols-2" aria-label="Candidates">
                   {search.candidates.map((c) => (
-                    <CandidateCard key={c.candidateId} c={c} />
+                    <CandidateCard
+                      key={c.candidateId}
+                      c={c}
+                      href={`/recruiter/candidates/${c.candidateId}?search=${search.id}`}
+                      actions={
+                        <ShortlistMenu
+                          candidateId={c.candidateId}
+                          name={c.shortName}
+                          shortlists={shortlists}
+                        />
+                      }
+                    />
                   ))}
                 </ul>
               )}

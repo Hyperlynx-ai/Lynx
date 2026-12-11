@@ -5,6 +5,7 @@ const nav = [
   { href: "/recruiter", label: "Home" },
   { href: "/recruiter/jobs", label: "Jobs" },
   { href: "/recruiter/search", label: "Candidates" },
+  { href: "/recruiter/shortlists", label: "Shortlists" },
   { href: "/recruiter/company", label: "Company" },
   { href: "/recruiter/settings", label: "Settings" },
 ]

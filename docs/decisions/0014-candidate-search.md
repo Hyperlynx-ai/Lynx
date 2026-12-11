@@ -86,6 +86,39 @@ reordered by fit. The prompt forbids judging or mentioning protected
 attributes, and its eval checks the reasons for them. Caps: 100 searches
 and 40 re-rankings a day per recruiter.
 
+**Profiles (6.3).** A recruiter of an approved company opens a listed
+candidate's full profile (`GET /recruiter/candidates/:id`): the full name,
+the profile, the CV Lynx read for search (the version the index used), the
+verification interview the candidate shares (5.4) with its recording when
+shared (5.5), their applications to the company's jobs and its invitations.
+Email and phone come only when the candidate shares them, or applied to the
+company (applying is consent, ADR 0012). `candidate_profile_open` decides
+and logs every opening (`candidate_profile_views`, with the search it came
+from) under a lock per recruiter. Decided while building (2026-12-09):
+
+- The "day" is a **rolling 24 hours**, like the AI caps: a profile counts
+  once in that window, so reopening it is free. Applicants to the company
+  never count. The 51st new profile is refused with the time the next view
+  frees up; refusals are not logged, and reloads within 10 minutes are not
+  logged again.
+- A profile opens only while the candidate is listed, so an opt-out closes
+  it at once. Applicants stay reachable through their applications.
+- **Shortlists are shared by the company's recruiters** (hiring is a team
+  task, and lists outlive a recruiter who leaves): up to 100 a company and
+  200 candidates each, counted under locks. Adding from a search card opens
+  nothing and uses no view. Lists show candidates like search (first name and
+  initial, read live); people who stop being listed drop out of the list and
+  return if they opt back in. Candidates are never told.
+- **"Invite to apply" works for any listed candidate**, not only those who
+  hide their contact details (an invitation is lighter than an email): one of
+  the company's open jobs, once per job and candidate, not when they already
+  applied, at most 50 a day per recruiter. The candidate gets an in-app
+  notification ("Acme invites you to apply for Data Analyst") linking to the
+  job; there is no message text. Email follows in Phase 8.
+- Search pages stay a server action away from blocking: Lynx's re-rank (up
+  to a minute) is requested through a route, because Next.js runs a page's
+  server actions one at a time and shortlisting would wait behind it.
+
 ## Consequences
 
 - Search can only be as fresh as the last workflow run for CV-derived fields
@@ -101,6 +134,9 @@ and 40 re-rankings a day per recruiter.
   through the open page (KL-66).
 - Recruiters' search words and the top 20 documents (no names or contact
   details) go to free model providers, as for job matching (KL-21, AI-02).
-- 6.3 adds full profiles, the view log and limit, shortlists and invites,
-  with new consent wording for invites ("through Hyperlynx" becomes "they
-  can invite you to apply").
+- The contact consent now says that without it recruiters "can only invite
+  you to apply for a job, and you choose whether to" (it said they contact
+  you "through Hyperlynx").
+- The view log has no retention limit yet (KL-67); invitations are in-app
+  only until Phase 8 (KL-68); the view limit slows copying but doesn't stop
+  a company's recruiters pooling their views (KL-69).

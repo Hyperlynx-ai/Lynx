@@ -60,7 +60,7 @@ const Applicant = z.object({
  * The candidate's latest verification interview they share with recruiters
  * (5.4, ADR 0013): the badge and the scores, never the transcript or coaching.
  */
-const SharedInterview = z.object({
+export const SharedInterview = z.object({
   track: InterviewTrack,
   endedAt: z.string(),
   score: z.number(),
