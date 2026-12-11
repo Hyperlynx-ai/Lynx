@@ -174,9 +174,9 @@ export function createSupabaseCandidateProfileStore(db: SupabaseClient): Candida
         db.from("profiles").select("full_name").eq("id", candidateId).maybeSingle(),
         db
           .from("candidates")
+          // One literal: supabase-js reads the columns from its type, and "a" + "b" is a string.
           .select(
-            "current_location, target_roles, experience_level, education_level, countries," +
-              " visa_status, pathways, phone, phone_is_whatsapp, show_contact_to_recruiters"
+            "current_location, target_roles, experience_level, education_level, countries, visa_status, pathways, phone, phone_is_whatsapp, show_contact_to_recruiters"
           )
           .eq("user_id", candidateId)
           .maybeSingle(),
@@ -220,17 +220,20 @@ export function createSupabaseCandidateProfileStore(db: SupabaseClient): Candida
           .eq("user_id", candidateId)
           .maybeSingle()
         if (version.error) throw version.error
+        // PostgREST returns the CV as one object (many-to-one); the untyped
+        // client calls it an array, so take either.
         const v = version.data as {
           label: string | null
           version: number
           data: unknown
-          cvs: { file_name: string } | null
+          cvs: { file_name: string } | { file_name: string }[] | null
         } | null
+        const file = Array.isArray(v?.cvs) ? v.cvs[0] : v?.cvs
         cv = v
           ? {
               label: v.label,
               version: v.version,
-              file_name: v.cvs?.file_name ?? null,
+              file_name: file?.file_name ?? null,
               data: v.data,
             }
           : null
