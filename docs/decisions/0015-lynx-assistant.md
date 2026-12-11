@@ -56,7 +56,8 @@ MiniMax took 3-15 s for its first words and was rate-limited (429) on the
 third question. Free tiers, so test data only (AI-02).
 
 **Programmes:** **no programme advice until the Academy moves over** (Phase
-9). Asked about programmes, Lynx says they come later and points to Contact.
+9). Asked about programmes, Lynx says they come later and that it can't
+advise on them yet (there is no contact page to point to yet).
 
 **Voice:** **text only** for now.
 
