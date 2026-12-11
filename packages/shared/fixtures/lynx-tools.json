@@ -3,7 +3,7 @@
   "tools": {
     "find_jobs": {
       "valid": [
-        {},
+        { "query": null },
         {
           "query": "data analyst",
           "country": "United Arab Emirates",
@@ -13,7 +13,10 @@
         },
         { "query": null, "kind": "internships", "limit": 8 }
       ],
-      "invalid": [{ "limit": 20 }, { "kind": "gigs" }]
+      "invalid": [
+        { "query": null, "limit": 20 },
+        { "query": null, "kind": "gigs" }
+      ]
     },
     "get_job": {
       "valid": [{ "job_id": "1b4e28ba-2fa1-41d2-883f-0016d3cca427" }],
