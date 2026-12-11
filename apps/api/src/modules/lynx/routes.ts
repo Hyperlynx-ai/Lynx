@@ -437,18 +437,22 @@ export const lynxRoutes: FastifyPluginAsyncZod<LynxRoutesOptions> = async (app, 
       let updated: LynxCard
       if ((card.kind === "fact" || card.kind === "fact_changed") && action === "undo") {
         if (card.status !== "saved") return reply.code(409).send({ error: "already_done" })
+        // Undo puts back what Lynx changed, never over the person's own later edit.
+        const current = (await facts.list()).find((f) => f.id === card.factId)
+        const saved = card.kind === "fact" ? card.text : card.after
+        if (current && current.text !== saved) {
+          return reply.code(409).send({ error: "fact_edited" })
+        }
         if (card.kind === "fact") {
-          await facts.remove(card.factId)
+          // Deleted on the profile already: nothing left to undo.
+          if (current) await facts.remove(card.factId)
         } else {
-          const restored = await facts.update(
+          if (!current) return reply.code(409).send({ error: "fact_gone" })
+          await facts.update(
             card.factId,
-            {
-              category: card.category as Parameters<FactStore["update"]>[1]["category"],
-              text: card.before,
-            },
+            { category: current.category, text: card.before },
             restoredSource(card.beforeSource)
           )
-          if (!restored) return reply.code(409).send({ error: "fact_gone" })
         }
         updated = { ...card, status: "undone" }
       } else if (card.kind === "cv_edit" && (action === "apply" || action === "dismiss")) {

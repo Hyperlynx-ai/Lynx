@@ -297,6 +297,31 @@ describe("Lynx's tools (7.2)", () => {
     await ctx.app.close()
   })
 
+  it("won't undo a fact the person edited since, and undoes one they deleted", async () => {
+    const ctx = await setup([
+      [calls(["remember", { category: "goal", text: "Wants a remote role" }])],
+      [],
+      [calls(["remember", { category: "goal", text: "Wants to start in March" }])],
+      [],
+    ])
+    const store = ctx.facts.storeFor(CANDIDATE)
+    const first = done((await ask(ctx, "I want remote work")).stream)
+    const [fact] = await store.list()
+    await store.update(fact!.id, { category: "goal", text: "Wants a remote or hybrid role" })
+    const edited = await act(ctx, first.id, 0, "undo")
+    expect(edited.statusCode).toBe(409)
+    expect(edited.json()).toEqual({ error: "fact_edited" })
+    expect(await store.list()).toHaveLength(1)
+
+    const second = done((await ask(ctx, "I'd like to start in March")).stream)
+    const march = (await store.list()).find((f) => f.text === "Wants to start in March")
+    await store.remove(march!.id)
+    expect((await act(ctx, second.id, 0, "undo")).json()).toMatchObject({
+      card: { status: "undone" },
+    })
+    await ctx.app.close()
+  })
+
   it("corrects a fact by its short id, and Undo puts back the words and the source", async () => {
     const rounds: Round[] = []
     const ctx = await setup(rounds)
