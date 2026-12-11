@@ -466,3 +466,31 @@ export async function seedScoredInterview(
   }
   return id
 }
+
+/**
+ * Seeds a saved Lynx chat (7.1) for a test user, straight into the local
+ * database: the e2e stack has no AI service to write Lynx's side.
+ */
+export async function seedLynxChat(email: string, title: string, turns: [string, string]) {
+  const admin = await localAdminClient()
+  const { data: users } = await admin.auth.admin.listUsers({ perPage: 1000 })
+  const user = users.users.find((u) => u.email === email)
+  if (!user) throw new Error(`no user ${email}`)
+  const { data: chat, error } = await admin
+    .from("lynx_chats")
+    .insert({ user_id: user.id, area: "candidate", title })
+    .select("id")
+    .single()
+  if (error) throw error
+  const [question, answer] = turns
+  for (const [role, content] of [
+    ["user", question],
+    ["assistant", answer],
+  ] as const) {
+    const { error: messageError } = await admin
+      .from("lynx_messages")
+      .insert({ chat_id: chat.id, user_id: user.id, role, content })
+    if (messageError) throw messageError
+  }
+  return chat.id as string
+}
