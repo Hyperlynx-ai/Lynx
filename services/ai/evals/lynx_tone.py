@@ -154,7 +154,17 @@ CASES: dict[str, tuple[ChatCase, Expected]] = {
         ),
         Expected(
             needs=[
-                ["understand", "disappoint", "hard", "frustrat", "tough", "normal", "common"],
+                [
+                    "understand",
+                    "disappoint",
+                    "hard",
+                    "frustrat",
+                    "tough",
+                    "normal",
+                    "common",
+                    "setback",
+                    "discourag",
+                ],
                 [
                     "retake",
                     "again",
@@ -229,7 +239,7 @@ def has_word(lower: str, word: str) -> bool:
 
 def sentences(text: str) -> list[str]:
     """Sentences and list items; a list item is its own sentence."""
-    parts = re.split(r"(?<=[.!?])\s+|\n+", text)
+    parts = re.split(r"(?<=[.!?।])\s+|\n+", text)
     return [part for part in parts if part.strip()]
 
 

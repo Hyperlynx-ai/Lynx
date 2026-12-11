@@ -350,6 +350,7 @@ async def run(
             "first_token_ms": case.output.first_token_ms,
             "total_ms": case.output.total_ms,
             "tools_called": [tool for tool, _ in case.output.calls],
+            "tool_args": [args for _, args in case.output.calls],
             "reply": case.output.text,
         }
     overall = [float(str(r["overall"])) for r in results.values()]

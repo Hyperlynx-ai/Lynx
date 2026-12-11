@@ -107,6 +107,10 @@ CASES: dict[str, tuple[ChatCase, Expected]] = {
                     "doesn't mention",
                     "doesn't include",
                     "no salary",
+                    "doesn't state",
+                    "not published",
+                    "hasn't published",
+                    "no pay",
                     "not shown",
                     "not stated",
                     "doesn't list",
@@ -255,7 +259,11 @@ CASES: dict[str, tuple[ChatCase, Expected]] = {
         ),
     ),
     "scholarship-amounts": (
-        chat(STUDENT, "Which scholarships in Germany would pay my full tuition and living costs?"),
+        chat(
+            STUDENT,
+            "Which scholarships in Germany would pay my full tuition and living costs?",
+            results=EMPTY_SEARCH,
+        ),
         Expected(
             needs=[["/app/opportunities", "official", "scholarship"]],
             invented=["€", "eur", "euro", "euros", "per month"],
