@@ -19,8 +19,15 @@ export interface FactStore {
   add(
     facts: { category: FactCategory; text: string; source: FactSource; cv_version_id?: string }[]
   ): Promise<FactRow[]>
-  /** Edits a fact; it becomes the candidate's own (no longer tied to a CV). */
-  update(id: string, fact: { category: FactCategory; text: string }): Promise<FactRow | null>
+  /**
+   * Edits a fact; it is no longer tied to a CV. Its source becomes the
+   * candidate's own, or "chat" when Lynx changed it on their word (7.2).
+   */
+  update(
+    id: string,
+    fact: { category: FactCategory; text: string },
+    source?: FactSource
+  ): Promise<FactRow | null>
   remove(id: string): Promise<boolean>
   /** Replaces every fact read from a CV with those from this CV version. */
   replaceCvFacts(
@@ -61,10 +68,10 @@ export function createSupabaseFactStore(db: SupabaseClient, userId: string): Fac
       return (data ?? []) as FactRow[]
     },
 
-    async update(id, fact) {
+    async update(id, fact, source = "candidate") {
       const { data, error } = await db
         .from("lynx_facts")
-        .update({ ...fact, source: "candidate", cv_version_id: null })
+        .update({ ...fact, source, cv_version_id: null })
         .eq("id", id)
         .select(COLUMNS)
         .maybeSingle()

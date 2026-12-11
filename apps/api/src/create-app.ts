@@ -284,6 +284,9 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     lynxStore,
     candidateStoreFor,
     factStoreFor,
+    opportunityStoreFor,
+    cvStoreFor,
+    interviewStore,
     aiClient,
   })
 

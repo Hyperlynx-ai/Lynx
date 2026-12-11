@@ -15,12 +15,24 @@ export const AiUsage = z.object({
 })
 export type AiUsage = z.infer<typeof AiUsage>
 
-/** One event of a streamed task (chunk 7.1): text as the model writes it. */
-export type AiStreamEvent = { type: "text"; delta: string }
+const ToolCall = z.object({
+  id: z.string().min(1).max(200),
+  name: z.string().min(1).max(40),
+  args: z.record(z.string(), z.unknown()),
+})
+export type AiToolCall = z.infer<typeof ToolCall>
+
+/**
+ * One event of a streamed task: text as the model writes it (7.1), or the
+ * tools it called, which the caller runs before calling again (7.2).
+ */
+export type AiStreamEvent =
+  { type: "text"; delta: string } | { type: "tool_calls"; calls: AiToolCall[] }
 
 /** What services/ai streams, one JSON object per line. */
 const StreamLine = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text"), delta: z.string() }),
+  z.object({ type: z.literal("tool_calls"), calls: z.array(ToolCall).min(1).max(6) }),
   z.object({ type: z.literal("done"), usage: AiUsage }),
   z.object({ type: z.literal("error") }),
 ])
@@ -107,17 +119,23 @@ export function createAiClient(options: AiClientOptions) {
      * resolves once services/ai answers, which it does when the model has
      * written its first word (a model that fails before that is a 502, so a
      * refusal here costs the person nothing). The events are the text as it
-     * arrives; the call is logged in ai_calls when the stream ends, and a
-     * stream that breaks off throws AiError("failed").
+     * arrives, and the tools it called; the call is logged in ai_calls when
+     * the stream ends, and a stream that breaks off throws AiError("failed").
+     * `capped: false` skips the cap: for the later rounds of one reply, whose
+     * first round was counted (log them under their own task name).
      */
     async stream(
       task: string,
       path: string,
       body: unknown,
       userId: string,
-      streamTimeoutMs = 150_000
+      {
+        streamTimeoutMs = 150_000,
+        capped = true,
+      }: { streamTimeoutMs?: number; capped?: boolean } = {}
     ): Promise<AsyncGenerator<AiStreamEvent, void>> {
-      await checkCap(task, userId)
+      if (capped) await checkCap(task, userId)
+      else if (!options.token) throw new AiError("not_configured", "AI_SERVICE_TOKEN is not set")
       let res: Response
       try {
         res = await fetchImpl(`${base}${path}`, {
@@ -146,6 +164,8 @@ export function createAiClient(options: AiClientOptions) {
             const line = StreamLine.parse(raw)
             if (line.type === "text") {
               yield { type: "text" as const, delta: line.delta }
+            } else if (line.type === "tool_calls") {
+              yield { type: "tool_calls" as const, calls: line.calls }
             } else if (line.type === "done") {
               finished = true
               await log({ user_id: userId, task, status: "ok", usage: line.usage })

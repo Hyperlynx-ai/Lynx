@@ -143,7 +143,7 @@ describe("AI client streaming (7.1)", () => {
 
     const events = await ai.stream("lynx_chat", "/v1/lynx/chat", {}, "user-1")
     const text: string[] = []
-    for await (const event of events) text.push(event.delta)
+    for await (const event of events) if (event.type === "text") text.push(event.delta)
 
     expect(text.join("")).toBe("Hello there")
     expect(supabase.inserted).toEqual([
@@ -200,5 +200,35 @@ describe("AI client streaming (7.1)", () => {
       code: "failed",
     })
     expect(open.inserted).toEqual([expect.objectContaining({ error_code: "http_502" })])
+  })
+
+  it("passes on the tools Lynx called, and skips the cap for a reply's later rounds", async () => {
+    const supabase = fakeSupabase(dailyCapFor("lynx_chat"))
+    const calls = [{ id: "c1", name: "find_jobs", args: { query: "nurse" } }]
+    const lines = [
+      JSON.stringify({ type: "tool_calls", calls }),
+      JSON.stringify({ type: "done", usage: chatUsage }),
+    ]
+    const fetchImpl = vi.fn(async () =>
+      streamed([lines.join("\n") + "\n"])
+    ) as unknown as typeof fetch
+    const ai = createAiClient({
+      baseUrl: "http://ai.test",
+      token: "t",
+      supabaseAdmin: supabase.client,
+      fetchImpl,
+    })
+
+    // Over the cap, yet the round goes ahead: its message was counted already.
+    const events = await ai.stream("lynx_chat_step", "/v1/lynx/chat", {}, "user-1", {
+      capped: false,
+    })
+    const seen = []
+    for await (const event of events) seen.push(event)
+
+    expect(seen).toEqual([{ type: "tool_calls", calls }])
+    expect(supabase.inserted).toEqual([
+      expect.objectContaining({ task: "lynx_chat_step", status: "ok" }),
+    ])
   })
 })

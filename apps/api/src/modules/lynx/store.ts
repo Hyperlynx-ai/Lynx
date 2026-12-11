@@ -46,6 +46,10 @@ export interface LynxStore {
     cards?: unknown[]
   ): Promise<MessageRow>
   deleteMessage(userId: string, messageId: string): Promise<void>
+  /** One of the person's messages in a chat of this area; null if there is none. */
+  getMessage(userId: string, area: ChatArea, messageId: string): Promise<MessageRow | null>
+  /** Replaces a message's cards (a card was undone or applied, 7.2). */
+  updateCards(userId: string, messageId: string, cards: unknown[]): Promise<void>
   /** Every chat with its messages, for "Download my data". */
   exportChats(userId: string): Promise<(ChatRow & { messages: MessageRow[] })[]>
 }
@@ -57,7 +61,7 @@ const MESSAGE_COLUMNS = "id, chat_id, role, content, cards, created_at"
 export const MAX_CHATS = 200
 
 export function createSupabaseLynxStore(db: SupabaseClient): LynxStore {
-  return {
+  const store: LynxStore = {
     async firstName(userId) {
       const { data, error } = await db
         .from("profiles")
@@ -180,6 +184,28 @@ export function createSupabaseLynxStore(db: SupabaseClient): LynxStore {
       if (error) throw error
     },
 
+    async getMessage(userId, area, messageId) {
+      const { data, error } = await db
+        .from("lynx_messages")
+        .select(MESSAGE_COLUMNS)
+        .eq("id", messageId)
+        .eq("user_id", userId)
+        .maybeSingle()
+      if (error) throw error
+      const message = data as MessageRow | null
+      if (!message || !(await store.getChat(userId, area, message.chat_id))) return null
+      return message
+    },
+
+    async updateCards(userId, messageId, cards) {
+      const { error } = await db
+        .from("lynx_messages")
+        .update({ cards })
+        .eq("id", messageId)
+        .eq("user_id", userId)
+      if (error) throw error
+    },
+
     async exportChats(userId) {
       const { data, error } = await db
         .from("lynx_chats")
@@ -193,4 +219,5 @@ export function createSupabaseLynxStore(db: SupabaseClient): LynxStore {
       }))
     },
   }
+  return store
 }

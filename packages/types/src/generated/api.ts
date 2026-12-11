@@ -3183,7 +3183,7 @@ export interface paths {
         put?: never;
         /**
          * Send Lynx a message; streams the reply (AI task lynx_chat)
-         * @description Answers application/x-ndjson, one event per line: `start` (the saved message and its chat), `text` (Lynx's words as they arrive), then `done` (the saved reply and the day's limit) or `error` (the message, and a chat it started, are removed). Refusals before Lynx starts are JSON errors.
+         * @description Answers application/x-ndjson, one event per line: `start` (the saved message and its chat), `text` (Lynx's words as they arrive), `status` (a tool is running) and `card` (what it did), then `done` (the saved reply and the day's limit) or `error` (the message, and a chat it started, are removed, unless a tool already acted). Refusals before Lynx starts are JSON errors.
          */
         post: {
             parameters: {
@@ -3269,6 +3269,112 @@ export interface paths {
                 };
                 /** @description Default Response */
                 502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lynx/messages/{id}/cards/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo a fact Lynx saved or changed, or apply or dismiss a CV edit it drafted
+         * @description Acts on one card of Lynx's reply (7.2) and returns it updated. `undo` for a saved or changed fact; `apply` (saves the edit as a new CV version, if the CV hasn't changed since; else 409 cv_changed) or `dismiss` for a CV edit.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    index: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        action: "undo" | "apply" | "dismiss";
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            card: unknown;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
