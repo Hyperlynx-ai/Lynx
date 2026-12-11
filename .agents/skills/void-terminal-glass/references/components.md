@@ -17,7 +17,7 @@ Read this when building or changing a component. Tokens live in
 - Tabs, filters and pagination
 - Tables
 - Popovers, toasts, dialogs and drawers
-- Lynx chat (Phase 7)
+- Lynx chat (Phase 7: the Ask Lynx panel, Lynx's page)
 - Interview room (Phase 5)
 - Marketing blocks (five-up strip, logo strip, paired panel, feature grid, CTA band, footer)
 - Email (Phase 8)
@@ -380,6 +380,60 @@ All on `bg-surface`, 1px `border`, 0 radius, `shadow-popover`.
 - The composer is an input bar fixed to the bottom of the column: textarea
   (auto-grows to 6 lines), send `ghostIcon`; Enter sends, Shift+Enter new
   line.
+
+### Ask Lynx and the chat panel (7.1, built)
+
+- **Launcher:** "Ask Lynx" on every candidate page, fixed bottom-right
+  (`right-6 bottom-6`, `md:right-10 md:bottom-8`): a `heroSecondary` pill
+  on `bg-surface` with `shadow-popover` and a message icon. Hidden on
+  `/app/lynx` (the page is the chat) and in the interview room
+  (`/app/interviews/new`). An `h-16` spacer ends the page so the button
+  never covers its last lines.
+- **Panel:** a non-modal dialog, so the page stays usable beside it. On
+  desktop a right panel, `max-w-md`, `bg-surface`, `border-l`,
+  `shadow-popover`; on phones full screen, sliding up, and following a
+  link closes it. 350 ms `ease-drawer` (it is a drawer). It becomes visible
+  at once on opening, so the message box can take focus, and hides only
+  once it has slid away. Escape closes it and focus returns to the button.
+  It stays mounted, so a reply keeps streaming while it is closed.
+- **Panel header:** the chat's title (`text-label`, truncated), then
+  `ghostIcon` buttons: Your chats (history icon, `aria-pressed`), New chat,
+  Open Lynx's page (to `/app/lynx?chat=<id>`), Close. Chat switching waits
+  while a reply streams.
+- **Messages:** a `role="log"` region, `aria-busy` while Lynx writes. Each
+  message has a hidden "You:" / "Lynx:" prefix for screen readers. Lynx's
+  markdown allows paragraphs, lists, `strong` (as `font-medium`), `em`,
+  `code` and links to `/app` pages only (any other link shows as text). The
+  view follows the reply while the reader is at the bottom and stops if
+  they scroll up.
+- **Empty chat:** a short `text-body` secondary line, then up to three
+  suggested questions as bordered (`border-border`, hover
+  `border-border-strong`) `text-small` buttons that send at once.
+- **Problems:** a `Notice` in the stream: the daily limit (neutral), a full
+  chat (neutral, with "Start a new chat"), Lynx couldn't answer (error; the
+  text goes back in the box).
+- **Composer note:** under the box, `text-small` secondary: "Lynx can be
+  wrong. Check visa rules and offers at the source." Right-aligned beside
+  it, the messages left today when 5 or fewer remain, or a mono
+  `1,850 / 2,000` count in the last 200 characters.
+
+### Lynx's page (7.1, built)
+
+- `/app/lynx`: `Headline` (title "Lynx" + lede), then two columns from
+  `md` (`16rem` / `18rem` at `lg`, then the chat, max 720 px wide). The
+  left column, sticky under the header: a "New chat" `heroSecondary`
+  pill and the chat list. On phones the list folds behind a "Your chats
+  (n)" link.
+- **Chat list:** a ruled list (`border-t` + `border-b` rows). A row is the
+  title (`text-label`, truncated) and the last message's date (mono,
+  "11 Dec"). The open chat is on `accent-tint` with `aria-current`;
+  others are secondary text that turns primary on `neutral-tint` hover.
+- **Chat header:** the chat's title (`text-heading`) with Rename and Delete
+  as `link` buttons. Rename swaps in a labelled input with "Save name" and
+  Cancel. Delete asks in place: "Its messages are deleted too." then
+  `Delete “<title>”` and Keep.
+- The composer is sticky at the bottom of the window on `bg-background`
+  with a `border-t`; the page scrolls, not an inner box.
 
 ## Interview room (Phase 5)
 

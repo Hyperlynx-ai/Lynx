@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/app-shell"
+import { LynxLauncher } from "@/components/lynx/lynx-launcher"
 import { requireRole } from "@/lib/auth/require-role"
 
 const nav = [
@@ -23,6 +24,7 @@ export default async function CandidateLayout({ children }: { children: React.Re
       user={{ name: user.fullName ?? "", email: user.email }}
     >
       {children}
+      <LynxLauncher />
     </AppShell>
   )
 }
