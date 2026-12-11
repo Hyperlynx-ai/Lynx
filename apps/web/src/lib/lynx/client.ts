@@ -1,4 +1,6 @@
 import {
+  type LynxCard,
+  type LynxCardAction,
   type LynxChat,
   type LynxLimit,
   type LynxMessage,
@@ -76,4 +78,18 @@ export async function* sendMessage(input: LynxMessageInput): AsyncGenerator<Lynx
     if (error instanceof LynxApiError) throw error
     throw new LynxApiError("network")
   }
+}
+
+/** Undoes a fact Lynx saved, or applies or dismisses a CV edit it drafted (7.2). */
+export async function actOnCard(
+  messageId: string,
+  index: number,
+  action: LynxCardAction["action"]
+): Promise<LynxCard> {
+  const res = await call(`/lynx/messages/${messageId}/cards/${index}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action }),
+  })
+  return ((await res.json()) as { card: LynxCard }).card
 }

@@ -10,6 +10,7 @@ import { Notice } from "@lynx/ui/components/notice"
 import { Textarea } from "@lynx/ui/components/textarea"
 import { cn } from "@lynx/ui/lib/utils"
 
+import { LynxCards } from "./lynx-cards"
 import { LynxMarkdown } from "./lynx-markdown"
 import type { Lynx } from "./use-lynx"
 
@@ -23,7 +24,7 @@ const SUGGESTIONS = [
 /** Six lines of body text plus the textarea's padding (skill: Lynx chat). */
 const COMPOSER_MAX_PX = 6 * 24 + 22
 
-function Message({ message }: { message: LynxMessage }) {
+function Message({ message, lynx }: { message: LynxMessage; lynx: Lynx }) {
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
@@ -35,17 +36,24 @@ function Message({ message }: { message: LynxMessage }) {
     )
   }
   return (
-    <div>
-      <span className="sr-only">Lynx: </span>
-      <LynxMarkdown>{message.content}</LynxMarkdown>
+    <div className="flex flex-col gap-gap-sm">
+      <div>
+        <span className="sr-only">Lynx: </span>
+        <LynxMarkdown>{message.content}</LynxMarkdown>
+      </div>
+      <LynxCards
+        cards={message.cards}
+        act={(index, action) => lynx.act(message.id, index, action)}
+      />
     </div>
   )
 }
 
-function Thinking() {
+/** Lynx's three dots, with what a tool is doing when one runs (7.2). */
+function Thinking({ activity }: { activity: string | null }) {
   return (
-    <p className="font-mono text-mono text-text-secondary">
-      <span className="sr-only">Lynx is writing</span>
+    <p className="flex items-center gap-2 font-mono text-mono text-text-secondary">
+      {activity ? <span>{activity}</span> : <span className="sr-only">Lynx is writing</span>}
       <span aria-hidden="true" className="inline-flex gap-1">
         <span className="animate-pulse">.</span>
         <span className="animate-pulse [animation-delay:150ms]">.</span>
@@ -230,7 +238,7 @@ export function LynxConversation({
     if (!pinned.current || (state.messages.length === 0 && !busy)) return
     const scroller = variant === "panel" ? log.current : document.scrollingElement
     scroller?.scrollTo({ top: scroller.scrollHeight })
-  }, [state.messages, state.reply, state.status, busy, variant])
+  }, [state.messages, state.reply, state.cards, state.status, busy, variant])
 
   const empty = state.messages.length === 0 && state.status !== "loading"
 
@@ -272,15 +280,16 @@ export function LynxConversation({
           </div>
         ) : null}
         {state.messages.map((message) => (
-          <Message key={message.id} message={message} />
+          <Message key={message.id} message={message} lynx={lynx} />
         ))}
-        {state.status === "thinking" ? <Thinking /> : null}
-        {state.status === "writing" ? (
+        {busy && state.reply ? (
           <div>
             <span className="sr-only">Lynx: </span>
             <LynxMarkdown>{state.reply}</LynxMarkdown>
           </div>
         ) : null}
+        {busy ? <LynxCards cards={state.cards} /> : null}
+        {state.status === "thinking" ? <Thinking activity={state.activity} /> : null}
         {state.error ? <Problem code={state.error} onNewChat={() => void openChat(null)} /> : null}
         {remaining === 0 && state.error !== "daily_limit" ? (
           <Problem code="daily_limit" onNewChat={() => void openChat(null)} />

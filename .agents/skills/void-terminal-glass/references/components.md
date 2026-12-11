@@ -376,7 +376,7 @@ All on `bg-surface`, 1px `border`, 0 radius, `shadow-popover`.
 - Streaming text appears as it arrives with no typewriter effect; a small
   three-dot status (grey, mono) while Lynx thinks.
 - Anything Lynx creates or changes (a fact, a CV edit, a job shortlist) is
-  shown as a card in the stream with accept / undo.
+  shown as a card in the stream with accept / undo (see Lynx's cards).
 - The composer is an input bar fixed to the bottom of the column: textarea
   (auto-grows to 6 lines), send `ghostIcon`; Enter sends, Shift+Enter new
   line.
@@ -417,6 +417,33 @@ All on `bg-surface`, 1px `border`, 0 radius, `shadow-popover`.
   wrong. Check visa rules and offers at the source." Right-aligned beside
   it, the messages left today when 5 or fewer remain, or a mono
   `1,850 / 2,000` count in the last 200 characters.
+
+### Lynx's cards (7.2, built)
+
+- What Lynx did in a reply sits under its text as cards: a hairline
+  `border-border` box, 16px padding, `gap-sm`, 0 radius, each a labelled
+  `section`. A small `Badge` names what happened (accent while it stands,
+  neutral once undone or dismissed), with the category or CV section beside
+  it in `text-small` secondary. While a reply streams, its cards appear as
+  they come, without buttons; the buttons arrive with the saved reply.
+- **Tool status:** while a tool runs, the three dots carry its label in mono
+  secondary ("Reading your CV ..."), replaced by text or the card.
+- **Jobs:** "Lynx found", then a ruled list: the title as a `text-label`
+  link to the job's page, company · place, and Lynx's reason in
+  `text-small` secondary.
+- **Fact saved / updated:** the fact in `text-body` (an update shows the old
+  words struck through above the new), then Undo as a `link` button and
+  "What Lynx knows" to `/app/profile`. Undone: the badge says "Undone", the
+  words are struck through, and one grey line says what that means.
+- **CV edit:** like the editor's proposal: Lynx's explanation, the word diff
+  (removed words struck through grey, added words underlined in mint),
+  warnings as a `Notice`, then "Apply to my CV" (`heroSecondary`), Dismiss
+  (`link`) and "Open the CV editor". Applied: "Saved as version n."
+- **Practice interview:** the track and length in `text-body`, "Start
+  practising" (`heroSecondary`) to the interview page, and the practices
+  left today.
+- A card whose action fails says why under it in `text-small` error
+  (`role="alert"`): the CV changed since, the fact is gone.
 
 ### Lynx's page (7.1, built)
 
