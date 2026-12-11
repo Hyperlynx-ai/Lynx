@@ -89,14 +89,42 @@ views a day (ADR 0014). It keeps no memory about recruiters.
 - **The cap counts `ai_calls`**, not stored messages, so deleting a chat
   doesn't reset it.
 
+### Decided while building 7.1
+
+- **Nothing is saved until Lynx starts writing.** The API opens the stream
+  first; the chat and the person's message are created once the first word
+  arrives. A refusal (the cap, the AI down) leaves nothing behind, and a reply
+  that breaks off removes the message again (KL-74).
+- **Who reads what:** the profile and the facts are read with the person's
+  own client (row-level security); chats and messages are written by the API
+  with the service key, filtered by the person's id, because people may only
+  read them (the migration revokes writes).
+- **Sizes:** a message up to 2,000 characters; each reply sees the last 20
+  messages and the latest 150 facts (never the phone number); a chat holds
+  200 messages and a person 200 chats (KL-72). A chat's title is its first
+  message, cut at 60 characters, and can be renamed. Chats are in "Download
+  my data".
+- **Short thinking:** GLM 5.3 Flash and MiniMax on NIM always think before
+  they answer, and by default long enough to delay the first word by 10 s or
+  more and, on longer threads, use up the output budget with no reply. The
+  task sets `openai_reasoning_effort=low` (Gemini ignores it) and 2,000
+  output tokens. The eval went from 0.9 (one reply lost) to 1.0, and the
+  median first word from 3.2 s to 0.8 s.
+- **Display:** Lynx's markdown is rendered with `react-markdown` (MIT),
+  limited to paragraphs, lists, bold, italics, code and links to `/app`
+  pages; anything else shows as plain text. No HTML is rendered.
+- **Where the button shows:** every candidate page except Lynx's page, the
+  interview room and the CV editor (which has its own Ask Lynx per section
+  and a save bar where the button would sit).
+
 ## Consequences
 
 - Chat text, the profile and Lynx's facts go to free model providers
   (NVIDIA, then Google), as for the other tasks: test data only until a paid
   key (AI-02, KL-05).
 - The AI service and the API each hold a connection open while Lynx answers;
-  a reply that takes more than a few minutes would be cut off by Vercel's
-  limits.
+  the API gives up after 150 s, within Vercel's 300 s (KL-74).
+- Limitations from 7.1 are KL-70 to KL-76.
 - The recruiters' Lynx waits for 7.4, after the candidates' chat, tools and
   evals.
 - Programme advice waits for Phase 9.
