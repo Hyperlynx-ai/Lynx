@@ -19,6 +19,9 @@ export const DAILY_CAPS: Record<string, number> = {
   // the top 20.
   candidate_query: 100,
   candidate_rerank: 40,
+  // Lynx's chat (7.1, owner 2026-12-11): 20 messages a day per person. Counted
+  // here, not from stored messages, so deleting a chat doesn't reset it.
+  lynx_chat: 20,
 }
 
 /** Tasks not listed get this cap. */

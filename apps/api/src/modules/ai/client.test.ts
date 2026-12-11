@@ -112,3 +112,93 @@ describe("AI client", () => {
     })
   })
 })
+
+/** A response whose body arrives in the given pieces (as a stream would). */
+function streamed(pieces: string[], status = 200) {
+  const encoder = new TextEncoder()
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const piece of pieces) controller.enqueue(encoder.encode(piece))
+      controller.close()
+    },
+  })
+  return new Response(body, { status, headers: { "Content-Type": "application/x-ndjson" } })
+}
+
+describe("AI client streaming (7.1)", () => {
+  const chatUsage = { ...USAGE, task: "lynx_chat" }
+
+  it("yields the text, even split across chunks, and logs usage at the end", async () => {
+    const supabase = fakeSupabase(0)
+    const done = JSON.stringify({ type: "done", usage: chatUsage })
+    const fetchImpl = vi.fn(async () =>
+      streamed(['{"type":"text","delta":"Hel', 'lo"}\n{"type":"text","delta":" there"}\n', done])
+    ) as unknown as typeof fetch
+    const ai = createAiClient({
+      baseUrl: "http://ai.test",
+      token: "t",
+      supabaseAdmin: supabase.client,
+      fetchImpl,
+    })
+
+    const events = await ai.stream("lynx_chat", "/v1/lynx/chat", {}, "user-1")
+    const text: string[] = []
+    for await (const event of events) text.push(event.delta)
+
+    expect(text.join("")).toBe("Hello there")
+    expect(supabase.inserted).toEqual([
+      expect.objectContaining({ task: "lynx_chat", status: "ok", model: "gemini-test" }),
+    ])
+  })
+
+  it("throws and logs an error when the stream stops halfway", async () => {
+    const supabase = fakeSupabase(0)
+    const fetchImpl = vi.fn(async () =>
+      streamed(['{"type":"text","delta":"Hel"}\n', '{"type":"error"}\n'])
+    ) as unknown as typeof fetch
+    const ai = createAiClient({
+      baseUrl: "http://ai.test",
+      token: "t",
+      supabaseAdmin: supabase.client,
+      fetchImpl,
+    })
+
+    const events = await ai.stream("lynx_chat", "/v1/lynx/chat", {}, "user-1")
+    const read = async () => {
+      for await (const _ of events) {
+        // drain
+      }
+    }
+    await expect(read()).rejects.toBeInstanceOf(AiError)
+    expect(supabase.inserted).toEqual([
+      expect.objectContaining({ status: "error", error_code: "stream_broken" }),
+    ])
+  })
+
+  it("refuses over the cap without calling the service, and reports a failed start", async () => {
+    const capped = fakeSupabase(dailyCapFor("lynx_chat"))
+    const fetchImpl = vi.fn(async () => streamed([], 502)) as unknown as typeof fetch
+    const ai = createAiClient({
+      baseUrl: "http://ai.test",
+      token: "t",
+      supabaseAdmin: capped.client,
+      fetchImpl,
+    })
+    await expect(ai.stream("lynx_chat", "/v1/lynx/chat", {}, "user-1")).rejects.toMatchObject({
+      code: "capped",
+    })
+    expect(fetchImpl).not.toHaveBeenCalled()
+
+    const open = fakeSupabase(0)
+    const failing = createAiClient({
+      baseUrl: "http://ai.test",
+      token: "t",
+      supabaseAdmin: open.client,
+      fetchImpl,
+    })
+    await expect(failing.stream("lynx_chat", "/v1/lynx/chat", {}, "user-1")).rejects.toMatchObject({
+      code: "failed",
+    })
+    expect(open.inserted).toEqual([expect.objectContaining({ error_code: "http_502" })])
+  })
+})
