@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { z } from "zod"
 
+import { readNdjson } from "../../shared/lynx.js"
 import { dailyCapFor } from "./caps.js"
 
 /** What services/ai reports with every task result (never personal data). */
@@ -23,31 +24,6 @@ const StreamLine = z.discriminatedUnion("type", [
   z.object({ type: z.literal("done"), usage: AiUsage }),
   z.object({ type: z.literal("error") }),
 ])
-
-/** Reads newline-delimited JSON from a response body, one value per line. */
-export async function* readNdjson(body: ReadableStream<Uint8Array>): AsyncGenerator<unknown> {
-  const reader = body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ""
-  try {
-    for (;;) {
-      const { value, done } = await reader.read()
-      if (done) break
-      buffer += decoder.decode(value, { stream: true })
-      let newline = buffer.indexOf("\n")
-      while (newline >= 0) {
-        const line = buffer.slice(0, newline).trim()
-        buffer = buffer.slice(newline + 1)
-        if (line) yield JSON.parse(line)
-        newline = buffer.indexOf("\n")
-      }
-    }
-    const rest = (buffer + decoder.decode()).trim()
-    if (rest) yield JSON.parse(rest)
-  } finally {
-    await reader.cancel().catch(() => {})
-  }
-}
 
 export class AiError extends Error {
   constructor(
