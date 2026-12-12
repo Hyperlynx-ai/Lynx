@@ -11,13 +11,7 @@
 import { COUNTRIES } from "../../shared/candidate.js"
 import { CV_SECTIONS, getSection, sectionText } from "../../shared/cv-edit.js"
 import { PRACTICE_PER_DAY } from "../../shared/interviews.js"
-import {
-  isLynxTool,
-  type LynxCard,
-  type LynxJobItem,
-  LynxToolArgs,
-  type LynxToolName,
-} from "../../shared/lynx.js"
+import { isLynxTool, type LynxJobItem, LynxToolArgs, type LynxToolName } from "../../shared/lynx.js"
 import { AiError, type AiClient, type AiToolCall } from "../ai/client.js"
 import type { CandidateStore } from "../candidates/store.js"
 import { proposeEdit } from "../cvs/edit-routes.js"
@@ -27,6 +21,7 @@ import type { FactStore } from "../facts/store.js"
 import { plainText } from "../interviews/jobs.js"
 import type { InterviewStore } from "../interviews/store.js"
 import type { OpportunityStore } from "../opportunities/store.js"
+import { guarded, refuse, type ToolOutcome } from "./area.js"
 import { shortId } from "./context.js"
 
 /** How much of a job description Lynx reads. */
@@ -41,10 +36,6 @@ export type ToolDeps = {
   cvs: CvStore | undefined
   interviews: InterviewStore | undefined
 }
-
-export type ToolOutcome = { result: unknown; card?: LynxCard }
-
-const refuse = (error: string): ToolOutcome => ({ result: { error } })
 
 /** A country name or code as the model wrote it, as the code the feed stores. */
 export function countryCode(value: string): string | null {
@@ -325,44 +316,9 @@ async function run(name: LynxToolName, raw: unknown, deps: ToolDeps): Promise<To
   }
 }
 
-/** Runs one tool the model called; bad arguments and failures come back as an error. */
+/** Runs one tool the model called, for a candidate. */
 export async function runTool(call: AiToolCall, deps: ToolDeps): Promise<ToolOutcome> {
-  if (!isLynxTool(call.name)) return refuse(`There is no tool called ${call.name}.`)
-  const args = LynxToolArgs[call.name].safeParse(call.args)
-  if (!args.success) {
-    return refuse(`Those arguments don't fit ${call.name}: ${args.error.issues[0]?.message ?? ""}`)
-  }
-  try {
-    return await run(call.name, args.data, deps)
-  } catch {
-    return refuse(`${call.name} failed; say so and suggest the page where they can do it.`)
-  }
-}
-
-/**
- * What a reply's cards said, appended to it in the history Lynx reads next
- * time, so "the second job" or "undo that" still makes sense.
- */
-export function cardsAsText(cards: LynxCard[]): string {
-  return cards
-    .map((card) => {
-      switch (card.kind) {
-        case "jobs":
-          return `[Shown: ${card.items
-            .map(
-              (item, i) =>
-                `${i + 1}. ${item.title}${item.company ? ` at ${item.company}` : ""} (id ${item.id})`
-            )
-            .join("; ")}]`
-        case "fact":
-          return `[Saved fact ${shortId(card.factId)}: ${card.text}${card.status === "undone" ? " (they undid it)" : ""}]`
-        case "fact_changed":
-          return `[Changed fact ${shortId(card.factId)} to: ${card.after}${card.status === "undone" ? " (they undid it)" : ""}]`
-        case "cv_edit":
-          return `[Drafted a CV edit (${CV_SECTIONS[card.section]}): ${card.status}${card.savedVersion ? `, saved as version ${card.savedVersion}` : ""}]`
-        case "interview":
-          return `[Offered a ${card.track} practice interview]`
-      }
-    })
-    .join("\n")
+  const { name } = call
+  if (!isLynxTool(name)) return refuse(`There is no tool called ${name}.`)
+  return guarded(name, LynxToolArgs[name], call.args, (args) => run(name, args, deps))
 }

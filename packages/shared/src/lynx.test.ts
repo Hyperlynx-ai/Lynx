@@ -2,20 +2,32 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
+import type { z } from "zod"
 
+import { APPLICATION_STAGES } from "./applications"
 import { CV_SECTIONS } from "./cv-edit"
 import { FACT_CATEGORIES } from "./facts"
 import { CHOOSABLE_TRACKS } from "./interviews"
+import { FIELDS_OF_WORK } from "./jobs"
 import {
   chatTitleFrom,
+  isLynxRecruiterTool,
   isLynxTool,
   LYNX_CV_SECTIONS,
   LYNX_FACT_CATEGORIES,
+  LYNX_JOB_FIELDS,
+  LYNX_JOB_STATUSES,
+  LYNX_JOB_TYPES,
   LYNX_PRACTICE_TRACKS,
+  LYNX_RECRUITER_TOOL_STATUS,
+  LYNX_SENIORITIES,
+  LYNX_STAGES,
   LYNX_TOOL_STATUS,
   LynxMessageInput,
+  LynxRecruiterToolArgs,
   LynxToolArgs,
 } from "./lynx"
+import { POSTING_STATUSES, POSTING_TYPES, SENIORITIES } from "./postings"
 
 describe("chatTitleFrom", () => {
   it("keeps a short first message on one line", () => {
@@ -53,32 +65,53 @@ describe("LynxMessageInput", () => {
   })
 })
 
-describe("Lynx's tools", () => {
-  const fixture = JSON.parse(
-    readFileSync(join(import.meta.dirname, "..", "fixtures", "lynx-tools.json"), "utf8")
-  ) as { tools: Record<string, { valid: unknown[]; invalid: unknown[] }> }
+const readContract = (file: string) =>
+  (
+    JSON.parse(readFileSync(join(import.meta.dirname, "..", "fixtures", file), "utf8")) as {
+      tools: Record<string, { valid: unknown[]; invalid: unknown[] }>
+    }
+  ).tools
 
-  it("has the same tools as the contract the AI service tests", () => {
-    expect(Object.keys(LynxToolArgs).sort()).toEqual(Object.keys(fixture.tools).sort())
+describe.each([
+  ["candidates", "lynx-tools.json", LynxToolArgs, LYNX_TOOL_STATUS, isLynxTool],
+  [
+    "recruiters",
+    "lynx-recruiter-tools.json",
+    LynxRecruiterToolArgs,
+    LYNX_RECRUITER_TOOL_STATUS,
+    isLynxRecruiterTool,
+  ],
+] as const)("Lynx's tools for %s", (_who, file, args, status, isTool) => {
+  const contract = readContract(file)
+  const schemas = args as Record<string, z.ZodType>
+
+  it("are the tools of the contract the AI service tests, each with a status line", () => {
+    expect(Object.keys(args).sort()).toEqual(Object.keys(contract).sort())
+    expect(Object.keys(status).sort()).toEqual(Object.keys(args).sort())
+    expect(Object.keys(args).every(isTool)).toBe(true)
+    expect(isTool("delete_everything")).toBe(false)
   })
 
-  it("accepts every valid example and refuses every invalid one", () => {
-    for (const [name, examples] of Object.entries(fixture.tools)) {
-      if (!isLynxTool(name)) throw new Error(`unknown tool ${name}`)
-      for (const args of examples.valid) {
-        expect(LynxToolArgs[name].safeParse(args).success, `${name} ${JSON.stringify(args)}`).toBe(
-          true
-        )
+  it("accept every valid example and refuse every invalid one", () => {
+    for (const [name, examples] of Object.entries(contract)) {
+      for (const example of examples.valid) {
+        expect(
+          schemas[name]!.safeParse(example).success,
+          `${name} ${JSON.stringify(example)}`
+        ).toBe(true)
       }
-      for (const args of examples.invalid) {
-        expect(LynxToolArgs[name].safeParse(args).success, `${name} ${JSON.stringify(args)}`).toBe(
-          false
-        )
+      for (const example of examples.invalid) {
+        expect(
+          schemas[name]!.safeParse(example).success,
+          `${name} ${JSON.stringify(example)}`
+        ).toBe(false)
       }
     }
   })
+})
 
-  it("keeps its copied lists in step with facts, CV sections and interviews", () => {
+describe("the lists lynx.ts copies", () => {
+  it("match facts, CV sections and interviews", () => {
     expect([...LYNX_FACT_CATEGORIES].sort()).toEqual(Object.keys(FACT_CATEGORIES).sort())
     expect([...LYNX_CV_SECTIONS].sort()).toEqual(
       Object.keys(CV_SECTIONS)
@@ -88,7 +121,11 @@ describe("Lynx's tools", () => {
     expect([...LYNX_PRACTICE_TRACKS]).toEqual([...CHOOSABLE_TRACKS])
   })
 
-  it("has a status line for every tool", () => {
-    expect(Object.keys(LYNX_TOOL_STATUS).sort()).toEqual(Object.keys(LynxToolArgs).sort())
+  it("match jobs and applications", () => {
+    expect([...LYNX_JOB_STATUSES]).toEqual(Object.keys(POSTING_STATUSES))
+    expect([...LYNX_STAGES].sort()).toEqual(Object.keys(APPLICATION_STAGES).sort())
+    expect([...LYNX_JOB_TYPES]).toEqual(Object.keys(POSTING_TYPES))
+    expect([...LYNX_SENIORITIES]).toEqual(Object.keys(SENIORITIES))
+    expect([...LYNX_JOB_FIELDS]).toEqual(Object.keys(FIELDS_OF_WORK))
   })
 })
