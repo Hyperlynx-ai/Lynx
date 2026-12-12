@@ -33,8 +33,11 @@ from lynx_ai.lynx_chat import (
     ToolResult,
     ToolStep,
     get_lynx_chat_agent,
+    render_context,
     stream_reply,
 )
+from lynx_ai.lynx_recruiter import RecruiterChatRequest, get_lynx_recruiter_agent
+from lynx_ai.lynx_recruiter import render_context as render_recruiter
 from lynx_ai.registry import get_registry
 
 from .cases import EVALS_DIR
@@ -203,7 +206,7 @@ Call = tuple[str, dict[str, object]]
 class ChatCase:
     """A chat to answer, and tool results that replace the shared RESULTS for it."""
 
-    request: LynxChatRequest
+    request: LynxChatRequest | RecruiterChatRequest
     results: Mapping[str, JsonValue] = field(default_factory=dict)
 
     def result(self, tool: str) -> JsonValue:
@@ -288,11 +291,15 @@ async def answer(case: ChatCase) -> Reply:
     returned: list[JsonValue] = []
     steps: list[ToolStep] = []
     model = "unknown"
+    if isinstance(case.request, RecruiterChatRequest):
+        agent, details = get_lynx_recruiter_agent(), render_recruiter(case.request.context)
+    else:
+        agent, details = get_lynx_chat_agent(), render_context(case.request.context)
     for _ in range(TOOL_ROUNDS + 1):
         parts: list[str] = []
         asked: list[ToolCall] = []
         request = case.request.model_copy(update={"steps": steps})
-        async for event in stream_reply(get_lynx_chat_agent(), request):
+        async for event in stream_reply(agent, request, details):
             if event["type"] == "text":
                 if first is None:
                     first = int((time.perf_counter() - started) * 1000)

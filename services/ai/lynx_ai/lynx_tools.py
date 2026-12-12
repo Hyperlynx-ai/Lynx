@@ -153,10 +153,14 @@ TOOLS: list[tuple[str, type[BaseModel], str]] = [
 ARGS: dict[str, type[BaseModel]] = {name: model for name, model, _ in TOOLS}
 
 
-def tool_definitions() -> list[ToolDefinition]:
+def definitions(tools: list[tuple[str, type[BaseModel], str]]) -> list[ToolDefinition]:
     return [
         ToolDefinition(
             name=name, description=description, parameters_json_schema=model.model_json_schema()
         )
-        for name, model, description in TOOLS
+        for name, model, description in tools
     ]
+
+
+def tool_definitions() -> list[ToolDefinition]:
+    return definitions(TOOLS)
