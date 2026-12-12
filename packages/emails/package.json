@@ -1,0 +1,40 @@
+{
+  "name": "@lynx/emails",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "description": "Email templates (React) compiled to JavaScript for apps/api. See README.md.",
+  "scripts": {
+    "prepare": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "lint": "eslint",
+    "typecheck": "tsc -p tsconfig.build.json && tsc --noEmit",
+    "test": "vitest run",
+    "auth": "pnpm build && node scripts/auth-templates.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./auth": {
+      "types": "./dist/auth.d.ts",
+      "default": "./dist/auth.js"
+    }
+  },
+  "dependencies": {
+    "@react-email/render": "^2.3.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@lynx/config": "workspace:*",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}
