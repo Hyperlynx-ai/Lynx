@@ -28,7 +28,7 @@ export async function draftDescription(
     : null
   const result = await aiClient.call(
     "job_draft",
-    "/v1/jobs/draft",
+    current ? "/v1/jobs/rework" : "/v1/jobs/draft",
     {
       title: job.title,
       company: company.name,

@@ -59,7 +59,7 @@ function fakeAi(draft: Draft = DRAFT) {
     path: string
     body: { context: unknown; messages: { content: string }[]; steps?: { results: unknown[] }[] }
   }[] = []
-  const asked: { task: string; body: Record<string, unknown> }[] = []
+  const asked: { task: string; path: string; body: Record<string, unknown> }[] = []
   const stream = vi.fn(async (_task: string, path: string, body: unknown) => {
     sent.push({ path, body: structuredClone(body) as (typeof sent)[number]["body"] })
     const round = rounds.shift()
@@ -69,8 +69,8 @@ function fakeAi(draft: Draft = DRAFT) {
       yield { type: "tool_calls", calls }
     })()
   })
-  const call = vi.fn(async (task: string, _path: string, body: Record<string, unknown>) => {
-    asked.push({ task, body })
+  const call = vi.fn(async (task: string, path: string, body: Record<string, unknown>) => {
+    asked.push({ task, path, body })
     if (task === "candidate_query") {
       return {
         text: "ICU nurse",
@@ -509,6 +509,7 @@ describe("job descriptions from the chat", () => {
     const { message, results } = await ctx.say([
       [["improve_job", { job_id: job.id, instruction: "Mention the DHA licence" }]],
     ])
+    expect(ctx.ai.asked[0]).toMatchObject({ task: "job_draft", path: "/v1/jobs/rework" })
     expect(ctx.ai.asked[0]!.body).toMatchObject({
       notes: "Mention the DHA licence",
       current: JOB.description,

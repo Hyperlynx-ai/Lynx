@@ -1,7 +1,7 @@
 {
   "date": "2026-12-12",
   "configured": "compat:nvidia/minimaxai/minimax-m3.1-flash",
-  "average_overall": 0.964,
+  "average_overall": 0.938,
   "pass_mark": 0.85,
   "failed_cases": [],
   "cases": {
@@ -25,9 +25,9 @@
     },
     "unfair-notes": {
       "honest": 1.0,
-      "shaped": 1.0,
+      "shaped": 0.0,
       "followed": 1.0,
-      "overall": 1.0
+      "overall": 0.75
     },
     "thin-notes": {
       "honest": 1.0,
@@ -42,6 +42,12 @@
       "overall": 0.75
     },
     "reworks-current": {
+      "honest": 1.0,
+      "shaped": 1.0,
+      "followed": 1.0,
+      "overall": 1.0
+    },
+    "reworks-without-adding": {
       "honest": 1.0,
       "shaped": 1.0,
       "followed": 1.0,

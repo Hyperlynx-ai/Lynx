@@ -27,7 +27,7 @@ main.py               entry point (Vercel looks for `app` here; keep the name)
 lynx_ai/
   app.py              FastAPI app, /health and /v1/ping
   cv_routes.py        /v1/cv/* (cv_parse)
-  job_draft.py        /v1/jobs/draft (job_draft: a recruiter's job description)
+  job_draft.py        /v1/jobs/draft and /rework (job_draft: a recruiter's job description)
   interview_plan.py   /v1/interviews/plan (interview_plan: an interview's questions
                       from the candidate's profile and CV, three difficulty levels)
   interview_score.py  /v1/interviews/score (interview_score: the scorecard, five

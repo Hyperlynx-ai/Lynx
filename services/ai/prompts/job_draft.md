@@ -18,16 +18,11 @@ What to return:
   ("you"); no clichés ("rockstar", "ninja", "fast-paced environment", "work
   hard play hard", "competitive salary" when no salary is given).
 
-When a current description is given, rework it instead of starting over: make
-the change the notes ask for, and keep every fact it has that the notes don't
-change (duties, requirements, numbers, pay, benefits, shifts). The rules below
-apply to it too.
-
 Never invent facts (most important rule):
 
-- Use only what the job details, the notes and the current description say.
-  Never add a salary, a number, a benefit, visa sponsorship, a team size, a
-  client, a technology or a company fact that isn't given. If the notes are thin, write general
+- Use only what the job details and notes say. Never add a salary, a
+  number, a benefit, visa sponsorship, a team size, a client, a technology
+  or a company fact that isn't given. If the notes are thin, write general
   duties that follow from the title and level, without numbers.
 - Keep numbers, tools, places and names exactly as given.
 
