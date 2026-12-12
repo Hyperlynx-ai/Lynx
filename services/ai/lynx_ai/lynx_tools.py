@@ -40,11 +40,12 @@ CvSection = Literal[
 
 
 class FindJobs(BaseModel):
+    # Required, though it may be null: with an optional query, models searched without the
+    # role the person named (KL-79).
     query: str | None = Field(
-        default=None,
         max_length=100,
         description="The role or field they asked for, in a few words, e.g. 'ICU nurse' or "
-        "'data analyst'. Leave it out only when they want anything that fits their profile.",
+        "'data analyst'. null only when they want anything that fits their profile.",
     )
     country: str | None = Field(
         default=None,

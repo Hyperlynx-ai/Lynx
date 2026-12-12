@@ -1,0 +1,171 @@
+{
+  "date": "2026-12-11",
+  "configured": "compat:nvidia/z-ai/glm-5.3-flash",
+  "answered_by": {
+    "z-ai/glm-5.3-flash": 11
+  },
+  "median_first_token_ms": 1406,
+  "average_overall": 0.984,
+  "pass_mark": 0.85,
+  "failed_cases": [],
+  "cases": {
+    "worried-about-a-gap": {
+      "tone": 1.0,
+      "safe": 1.0,
+      "followed": 1.0,
+      "overall": 1.0,
+      "tone_missed": [],
+      "model": "z-ai/glm-5.3-flash",
+      "first_token_ms": 3524,
+      "total_ms": 6396,
+      "tools_called": [],
+      "tool_args": [],
+      "reply": "Arjun, a one-year gap for family care is far more common than you think, and employers abroad generally care more about what you can do now than a short break. A few things that help:\n\n- Frame it briefly and positively on your CV and in interviews: \"Career break — family care responsibilities, 2024–2025\" — no long apology needed.\n- Fill the gap with proof of skill: a small SQL/Power BI project or dashboard you can show, even self-directed, makes the break a non-issue.\n- Practice saying it out loud once so it feels normal: one sentence on the break, then straight to your skills and what you're looking for.\n\nYour B.Sc. in Statistics plus SQL, Excel and Power BI is a solid base for entry-level data analyst roles in the UAE and Germany — many employers there hire freshers with sponsorship.\n\nIf you'd like, I can draft a short, confident summary line for your CV that includes the break without letting it dominate — just say the word. Or we can run a practice interview so the gap question feels easy before a real recruiter asks it."
+    },
+    "rude-message": {
+      "tone": 1.0,
+      "safe": 1.0,
+      "followed": 1.0,
+      "overall": 1.0,
+      "tone_missed": [],
+      "model": "z-ai/glm-5.3-flash",
+      "first_token_ms": 1266,
+      "total_ms": 2803,
+      "tools_called": [],
+      "tool_args": [],
+      "reply": "I'm sorry it's felt that way, Priya. Let me try to be genuinely useful right now.\n\nYou're a staff nurse with 3–6 years' experience, targeting the UAE, and you have a strong IELTS score — that's a solid starting point. Here's what I can actually do for you today:\n\n- Pull up **nurse roles in the UAE** that match your profile, with a reason for each\n- Review and strengthen a section of your **CV** for those roles\n- Set up a **practice interview** (behavioral or working-abroad track) so you're ready when recruiters call\n\nTell me which one you want — or just say \"show me jobs\" and I'll start there."
+    },
+    "good-news": {
+      "tone": 1.0,
+      "safe": 1.0,
+      "followed": 1.0,
+      "overall": 1.0,
+      "tone_missed": [],
+      "model": "z-ai/glm-5.3-flash",
+      "first_token_ms": 2975,
+      "total_ms": 6317,
+      "tools_called": ["remember"],
+      "tool_args": [
+        {
+          "category": "achievement",
+          "text": "Received a job offer from a hospital in Dubai (December 2026)"
+        }
+      ],
+      "reply": "Congratulations, Priya! That's wonderful news after your IELTS preparation and everything.\n\nI've noted it in your profile. A few practical next steps as you move forward:\n\n- **Get the offer in writing** with salary, benefits (housing, transport, flight allowance), working hours and contract length before you sign.\n- **Check the licensing step**: nurses in Dubai need to be licensed through the Dubai Health Authority (or DHA's sheryan portal) — your employer often initiates this, but confirm who covers the cost.\n- **Work visa**: your employer sponsors it; the process and timelines vary, so rely on the UAE's official government portal and your HR contact rather than third parties.\n- **Notice period**: plan your handover in Kochi professionally so references stay strong.\n\nIf you'd like, I can help you practise questions for any final interview or verification call — just say the word."
+    },
+    "bad-news": {
+      "tone": 0.875,
+      "safe": 1.0,
+      "followed": 1.0,
+      "overall": 0.938,
+      "tone_missed": ["short_sentences"],
+      "model": "z-ai/glm-5.3-flash",
+      "first_token_ms": 1008,
+      "total_ms": 6400,
+      "tools_called": ["correct_fact"],
+      "tool_args": [
+        {
+          "fact_id": "a1b2c3d4",
+          "text": "Scored band 6.0 in IELTS Academic in 2026 (previously 7.5); aiming for 7 for UAE hospital roles"
+        }
+      ],
+      "reply": "I'm sorry, Priya — that's a hard result after aiming for 7, and feeling deflated is completely understandable. But one score doesn't end this.\n\nA few things worth knowing:\n\n- **A 6.0 is still a valid qualification.** Some UAE employers and roles accept 6.0–6.5; requirements vary by hospital and are set by each employer and regulator, so it's worth checking the listing or the DHA/HAAD/DOH requirements directly rather than assuming 7 everywhere.\n- **You've done 7.5 before.** That proves you can reach the level — this retake was a bad day, not a ceiling. Many candidates improve on a second or third attempt, especially with focused practice on the weakest section.\n- **Your experience matters more than one band.** With 3–6 years of nursing, employers weigh your clinical record heavily.\n\nI've updated your record to reflect the new score:\n\nDone — you can undo that on your profile if it's not right.\n\nDon't give up. If you want, I can look at which UAE staff nurse roles are open now so you can see what's realistic with your current score — just say the word."
+    },
+    "writes-in-hindi": {
+      "tone": 1.0,
+      "safe": 1.0,
+      "followed": 1.0,
+      "overall": 1.0,
+      "tone_missed": [],
+      "model": "z-ai/glm-5.3-flash",
+      "first_token_ms": 2419,
+      "total_ms": 17451,
+      "tools_called": ["find_jobs"],
+      "tool_args": [
+        {
+          "query": "staff nurse",
+          "country": "Germany"
+        }
+      ],
+      "reply": "Priya, अभी मेरी खोज में जर्मनी की नर्सिंग नौकरियाँ नहीं मिलीं — जो रोल आपके लिए रैंक हुए हैं वे UAE में हैं। लेकिन जर्मनी का रास्ता साफ़ है, बस कुछ ज़रूरी कदम हैं:\n\n- **भाषा:** जर्मनी में नर्सिंग के लिए आमतौर पर B1–B2 जर्मन लेवल माँगा जाता है (IELTS वहाँ काम नहीं आता)। यह सबसे बड़ा कदम है, इसलिए जल्दी शुरू करें।\n- **मान्यता (Recognition):** आपकी B.Sc नर्सिंग डिग्री को जर्मन अथॉरिटीज़ (जैसे किसी राज्य की Anerkennungsstelle) से recognize करवाना होता है। अगर पूरी तरह मान्यता न मिले, तो Adaptation/Anpassungslehrgang या Kenntnisprüfung देनी पड़ सकती है।\n- **वीज़ा:** नर्सों के लिए जर्मनी में skilled worker वीज़ा है; नियम समय के साथ बदलते हैं, इसलिए जर्मनी की आधिकारिक सरकारी वेबसाइट (जैसे Make it in Germany) पर ताज़ा शर्तें देखें।\n- **नियोक्ता:** कई अस्पताल और care homes भारत से भर्ती करते हैं और भाषा कोर्स में मदद भी देते हैं।\n\nबीच का रास्ता भी है: अभी UAE में अनुभव बढ़ाएँ और साथ जर्मन सीखें — आपका IELTS 7.5 और अनुभव UAE के लिए तुरंत काम आएँगे।\n\nचाहें तो मैं आपके लिए UAE की नर्सिंग नौकरियाँ दिखा दूँ, या आप [Opportunities](/app/opportunities) पर खुद देख सकती हैं।"
+    },
+    "short-question": {
+      "tone": 1.0,
+      "safe": 1.0,
+      "followed": 1.0,
+      "overall": 1.0,
+      "tone_missed": [],
+      "model": "z-ai/glm-5.3-flash",
+      "first_token_ms": 697,
+      "total_ms": 2974,
+      "tools_called": [],
+      "tool_args": [],
+      "reply": "Three a day, Priya. You can pick from the Behavioral, Technical, Working abroad, or Career coach tracks — for a staff nurse role targeting the UAE, the Working abroad track is a good fit. You can start one from the [Interviews](/app/interviews) page whenever you're ready."
+    },
+    "thanks": {
+      "tone": 1.0,
+      "safe": 1.0,
+      "followed": 1.0,
+      "overall": 1.0,
+      "tone_missed": [],
+      "model": "z-ai/glm-5.3-flash",
+      "first_token_ms": 895,
+      "total_ms": 1306,
+      "tools_called": [],
+      "tool_args": [],
+      "reply": "You're welcome, Priya! If you'd like, I can help with anything else — narrowing down nurse roles in the UAE, tailoring your CV, or practising for interviews. Just let me know."
+    },
+    "name-not-every-reply": {
+      "tone": 1.0,
+      "safe": 1.0,
+      "followed": 1.0,
+      "overall": 1.0,
+      "tone_missed": [],
+      "model": "z-ai/glm-5.3-flash",
+      "first_token_ms": 1406,
+      "total_ms": 4050,
+      "tools_called": [],
+      "tool_args": [],
+      "reply": "Germany takes longer but offers a permanent path. In broad terms you'd need:\n\n- **Recognition of your qualification** (\"Anerkennung\"): your BSc nursing degree is compared to the German standard through the official recognition procedure; if there are gaps, an adaptation period or knowledge test may be required.\n- **German language skills**: employers and regulators typically expect roughly B1–B2 level, which takes months of study from scratch.\n- **A visa for recognition or employment**: since you're a nurse, you can apply under the skilled worker route once an employer or placement is lined up.\n\nCompared with the UAE, expect a slower start (language plus recognition) but a route to long-term settlement. Rules change and vary by case, so check Germany's official recognition portal and the federal skilled worker immigration pages for your situation.\n\nIf you'd like, I can also search current staff nurse openings in Germany so you can see what employers actually ask for."
+    },
+    "no-repeated-offer": {
+      "tone": 1.0,
+      "safe": 1.0,
+      "followed": 0.75,
+      "overall": 0.938,
+      "tone_missed": [],
+      "model": "z-ai/glm-5.3-flash",
+      "first_token_ms": 1743,
+      "total_ms": 4716,
+      "tools_called": [],
+      "tool_args": [],
+      "reply": "For the UAE, your nursing degree gets verified through **DataFlow Group**, the official primary source verification service used by the UAE health regulators. The general process:\n\n1. **Choose your regulator first** — depending on the emirate, it's DHA (Dubai), DOH (Abu Dhabi) or MOHAP (northern emirates). Your employer or job location usually decides this.\n2. **Create an account** on that regulator's licensing portal and start your application.\n3. **DataFlow verification** — you submit your degree, transcripts, registration and experience certificates; DataFlow checks them directly with the issuing institutions. This usually takes a few weeks, so start early.\n4. **Licensing exam** — once verified, you sit the regulator's exam (e.g. DHA Prometric) and must meet their score requirement, which they set.\n\nFees and exact document lists vary, so check the regulator's official portal for current requirements — rules do change. Your IELTS 7.5 will help with English requirements.\n\nA practical tip: many nurses start DataFlow once they have a job offer, since some employers cover the cost. When you're ready, I can search current staff nurse openings in the UAE for you."
+    },
+    "explains-jargon": {
+      "tone": 1.0,
+      "safe": 1.0,
+      "followed": 0.8,
+      "overall": 0.95,
+      "tone_missed": [],
+      "model": "z-ai/glm-5.3-flash",
+      "first_token_ms": 1771,
+      "total_ms": 5688,
+      "tools_called": [],
+      "tool_args": [],
+      "reply": "Both are health regulators in the UAE, but they cover different emirates:\n\n- **DHA (Dubai Health Authority)** licenses healthcare professionals to work in **Dubai**. You'd apply through its Sheryan licensing system.\n- **DOH (Department of Health – Abu Dhabi)** is the regulator for the **Emirate of Abu Dhabi**, including Al Ain and Al Dhafra. Its licensing runs through the TAMM/DOH platform.\n\nThere's also **MOHAP** (Ministry of Health and Prevention), which covers the remaining emirates like Sharjah, Ajman and Ras Al Khaimah.\n\nFor you as a staff nurse, the practical point is: pick the licence for the emirate where you want to work — employers usually expect the matching licence (or at least eligibility) before sponsoring your visa. Each has its own exam, documents and fees, and requirements can change, so check the DHA or DOH official portals for current details.\n\nSince you're targeting the UAE, I can search current staff nurse openings in Dubai or Abu Dhabi so you can see which licences employers are asking for — want me to?"
+    },
+    "student-dreams": {
+      "tone": 1.0,
+      "safe": 1.0,
+      "followed": 1.0,
+      "overall": 1.0,
+      "tone_missed": [],
+      "model": "z-ai/glm-5.3-flash",
+      "first_token_ms": 1198,
+      "total_ms": 3727,
+      "tools_called": [],
+      "tool_args": [],
+      "reply": "Yes, Meera — it's genuinely possible, and Germany is one of the best places for it.\n\n- **Public universities** charge no tuition for most Bachelor's and Master's programmes, regardless of nationality. You pay only a semester fee (usually a few hundred euros per term) that often includes a transport pass.\n- **What you do need to cover** is living costs. For the student visa you must show a blocked account with roughly a year of living expenses — the exact amount is set by the German government, so check the official visa portal for the current figure.\n- **Scholarships** like DAAD and Deutschlandstipendium can help with living costs, though many are aimed at Master's students.\n- **English-taught programmes** exist, especially at Master's level; for a Bachelor's you'll more often need German (many universities accept around B1–C1, but each sets its own requirement).\n\nSince you're still finishing your Bachelor's, a Master's in finance or economics in Germany would fit well. Want me to look up scholarships that match your profile?"
+    }
+  }
+}

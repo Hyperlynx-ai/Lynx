@@ -18,6 +18,7 @@ inside `services/ai`:
 | Types | `uv run pyright` |
 | Add a dependency | `uv add <package>` (explain it in the PR, policy DEP-02) |
 | Parsing-accuracy eval (real model, needs a key) | `uv run python -m evals.cv_parse` (or `pnpm ai:eval` from the root) |
+| Lynx chat evals (real model, needs a key): behaviour and tools, grounding, tone | `uv run python -m evals.lynx_chat`, `evals.lynx_grounding`, `evals.lynx_tone` |
 
 ## Structure
 
@@ -79,4 +80,7 @@ tests/                pytest tests (never call real providers)
   FastAPI dependency overrides (see `tests/test_app.py`, `tests/test_cv.py`).
 - Changing a prompt, model or ranking needs an eval result (policy AI-04):
   run the eval and commit `evals/results/*.json` with the change.
+- Changing Lynx's chat (`prompts/lynx_chat.md`, `lynx_chat.py`,
+  `lynx_tools.py` or its models): run all three Lynx evals, before and after,
+  and run Prettier on their results (`pnpm format`) before committing.
 - No personal data in logs, fixtures or eval sets.

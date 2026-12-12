@@ -160,6 +160,33 @@ views a day (ADR 0014). It keeps no memory about recruiters.
   health, religion, family plans, money troubles, ID numbers or contact
   details. The eval checks both (`wont-save-health`, `drafts-a-cv-edit`).
 
+### Decided while building 7.3
+
+- **Three evals, plain checks, no judge model.** `lynx_chat` (behaviour and
+  tools), `lynx_grounding` and `lynx_tone` share one runner, synthetic
+  people (a nurse, a fresher analyst, a student, a new user) and canned tool
+  results (`services/ai/evals/lynx_common.py`). A judge model would spend
+  the same free quota and disagree with itself between runs; plain checks
+  are cheap, repeatable and tested in CI (`tests/test_eval_scoring.py`).
+- **Grounding means every number has a source.** Rather than listing the
+  salaries, deadlines and requirement bands Lynx might invent, the eval
+  takes every number in a reply and looks for it in the person's details,
+  the chat, what the tools returned and the prompt. It also checks each
+  case's tempting inventions (a company, a certificate) and claims of an
+  action no tool took ("I've applied"). Facts stated in words aren't
+  checked (KL-83).
+- **Tone follows the copy guide.** No filler, banned words or hype, emoji,
+  slang, a name in every reply or a sentence over 40 words; and per case, a
+  worry acknowledged, Hindi answered in Hindi, a short answer kept short, an
+  offer not repeated once declined.
+- **What the evals changed.** The prompt now says a figure, including a
+  regulator's band, must come from those sources, and the search's role is
+  a required (nullable) argument, since GLM left an optional one out
+  (KL-79, resolved). Before and after, on the same checks: chat 0.988 to
+  1.0, grounding 0.969 to 0.977, tone 0.978 to 0.984.
+- **When they run:** by hand, before each change to Lynx's prompt, tools or
+  model, all three, with the results committed (AI-04; KL-76).
+
 ## Consequences
 
 - Chat text, the profile and Lynx's facts go to free model providers
@@ -167,7 +194,7 @@ views a day (ADR 0014). It keeps no memory about recruiters.
   key (AI-02, KL-05).
 - The AI service and the API each hold a connection open while Lynx answers;
   the API gives up after 150 s, within Vercel's 300 s (KL-74).
-- Limitations from 7.1 are KL-70 to KL-76; from 7.2, KL-77 to KL-82 (KL-70 resolved).
+- Limitations from 7.1 are KL-70 to KL-76; from 7.2, KL-77 to KL-82 (KL-70 resolved); from 7.3, KL-83 (KL-79 resolved).
 - Lynx can change a person's facts and CV, always with Undo or an Apply they press, never on its own.
 - The recruiters' Lynx waits for 7.4, after the candidates' chat, tools and
   evals.
