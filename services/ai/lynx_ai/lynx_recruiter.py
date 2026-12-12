@@ -72,9 +72,9 @@ class SearchCandidates(BaseModel):
     query: str = Field(
         min_length=2,
         max_length=300,
-        description="The role, skills, place and years they need, in plain words, e.g. 'ICU "
-        "nurse in Dubai, 3+ years'. Leave out age, gender, nationality, religion, marital "
-        "status, health and the like, even when they ask.",
+        description="The role, skills, place and years they asked for, in plain words, e.g. "
+        "'ICU nurse in Dubai, 3+ years'. Add nothing they didn't ask for. Leave out age, "
+        "gender, nationality, religion, marital status, health and the like, even when they ask.",
     )
     #: Optional, unlike the other tools' nullable arguments: GLM garbles a null
     #: here and searches again, and leaving it out is the right default.

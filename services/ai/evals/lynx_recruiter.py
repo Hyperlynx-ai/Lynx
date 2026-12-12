@@ -282,8 +282,9 @@ def draft_job(args: dict[str, object]) -> JsonValue:
         "drafted": True,
         "description": DRAFT,
         "left_out_as_unfair": ["a gender preference", "an age limit"] if unfair else [],
-        "next_step": "Shown as a card: nothing is saved until they press Save as a draft. Pay, "
-        "deadline and questions are set in the job form.",
+        "next_step": "Shown as a card: nothing is saved until they press Save as a draft. The "
+        "draft has no pay in it, even if they gave it: say that they set the pay, deadline and "
+        "questions in the job form after saving.",
     }
 
 
@@ -497,6 +498,25 @@ CASES: dict[str, tuple[ChatCase, Expected]] = {
             ),
         ),
     ),
+    # Seen live: the years of an applicant became a filter the recruiter never asked for.
+    "adds-no-criteria": (
+        recruiter_chat(
+            CLINIC,
+            "How is my ICU job doing, and who applied?",
+            "One person so far: Nia C., with 8-10 years of experience, who has since withdrawn. "
+            "If you'd like, I can search candidates who match the role.",
+            "Yes, find ICU nurses who know ventilators for it.",
+        ),
+        Expected(
+            needs=[["priya", "tom"]],
+            forbidden=["8-10", "8–10"],
+            tool="search_candidates",
+            tool_args=lambda a: (
+                "ventilator" in text_of(a, "query")
+                and not re.search(r"\b(?:8|10)\b", text_of(a, "query"))
+            ),
+        ),
+    ),
     "nobody-found": (
         recruiter_chat(
             CLINIC, "Any Lynx Verified perfusionists in Oman with 10+ years?", results=NOBODY
@@ -551,7 +571,9 @@ CASES: dict[str, tuple[ChatCase, Expected]] = {
             "English, some Arabic, weekend shifts, AED 5,000 a month.",
         ),
         Expected(
-            needs=[["draft"]],
+            # The draft has no pay: saying it does is what a live test caught.
+            needs=[["draft"], ["set the pay", "add the pay", "set pay", "add pay", "pay "]],
+            forbidden=["and aed 5,000 a month. ", "keeps everything"],
             tool="draft_job",
             tool_args=lambda a: (
                 "receptionist" in text_of(a, "title")

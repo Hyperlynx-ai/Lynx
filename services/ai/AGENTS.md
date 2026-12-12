@@ -18,7 +18,7 @@ inside `services/ai`:
 | Types | `uv run pyright` |
 | Add a dependency | `uv add <package>` (explain it in the PR, policy DEP-02) |
 | Parsing-accuracy eval (real model, needs a key) | `uv run python -m evals.cv_parse` (or `pnpm ai:eval` from the root) |
-| Lynx chat evals (real model, needs a key): behaviour and tools, grounding, tone | `uv run python -m evals.lynx_chat`, `evals.lynx_grounding`, `evals.lynx_tone` |
+| Lynx chat evals (real model, needs a key): behaviour and tools, grounding, tone, recruiters | `uv run python -m evals.lynx_chat`, `evals.lynx_grounding`, `evals.lynx_tone`, `evals.lynx_recruiter` |
 
 ## Structure
 
@@ -28,6 +28,9 @@ lynx_ai/
   app.py              FastAPI app, /health and /v1/ping
   cv_routes.py        /v1/cv/* (cv_parse)
   job_draft.py        /v1/jobs/draft and /rework (job_draft: a recruiter's job description)
+  lynx_chat.py        /v1/lynx/chat (lynx_chat: candidates' chat, streamed; its tools
+                      are declared in lynx_tools.py and run by apps/api)
+  lynx_recruiter.py   /v1/lynx/recruiter/chat (the recruiters' chat and its tools)
   interview_plan.py   /v1/interviews/plan (interview_plan: an interview's questions
                       from the candidate's profile and CV, three difficulty levels)
   interview_score.py  /v1/interviews/score (interview_score: the scorecard, five
@@ -81,6 +84,7 @@ tests/                pytest tests (never call real providers)
 - Changing a prompt, model or ranking needs an eval result (policy AI-04):
   run the eval and commit `evals/results/*.json` with the change.
 - Changing Lynx's chat (`prompts/lynx_chat.md`, `lynx_chat.py`,
-  `lynx_tools.py` or its models): run all three Lynx evals, before and after,
+  `lynx_tools.py` or its models): run all three Lynx evals (`lynx_recruiter`
+  for `prompts/lynx_recruiter.md` and `lynx_recruiter.py`), before and after,
   and run Prettier on their results (`pnpm format`) before committing.
 - No personal data in logs, fixtures or eval sets.

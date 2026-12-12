@@ -354,7 +354,7 @@ const tools: Tools = {
         description: draft.description,
         left_out_as_unfair: draft.leftOut,
         next_step:
-          "Shown as a card: nothing is saved until they press Save as a draft. Pay, deadline and questions are set in the job form.",
+          "Shown as a card: nothing is saved until they press Save as a draft. The draft has no pay in it, even if they gave it: say that they set the pay, deadline and questions in the job form after saving.",
       },
       card: {
         kind: "job_draft",
