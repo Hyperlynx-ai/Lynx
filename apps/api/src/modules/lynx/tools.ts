@@ -92,18 +92,28 @@ async function run(name: LynxToolName, raw: unknown, deps: ToolDeps): Promise<To
   switch (name) {
     case "find_jobs": {
       const args = LynxToolArgs.find_jobs.parse(raw)
-      if (!deps.opportunities) return refuse("Opportunities aren't available right now.")
+      const opportunities = deps.opportunities
+      if (!opportunities) return refuse("Opportunities aren't available right now.")
       const country = args.country ? countryCode(args.country) : null
-      const rows = await deps.opportunities.feed({
-        view: args.kind,
-        query: args.query ?? undefined,
-        country: country ?? undefined,
-        remote: args.remote_only,
-        saved: false,
-        affiliated: false,
-        limit: args.limit,
-        offset: 0,
-      })
+      const search = (query?: string) =>
+        opportunities.feed({
+          view: args.kind,
+          query,
+          country: country ?? undefined,
+          remote: args.remote_only,
+          saved: false,
+          affiliated: false,
+          limit: args.limit,
+          offset: 0,
+        })
+      let rows = await search(args.query || undefined)
+      // The search reads titles and companies, so a role worded differently ("ICU nurse" for
+      // "Intensive Care Nurse") finds nothing: offer the jobs ranked for them, and say so.
+      let closest = false
+      if (!rows.length && args.query) {
+        rows = (await search()).filter((row) => row.match_rank !== null)
+        closest = rows.length > 0
+      }
       const items: LynxJobItem[] = rows.map((row) => ({
         id: row.id,
         title: row.title,
@@ -112,7 +122,10 @@ async function run(name: LynxToolName, raw: unknown, deps: ToolDeps): Promise<To
         reason: row.match_reason,
       }))
       const result = {
-        total: rows[0]?.total ?? 0,
+        total: closest ? rows.length : (rows[0]?.total ?? 0),
+        role_not_found: closest
+          ? `No open listing names "${args.query}". These are the closest to their profile instead.`
+          : undefined,
         country_filter: args.country && !country ? "not recognised, so not applied" : undefined,
         items: rows.map((row, i) => ({
           id: row.id,

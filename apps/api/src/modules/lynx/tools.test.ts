@@ -233,6 +233,40 @@ describe("Lynx's tools (7.2)", () => {
     await ctx.app.close()
   })
 
+  it("offers the jobs ranked for them when no listing names the role, and says so", async () => {
+    const ctx = await setup([
+      [calls(["find_jobs", { query: "BI specialist", country: "UAE" }])],
+      [],
+    ])
+    const feed = vi.spyOn(ctx.jobs.store, "feed")
+    const unranked = { ...ROW, id: "b7e1c2d3-0000-4000-8000-000000000002", match_rank: null }
+    feed.mockResolvedValueOnce([]).mockResolvedValueOnce([ROW, unranked])
+    const { stream } = await ask(ctx, "Find me BI specialist jobs in the UAE")
+    expect(feed.mock.calls.map(([q]) => q.query)).toEqual(["BI specialist", undefined])
+    expect(feed.mock.calls[1]![0].country).toBe("AE")
+    const { content } = ctx.ai.sent[1]!.steps![0]!.results[0] as {
+      content: { total: number; role_not_found: string; items: { id: string }[] }
+    }
+    expect(content.role_not_found).toContain('"BI specialist"')
+    expect(content.total).toBe(1)
+    expect(content.items.map((i) => i.id)).toEqual([JOB])
+    expect(stream.filter((e) => e.type === "card")).toHaveLength(1)
+    await ctx.app.close()
+  })
+
+  it("shows nothing when the role isn't found and no job is ranked for them", async () => {
+    const ctx = await setup([[calls(["find_jobs", { query: "BI specialist" }])], []])
+    vi.spyOn(ctx.jobs.store, "feed")
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ ...ROW, match_rank: null }])
+    const { stream } = await ask(ctx)
+    expect(ctx.ai.sent[1]!.steps![0]!.results[0]).toMatchObject({
+      content: { total: 0, items: [], shown_to_candidate: false },
+    })
+    expect(stream.some((e) => e.type === "card")).toBe(false)
+    await ctx.app.close()
+  })
+
   it("reads a job's details as plain text", async () => {
     const ctx = await setup([[calls(["get_job", { job_id: JOB }])], []])
     await ask(ctx, "Tell me about this job")
