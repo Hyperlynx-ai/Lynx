@@ -184,6 +184,12 @@ views a day (ADR 0014). It keeps no memory about recruiters.
   a required (nullable) argument, since GLM left an optional one out
   (KL-79, resolved). Before and after, on the same checks: chat 0.988 to
   1.0, grounding 0.969 to 0.977, tone 0.978 to 0.984.
+- **The role is searched by words, not as a phrase** (#111). The evals answer
+  tools with canned results, so they couldn't show that the feed looked for
+  "ICU nurse" as one phrase in the title and missed "Staff Nurse, ICU".
+  `opportunity_feed` now needs every word, in any order, in the title or the
+  company (the Opportunities page's search too). When nothing matches, the
+  tool returns the jobs ranked for the person, marked `role_not_found`.
 - **When they run:** by hand, before each change to Lynx's prompt, tools or
   model, all three, with the results committed (AI-04; KL-76).
 
