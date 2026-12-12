@@ -1,6 +1,6 @@
 -- Run with: pnpm db:test
 begin;
-select plan(8);
+select plan(12);
 
 -- Synthetic users only (policy PRIV-01).
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -36,6 +36,19 @@ select is(
 select is(
   (select array_agg(title) from public.opportunity_feed('scholarships') where title like 'Feedtest%'),
   array['Feedtest Scholarship'], 'scholarships show wherever they are');
+
+select is(
+  (select array_agg(title) from public.opportunity_feed('jobs', 'analyst  FEEDTEST')),
+  array['Feedtest Analyst'], 'a search matches its words in any order');
+select is(
+  (select array_agg(title) from public.opportunity_feed('jobs', 'chef beta')),
+  array['Feedtest Chef'], 'across the title and the company');
+select is(
+  (select count(*)::int from public.opportunity_feed('jobs', 'feedtest plumber')), 0,
+  'and needs every word');
+select is(
+  (select count(*)::int from public.opportunity_feed('jobs', 'feedtest %')), 0,
+  'wildcards are plain text');
 
 insert into public.job_saves (job_id, state) values
   ('e9000000-0000-0000-0000-000000000001', 'saved'),
