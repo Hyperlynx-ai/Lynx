@@ -1,0 +1,46 @@
+{
+  "comment": "Lynx's chat tools (7.2): arguments the model may send. services/ai (lynx_tools.py) and apps/api (packages/shared/src/lynx.ts) must both accept every valid example and refuse every invalid one.",
+  "tools": {
+    "find_jobs": {
+      "valid": [
+        {},
+        {
+          "query": "data analyst",
+          "country": "United Arab Emirates",
+          "kind": "jobs",
+          "remote_only": false,
+          "limit": 5
+        },
+        { "query": null, "kind": "internships", "limit": 8 }
+      ],
+      "invalid": [{ "limit": 20 }, { "kind": "gigs" }]
+    },
+    "get_job": {
+      "valid": [{ "job_id": "1b4e28ba-2fa1-41d2-883f-0016d3cca427" }],
+      "invalid": [{}]
+    },
+    "read_cv": { "valid": [{}], "invalid": [] },
+    "suggest_cv_edit": {
+      "valid": [{ "section": "summary", "instruction": "Shorter, and lead with ICU nursing" }],
+      "invalid": [
+        { "section": "basics", "instruction": "Change my phone number" },
+        { "section": "summary", "instruction": "" }
+      ]
+    },
+    "remember": {
+      "valid": [{ "category": "preference", "text": "Prefers day shifts" }],
+      "invalid": [
+        { "category": "health", "text": "Has diabetes" },
+        { "category": "goal", "text": "" }
+      ]
+    },
+    "correct_fact": {
+      "valid": [{ "fact_id": "a1b2c3d4", "text": "Notice period is 30 days" }],
+      "invalid": [{ "fact_id": "a1b2c3d4e5", "text": "Too long an id" }]
+    },
+    "practice_interview": {
+      "valid": [{ "track": "behavioral" }, { "track": "global_fit" }],
+      "invalid": [{ "track": "job" }]
+    }
+  }
+}

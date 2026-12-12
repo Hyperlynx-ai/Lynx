@@ -239,10 +239,10 @@ export function memoryFacts() {
         rows.push(...added)
         return added
       },
-      async update(id, fact) {
+      async update(id, fact, source = "candidate") {
         const row = mine().find((r) => r.id === id)
         if (!row) return null
-        Object.assign(row, fact, { source: "candidate", cv_version_id: null })
+        Object.assign(row, fact, { source, cv_version_id: null })
         return row
       },
       async remove(id) {

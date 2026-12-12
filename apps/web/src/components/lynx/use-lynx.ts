@@ -2,9 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import type { LynxChat, LynxLimit, LynxMessage, LynxStreamEvent } from "@lynx/shared/lynx"
+import type {
+  LynxCard,
+  LynxCardAction,
+  LynxChat,
+  LynxLimit,
+  LynxMessage,
+  LynxStreamEvent,
+} from "@lynx/shared/lynx"
 
 import {
+  actOnCard,
   deleteChat,
   getChat,
   listChats,
@@ -24,6 +32,10 @@ export type LynxState = {
   status: "idle" | "loading" | "thinking" | "writing"
   /** Lynx's reply while it streams. */
   reply: string
+  /** What Lynx did so far in the reply that is streaming (7.2). */
+  cards: LynxCard[]
+  /** What a tool is doing while Lynx waits for it: "Reading your CV". */
+  activity: string | null
   /** Why the last action failed: "daily_limit", "chat_full", "ai_failed", "load_failed"... */
   error: string | null
 }
@@ -35,6 +47,8 @@ const INITIAL: LynxState = {
   messages: [],
   status: "idle",
   reply: "",
+  cards: [],
+  activity: null,
   error: null,
 }
 
@@ -48,7 +62,8 @@ function toTop(chats: LynxChat[] | null, id: string, at: string): LynxChat[] | n
 
 /**
  * Lynx's chats for the panel and the /app/lynx page: the list, the open chat,
- * and sending a message with the reply streaming in (7.1).
+ * sending a message with the reply streaming in (7.1), and acting on what a
+ * reply's cards show (7.2).
  */
 export function useLynx() {
   const [state, setState] = useState<LynxState>(INITIAL)
@@ -103,6 +118,8 @@ export function useLynx() {
       error: null,
       status: "thinking",
       reply: "",
+      cards: [],
+      activity: null,
       messages: [
         ...s.messages,
         { id: pendingId, role: "user", content, cards: [], createdAt: new Date().toISOString() },
@@ -121,13 +138,21 @@ export function useLynx() {
           }))
         } else if (event.type === "text") {
           const delta = event.delta
-          setState((s) => ({ ...s, status: "writing", reply: s.reply + delta }))
+          setState((s) => ({ ...s, status: "writing", activity: null, reply: s.reply + delta }))
+        } else if (event.type === "status") {
+          const label = event.label
+          setState((s) => ({ ...s, status: "thinking", activity: label }))
+        } else if (event.type === "card") {
+          const card = event.card
+          setState((s) => ({ ...s, activity: null, cards: [...s.cards, card] }))
         } else if (event.type === "done") {
           const { message, limit } = event
           setState((s) => ({
             ...s,
             status: "idle",
             reply: "",
+            cards: [],
+            activity: null,
             messages: [...s.messages, message],
             limit,
             chats: s.chatId ? toTop(s.chats, s.chatId, message.createdAt) : s.chats,
@@ -145,6 +170,8 @@ export function useLynx() {
         ...s,
         status: "idle",
         reply: "",
+        cards: [],
+        activity: null,
         error: code,
         messages: s.messages.filter((m) => m.id !== pendingId && m.id !== start?.message.id),
         chats: start?.newChat ? (s.chats ?? []).filter((c) => c.id !== start.chat.id) : s.chats,
@@ -184,9 +211,37 @@ export function useLynx() {
     return true
   }, [])
 
+  /**
+   * Acts on a card of a saved reply; null when it worked, else the API's
+   * reason ("cv_changed", "already_done", ...) for the card to explain.
+   */
+  const act = useCallback(
+    async (
+      messageId: string,
+      index: number,
+      action: LynxCardAction["action"]
+    ): Promise<string | null> => {
+      try {
+        const card = await actOnCard(messageId, index, action)
+        setState((s) => ({
+          ...s,
+          messages: s.messages.map((m) =>
+            m.id === messageId
+              ? { ...m, cards: m.cards.map((c, i) => (i === index ? card : c)) }
+              : m
+          ),
+        }))
+        return null
+      } catch (error) {
+        return error instanceof LynxApiError ? error.code : "failed"
+      }
+    },
+    []
+  )
+
   const clearError = useCallback(() => setState((s) => ({ ...s, error: null })), [])
 
-  return { state, load, openChat, send, rename, remove, clearError }
+  return { state, load, openChat, send, rename, remove, act, clearError }
 }
 
 export type Lynx = ReturnType<typeof useLynx>

@@ -1,20 +1,33 @@
 import json
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
-from pydantic_ai import Agent
-from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, UserPromptPart
-from pydantic_ai.models.function import AgentInfo, DeltaToolCalls, FunctionModel
+from pydantic import ValidationError
+from pydantic_ai import Agent, DeferredToolRequests
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    ToolCallPart,
+    ToolReturnPart,
+    UserPromptPart,
+)
+from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
+from pydantic_ai.toolsets import ExternalToolset
 
 from lynx_ai.app import app
 from lynx_ai.lynx_chat import (
     ChatContext,
     ChatMessage,
+    ToolStep,
     get_lynx_chat_agent,
     render_context,
     to_history,
 )
+from lynx_ai.lynx_tools import ARGS, tool_definitions
 
 CONTEXT = {
     "first_name": "Asha",
@@ -26,7 +39,7 @@ CONTEXT = {
         "experience_level": "Entry level",
         "pathways": ["First job"],
     },
-    "facts": [{"category": "skill", "text": "Uses SQL and Power BI"}],
+    "facts": [{"id": "a1b2c3d4", "category": "skill", "text": "Uses SQL and Power BI"}],
 }
 
 
@@ -154,7 +167,7 @@ def test_render_context_lists_the_profile_and_facts() -> None:
     text = render_context(ChatContext.model_validate(CONTEXT))
     assert "First name: Asha" in text
     assert "Countries they're interested in: United Arab Emirates, Germany" in text
-    assert "- [skill] Uses SQL and Power BI" in text
+    assert "- [a1b2c3d4] (skill) Uses SQL and Power BI" in text
     # Missing answers leave no empty line behind.
     assert "Education:" not in text
 
@@ -173,3 +186,137 @@ def test_to_history_skips_the_question_itself() -> None:
         ]
     )
     assert len(history) == 2
+
+
+def _tool_agent(seen: list[list[ModelMessage]]) -> Agent[None, str | DeferredToolRequests]:
+    """Calls find_jobs first; once it has the result, answers from it."""
+
+    async def stream(
+        messages: list[ModelMessage], info: AgentInfo
+    ) -> AsyncIterator[str | DeltaToolCalls]:
+        seen.append(messages)
+        returned = [
+            part
+            for part in messages[-1].parts
+            if isinstance(messages[-1], ModelRequest) and isinstance(part, ToolReturnPart)
+        ]
+        if returned:
+            content = json.loads(returned[0].model_response_str())
+            yield f"I found {content['jobs'][0]['title']}."
+        else:
+            yield "Let me look. "
+            yield {
+                0: DeltaToolCall(
+                    name="find_jobs",
+                    json_args='{"query": "data analyst", "limit": 3}',
+                    tool_call_id="call_1",
+                )
+            }
+
+    return Agent(
+        FunctionModel(stream_function=stream),
+        output_type=[str, DeferredToolRequests],
+        instructions="persona",
+        toolsets=[ExternalToolset(tool_definitions())],
+    )
+
+
+def test_a_tool_call_ends_the_stream_for_the_api_to_run(
+    client: TestClient, auth_headers: dict[str, str]
+) -> None:
+    seen: list[list[ModelMessage]] = []
+    app.dependency_overrides[get_lynx_chat_agent] = lambda: _tool_agent(seen)
+
+    res = client.post("/v1/lynx/chat", json=_body(), headers=auth_headers)
+
+    assert res.status_code == 200, res.text
+    events = _events(res.text)
+    assert [e["type"] for e in events] == ["text", "tool_calls", "done"]
+    assert events[0]["delta"] == "Let me look. "
+    assert events[1]["calls"] == [
+        {"id": "call_1", "name": "find_jobs", "args": {"query": "data analyst", "limit": 3}}
+    ]
+
+
+def test_continues_from_the_steps_without_a_new_prompt(
+    client: TestClient, auth_headers: dict[str, str]
+) -> None:
+    seen: list[list[ModelMessage]] = []
+    app.dependency_overrides[get_lynx_chat_agent] = lambda: _tool_agent(seen)
+    step = {
+        "text": "Let me look. ",
+        "calls": [{"id": "call_1", "name": "find_jobs", "args": {"query": "data analyst"}}],
+        "results": [{"id": "call_1", "content": {"jobs": [{"title": "Data Analyst at Acme"}]}}],
+    }
+
+    res = client.post("/v1/lynx/chat", json=_body(steps=[step]), headers=auth_headers)
+
+    assert res.status_code == 200, res.text
+    events = _events(res.text)
+    assert "".join(e["delta"] for e in events if e["type"] == "text") == (
+        "I found Data Analyst at Acme."
+    )
+    assert all(e["type"] != "tool_calls" for e in events)
+    messages = seen[0]
+    # The question, Lynx's tool call, then the result; no prompt added after it.
+    assert isinstance(messages[0], ModelRequest)
+    assert any(isinstance(p, UserPromptPart) for p in messages[0].parts)
+    assert isinstance(messages[1], ModelResponse)
+    assert isinstance(messages[1].parts[-1], ToolCallPart)
+    assert isinstance(messages[2], ModelRequest)
+    assert isinstance(messages[2].parts[0], ToolReturnPart)
+    assert messages[2].parts[0].tool_name == "find_jobs"
+
+
+def test_refuses_a_step_whose_results_dont_match_its_calls(
+    client: TestClient, auth_headers: dict[str, str]
+) -> None:
+    app.dependency_overrides[get_lynx_chat_agent] = lambda: _tool_agent([])
+    step = {
+        "calls": [{"id": "call_1", "name": "read_cv", "args": {}}],
+        "results": [{"id": "call_2", "content": "no"}],
+    }
+
+    res = client.post("/v1/lynx/chat", json=_body(steps=[step]), headers=auth_headers)
+
+    assert res.status_code == 422
+
+
+def test_history_with_steps_keeps_the_question() -> None:
+    messages = [ChatMessage(role="user", content="Any jobs?")]
+    step = ToolStep.model_validate(
+        {
+            "calls": [{"id": "c1", "name": "read_cv", "args": {}}],
+            "results": [{"id": "c1", "content": {"cv": None}}],
+        }
+    )
+
+    history = to_history(messages, [step])
+
+    assert len(history) == 3
+    assert isinstance(history[0], ModelRequest)
+    assert isinstance(history[1], ModelResponse)
+    assert history[1].parts == [ToolCallPart(tool_name="read_cv", args={}, tool_call_id="c1")]
+
+
+def test_tool_definitions_match_their_argument_models() -> None:
+    names = [tool.name for tool in tool_definitions()]
+    assert names == list(ARGS)
+    for tool in tool_definitions():
+        assert tool.parameters_json_schema == ARGS[tool.name].model_json_schema()
+        assert tool.description
+
+
+def test_tool_arguments_follow_the_shared_contract() -> None:
+    """The API checks the same examples with zod (packages/shared/src/lynx.test.ts)."""
+    fixture_path = (
+        Path(__file__).parents[3] / "packages" / "shared" / "fixtures" / "lynx-tools.json"
+    )
+    tools = json.loads(fixture_path.read_text(encoding="utf-8"))["tools"]
+    assert sorted(tools) == sorted(ARGS)
+    for name, examples in tools.items():
+        for args in examples["valid"]:
+            ARGS[name].model_validate(args)
+        for args in examples["invalid"]:
+            with pytest.raises(ValidationError):
+                ARGS[name].model_validate(args)

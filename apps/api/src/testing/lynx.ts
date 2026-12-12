@@ -83,6 +83,17 @@ export function memoryLynx(names: Record<string, string> = {}) {
       const i = messages.findIndex((m) => m.id === messageId && m.user_id === userId)
       if (i >= 0) messages.splice(i, 1)
     },
+    async getMessage(userId, area, messageId) {
+      const message = messages.find((m) => m.id === messageId && m.user_id === userId)
+      const chat = message && chats.find((c) => c.id === message.chat_id && c.area === area)
+      if (!message || !chat) return null
+      const { user_id: _, ...row } = message
+      return row
+    },
+    async updateCards(userId, messageId, cards) {
+      const message = messages.find((m) => m.id === messageId && m.user_id === userId)
+      if (message) message.cards = cards
+    },
     async exportChats(userId) {
       return chats
         .filter((c) => c.user_id === userId)

@@ -21,14 +21,14 @@ const ErrorResponse = z.object({ error: z.string() })
 const Section = z.enum(Object.keys(CV_SECTIONS) as [CvSection, ...CvSection[]])
 
 /** One AI proposal for a section: shown as a diff, accepted or rejected. */
-const Proposal = z.object({
+export const Proposal = z.object({
   section: Section,
   before: z.unknown(),
   after: z.unknown(),
   explanation: z.string(),
   warnings: z.array(z.string()),
 })
-type Proposal = z.infer<typeof Proposal>
+export type Proposal = z.infer<typeof Proposal>
 
 /** What services/ai returns for cv_edit. */
 const EditResult = z.object({
@@ -37,6 +37,30 @@ const EditResult = z.object({
   explanation: z.string(),
   usage: AiUsage,
 })
+
+/**
+ * Asks Lynx to edit one section, then applies the AI-08 guard (Lynx never
+ * invents experience). Used by the editor and by Lynx's chat (7.2).
+ */
+export async function proposeEdit(
+  aiClient: AiClient,
+  userId: string,
+  cv: CvData,
+  section: CvSection,
+  instruction: string,
+  targetRole: string | null
+): Promise<Proposal> {
+  const before = getSection(cv, section)
+  const result = await aiClient.call(
+    "cv_edit",
+    "/v1/cv/edit",
+    { section, content: before, instruction, target_role: targetRole, cv },
+    userId,
+    EditResult
+  )
+  const { content, warnings } = guardEdit(section, before, result.content, cv)
+  return { section, before, after: content, explanation: result.explanation, warnings }
+}
 
 const toVersion = (row: CvVersionRow): z.infer<typeof CvVersion> => ({
   id: row.id,
@@ -82,25 +106,13 @@ export const cvEditRoutes: FastifyPluginAsyncZod<EditRoutesOptions> = async (app
     return { store, current }
   }
 
-  /** Asks Lynx to edit one section, then applies the AI-08 guard. */
-  async function propose(
+  const propose = (
     request: FastifyRequest,
     cv: CvData,
     section: CvSection,
     instruction: string,
     targetRole: string | null
-  ): Promise<Proposal> {
-    const before = getSection(cv, section)
-    const result = await options.aiClient!.call(
-      "cv_edit",
-      "/v1/cv/edit",
-      { section, content: before, instruction, target_role: targetRole, cv },
-      request.user!.id,
-      EditResult
-    )
-    const { content, warnings } = guardEdit(section, before, result.content, cv)
-    return { section, before, after: content, explanation: result.explanation, warnings }
-  }
+  ) => proposeEdit(options.aiClient!, request.user!.id, cv, section, instruction, targetRole)
 
   function aiErrorReply(reply: FastifyReply, error: unknown) {
     if (!(error instanceof AiError)) throw error

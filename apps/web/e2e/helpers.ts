@@ -471,7 +471,28 @@ export async function seedScoredInterview(
  * Seeds a saved Lynx chat (7.1) for a test user, straight into the local
  * database: the e2e stack has no AI service to write Lynx's side.
  */
-export async function seedLynxChat(email: string, title: string, turns: [string, string]) {
+/** Saves a fact Lynx knows about a test user (as the chat would, 7.2); returns its id. */
+export async function seedLynxFact(email: string, category: string, text: string) {
+  const admin = await localAdminClient()
+  const { data: users } = await admin.auth.admin.listUsers({ perPage: 1000 })
+  const user = users.users.find((u) => u.email === email)
+  if (!user) throw new Error(`no user ${email}`)
+  const { data, error } = await admin
+    .from("lynx_facts")
+    .insert({ user_id: user.id, category, text, source: "chat" })
+    .select("id")
+    .single()
+  if (error) throw error
+  return data.id as string
+}
+
+/** A chat with one question and Lynx's answer; `cards` go on the answer (7.2). */
+export async function seedLynxChat(
+  email: string,
+  title: string,
+  turns: [string, string],
+  cards: unknown[] = []
+) {
   const admin = await localAdminClient()
   const { data: users } = await admin.auth.admin.listUsers({ perPage: 1000 })
   const user = users.users.find((u) => u.email === email)
@@ -487,9 +508,13 @@ export async function seedLynxChat(email: string, title: string, turns: [string,
     ["user", question],
     ["assistant", answer],
   ] as const) {
-    const { error: messageError } = await admin
-      .from("lynx_messages")
-      .insert({ chat_id: chat.id, user_id: user.id, role, content })
+    const { error: messageError } = await admin.from("lynx_messages").insert({
+      chat_id: chat.id,
+      user_id: user.id,
+      role,
+      content,
+      cards: role === "assistant" ? cards : [],
+    })
     if (messageError) throw messageError
   }
   return chat.id as string

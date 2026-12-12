@@ -8,6 +8,9 @@ import {
   VISA_STATUSES,
 } from "../../shared/candidate.js"
 
+/** The end of a fact's id (random in a UUID): how Lynx names a fact to correct it (7.2). */
+export const shortId = (id: string) => id.replace(/-/g, "").slice(-8)
+
 /** Most facts Lynx is given (the newest): enough to know someone, short enough to send. */
 export const CONTEXT_FACTS = 150
 
@@ -25,7 +28,8 @@ export type ChatContext = {
     work_authorization: string | null
     current_location: string | null
   } | null
-  facts: { category: string; text: string }[]
+  /** `id` is the start of the fact's id, so Lynx can correct it (7.2). */
+  facts: { id: string; category: string; text: string }[]
 }
 
 function label<T extends Record<string, string>>(labels: T, key: string | null): string | null {
@@ -61,6 +65,6 @@ export function candidateContext(input: {
       : null,
     facts: input.facts
       .slice(-CONTEXT_FACTS)
-      .map((fact) => ({ category: fact.category, text: fact.text })),
+      .map((fact) => ({ id: shortId(fact.id), category: fact.category, text: fact.text })),
   }
 }
