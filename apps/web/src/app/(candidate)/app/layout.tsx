@@ -24,7 +24,7 @@ export default async function CandidateLayout({ children }: { children: React.Re
       user={{ name: user.fullName ?? "", email: user.email }}
     >
       {children}
-      <LynxLauncher />
+      <LynxLauncher area="candidate" />
     </AppShell>
   )
 }

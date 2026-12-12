@@ -116,6 +116,21 @@ export function JobForm({
   /** The description before Lynx's draft replaced it (for Undo). */
   const [previous, setPrevious] = useState<string | null>(null)
 
+  /** The description as last saved, here or elsewhere (Apply in Lynx's panel, a colleague). */
+  const [known, setKnown] = useState(job?.description ?? "")
+  if (job && job.description !== known) {
+    setKnown(job.description)
+    if (values.description === known) {
+      setValues((v) => ({ ...v, description: job.description }))
+    } else if (values.description.trim() !== job.description) {
+      setPrevious(null)
+      setDraftNote({
+        tone: "info",
+        text: "The saved description changed while you were editing. Saving replaces it with the text below.",
+      })
+    }
+  }
+
   const status = job?.status ?? "draft"
   const set = <K extends FieldName>(key: K, value: JobFormValues[K]) => {
     setSaved(null)

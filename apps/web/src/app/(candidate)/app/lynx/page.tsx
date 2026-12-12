@@ -24,7 +24,7 @@ export default async function LynxPage({
         title="Lynx"
         lede="Your AI career agent. Ask about moving abroad, your CV or how Hyperlynx works; Lynx answers from your profile and what it knows about you."
       />
-      <LynxWorkspace initialChatId={chatId} />
+      <LynxWorkspace area="candidate" initialChatId={chatId} />
     </div>
   )
 }

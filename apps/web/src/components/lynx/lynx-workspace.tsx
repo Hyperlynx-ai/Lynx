@@ -8,6 +8,8 @@ import { Button } from "@lynx/ui/components/button"
 import { Input } from "@lynx/ui/components/input"
 import { cn } from "@lynx/ui/lib/utils"
 
+import { LYNX_AREAS, type LynxArea } from "@/lib/lynx/areas"
+
 import { LynxChatList } from "./lynx-chat-list"
 import { LynxConversation } from "./lynx-conversation"
 import { useLynx } from "./use-lynx"
@@ -116,9 +118,10 @@ function ChatHeader({
   )
 }
 
-/** /app/lynx: the chat list beside the open chat, for long conversations (7.1). */
-export function LynxWorkspace({ initialChatId }: { initialChatId?: string }) {
-  const lynx = useLynx()
+/** Lynx's page: the chat list beside the open chat, for long conversations (7.1). */
+export function LynxWorkspace({ area, initialChatId }: { area: LynxArea; initialChatId?: string }) {
+  const { page } = LYNX_AREAS[area]
+  const lynx = useLynx(area)
   const { state, load, openChat, rename, remove } = lynx
   const [listOpen, setListOpen] = useState(false)
   const busy = state.status === "thinking" || state.status === "writing"
@@ -133,12 +136,8 @@ export function LynxWorkspace({ initialChatId }: { initialChatId?: string }) {
   // The address names the open chat, so a reload or a shared tab reopens it.
   useEffect(() => {
     if (state.chats === null) return
-    window.history.replaceState(
-      null,
-      "",
-      state.chatId ? `/app/lynx?chat=${state.chatId}` : "/app/lynx"
-    )
-  }, [state.chatId, state.chats])
+    window.history.replaceState(null, "", state.chatId ? `${page}?chat=${state.chatId}` : page)
+  }, [page, state.chatId, state.chats])
 
   const open = (id: string | null) => {
     setListOpen(false)
