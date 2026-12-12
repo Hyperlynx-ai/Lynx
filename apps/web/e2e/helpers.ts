@@ -467,10 +467,6 @@ export async function seedScoredInterview(
   return id
 }
 
-/**
- * Seeds a saved Lynx chat (7.1) for a test user, straight into the local
- * database: the e2e stack has no AI service to write Lynx's side.
- */
 /** Saves a fact Lynx knows about a test user (as the chat would, 7.2); returns its id. */
 export async function seedLynxFact(email: string, category: string, text: string) {
   const admin = await localAdminClient()
@@ -486,12 +482,17 @@ export async function seedLynxFact(email: string, category: string, text: string
   return data.id as string
 }
 
-/** A chat with one question and Lynx's answer; `cards` go on the answer (7.2). */
+/**
+ * Seeds a saved Lynx chat (7.1) for a test user, straight into the local
+ * database: the e2e stack has no AI service to write Lynx's side. One question
+ * and Lynx's answer; `cards` go on the answer (7.2).
+ */
 export async function seedLynxChat(
   email: string,
   title: string,
   turns: [string, string],
-  cards: unknown[] = []
+  cards: unknown[] = [],
+  area: "candidate" | "recruiter" = "candidate"
 ) {
   const admin = await localAdminClient()
   const { data: users } = await admin.auth.admin.listUsers({ perPage: 1000 })
@@ -499,7 +500,7 @@ export async function seedLynxChat(
   if (!user) throw new Error(`no user ${email}`)
   const { data: chat, error } = await admin
     .from("lynx_chats")
-    .insert({ user_id: user.id, area: "candidate", title })
+    .insert({ user_id: user.id, area, title })
     .select("id")
     .single()
   if (error) throw error
@@ -518,4 +519,16 @@ export async function seedLynxChat(
     if (messageError) throw messageError
   }
   return chat.id as string
+}
+
+/** A job a recruiter posted, by its title: what Lynx's rewrite card points at (7.4). */
+export async function postedJob(title: string) {
+  const admin = await localAdminClient()
+  const { data, error } = await admin
+    .from("job_postings")
+    .select("id, description, updated_at")
+    .eq("title", title)
+    .single()
+  if (error) throw error
+  return data as { id: string; description: string; updated_at: string }
 }

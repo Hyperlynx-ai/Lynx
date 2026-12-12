@@ -2,7 +2,7 @@
 
 import { diffWords } from "diff"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { useState } from "react"
 
 import { COUNTRIES } from "@lynx/shared/candidate"
@@ -17,6 +17,7 @@ import { Button } from "@lynx/ui/components/button"
 import { Notice } from "@lynx/ui/components/notice"
 
 import { yearsText } from "@/components/recruiter/candidate-card"
+import { LYNX_AREAS } from "@/lib/lynx/areas"
 
 /** Acts on a card of a saved reply; resolves to null, or the API's reason it couldn't. */
 export type CardAct = (action: LynxCardAction["action"]) => Promise<string | null>
@@ -349,6 +350,19 @@ function LeftOut({ items }: { items: string[] }) {
   )
 }
 
+/**
+ * Refreshes the page behind the panel. Not Lynx's own page: nothing else on it
+ * shows the job, and its address has changed since it loaded (?chat=), so a
+ * refresh would start it again from the top.
+ */
+function useRefreshBehind() {
+  const router = useRouter()
+  const pathname = usePathname()
+  return () => {
+    if (pathname !== LYNX_AREAS.recruiter.page) router.refresh()
+  }
+}
+
 const DRAFTED = { proposed: "Lynx drafted", applied: "Saved as a draft", dismissed: "Dismissed" }
 const REWRITTEN = { proposed: "Lynx suggests", applied: "Applied", dismissed: "Dismissed" }
 
@@ -359,9 +373,8 @@ function JobDraft({
   card: Extract<LynxCard, { kind: "job_draft" }>
   act?: CardAct
 }) {
-  const router = useRouter()
   // The jobs list behind the panel gets the new draft.
-  const { pending, run, message } = useAction(act, () => router.refresh())
+  const { pending, run, message } = useAction(act, useRefreshBehind())
   const { job } = card
   const country = job.country ? (COUNTRIES[job.country as keyof typeof COUNTRIES] ?? null) : null
   return (
@@ -428,9 +441,8 @@ function JobDraft({
 }
 
 function JobEdit({ card, act }: { card: Extract<LynxCard, { kind: "job_edit" }>; act?: CardAct }) {
-  const router = useRouter()
   // The job's page may be open beside the panel: its form takes the new text.
-  const { pending, run, message } = useAction(act, () => router.refresh())
+  const { pending, run, message } = useAction(act, useRefreshBehind())
   return (
     <Frame label={`Description Lynx rewrote: ${card.title}`}>
       <div className="flex flex-col items-start gap-2">
