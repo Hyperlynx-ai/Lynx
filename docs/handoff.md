@@ -256,7 +256,7 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   6.3 the full profile, the view log, shared shortlists and invitations
   (KL-67 to KL-69). The minimum interview score filter is in the API but
   not yet on the search page.
-- **Phase 7: built** (#108, #109, #110, #111; 7.4 in review). Decisions:
+- **Phase 7: built** (#108, #109, #110; #111 and 7.4, #112, in review). Decisions:
   [ADR 0015](decisions/0015-lynx-assistant.md). Lynx's chat for candidates
   (7.1 the chat, 7.2 seven tools with cards and Undo, 7.3 the grounding and
   tone evals) and for recruiters (7.4: jobs, applicants, candidate search,
