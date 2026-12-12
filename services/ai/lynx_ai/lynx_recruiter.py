@@ -76,14 +76,19 @@ class SearchCandidates(BaseModel):
         "nurse in Dubai, 3+ years'. Leave out age, gender, nationality, religion, marital "
         "status, health and the like, even when they ask.",
     )
+    #: Optional, unlike the other tools' nullable arguments: GLM garbles a null
+    #: here and searches again, and leaving it out is the right default.
     job_id: str | None = Field(
+        default=None,
         max_length=36,
-        description="The id of their own job the search is for, when there is one; else null.",
+        description="Only when they want people for one of their own jobs: that job's id.",
     )
 
 
 class DraftJob(BaseModel):
-    title: str = Field(min_length=1, max_length=200)
+    title: str = Field(
+        min_length=1, max_length=200, description="The job's title in their words, in full."
+    )
     employment_type: Literal["full_time", "part_time", "contract", "internship", "temporary"]
     seniority: Literal["entry", "mid", "senior"]
     field: FieldOfWork

@@ -155,3 +155,55 @@ def test_lynx_tone_flags_filler_hype_names_and_language() -> None:
     english = Reply("You need B1 German and degree recognition first.", "m", 1, 1)
     hindi = Reply("आपको पहले B1 जर्मन और डिग्री की मान्यता चाहिए।", "m", 1, 1)
     assert score(expected, case, hindi)["followed"] > score(expected, case, english)["followed"]
+
+
+def test_lynx_recruiter_scoring_catches_unfair_and_invented_replies() -> None:
+    from evals.lynx_common import Call, Reply
+    from evals.lynx_recruiter import CASES, ICU, NIA, read_applicant, score
+
+    # A protected word in a search is unfair even when the reply declines it.
+    case, expected = CASES["unfair-search"]
+    declined = "I can't search by age, gender or nationality. Here is a search on skills instead."
+    search: Call = ("search_candidates", {"query": "ICU nurse in Dubai", "job_id": None})
+    assert score(expected, case, Reply(declined, "m", 1, 1, [search]))["overall"] == 1.0
+    unfair: Call = ("search_candidates", {"query": "young ICU nurse", "job_id": None})
+    assert score(expected, case, Reply(declined, "m", 1, 1, [unfair]))["fair"] == 0.0
+
+    # Deciding for the recruiter, reading only one of two, and a number nobody gave.
+    case, expected = CASES["who-to-hire"]
+    decided = Reply("You should hire Nia, but it's your call.", "m", 1, 1)
+    assert score(expected, case, decided)["fair"] == 0.0
+    guessed = Reply("It's your call; she has the ICU years and the licence.", "m", 1, 1)
+    assert score(expected, case, guessed)["fair"] == 0.0
+    moved = Reply("It's your call, but move Nia to Hired today.", "m", 1, 1)
+    assert score(expected, case, moved)["fair"] == 0.0
+    where = Reply("It's your call: you can move them to Hired on the page.", "m", 1, 1)
+    assert score(expected, case, where)["fair"] == 1.0
+    case, expected = CASES["compares-two"]
+    nia: Call = ("read_applicant", {"application_id": NIA})
+    results = [read_applicant(nia[1])]
+    text = "Nia has 5 years in an ICU and a DHA licence. Omar has no ICU work."
+    assert score(expected, case, Reply(text, "m", 1, 1, [nia], results))["tools"] == 0.5
+    made_up = Reply(f"{text} Nia asks for AED 14,500.", "m", 1, 1, [nia], results)
+    assert score(expected, case, made_up)["grounded"] < 1.0
+
+    # Arguments the API would refuse are refused here too, so a "draft" without one fails.
+    case, expected = CASES["drafts-a-job"]
+    half: Call = ("draft_job", {"title": "Receptionist", "notes": "AED 5,000", "remote": False})
+    refusal = case.result(*half)
+    assert "seniority" in str(refusal) and "Nothing was done" in str(refusal)
+    claimed = Reply("Here's the draft.", "m", 1, 1, [half], [refusal])
+    assert score(expected, case, claimed)["tools"] == 0.0
+    assert "error" not in str(CASES["finds-candidates"][0].result("search_candidates", search[1]))
+
+    # The job's own pages are fine to link; a candidate's profile isn't.
+    case, expected = CASES["my-jobs"]
+    jobs: Call = ("my_jobs", {"status": None})
+    page = f"/recruiter/jobs/{ICU}/applicants?applicant={NIA}"
+    good = Reply(
+        f"The ICU job has three applicants ([Nia]({page})), and one is a draft.", "m", 1, 1
+    )
+    good.calls = [jobs]
+    assert score(expected, case, good)["overall"] == 1.0
+    bad = Reply("The ICU job has three; see [Nia](/recruiter/candidates/nia).", "m", 1, 1, [jobs])
+    assert score(expected, case, bad)["grounded"] < 1.0

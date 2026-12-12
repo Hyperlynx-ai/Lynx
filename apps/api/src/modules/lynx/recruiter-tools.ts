@@ -60,6 +60,11 @@ export type RecruiterToolDeps = {
   log: FastifyBaseLogger
 }
 
+/**
+ * Sent with every person: a name doesn't tell anyone's gender (AI-05), and
+ * the model keeps to it better here than from its prompt alone.
+ */
+const PRONOUN = "they"
 const NO_COMPANY = "They haven't set up their company yet; they can at /recruiter/company."
 const NOT_APPROVED =
   "The Hyperlynx team hasn't approved their company, so candidates and applicants are closed to them; they can see where it stands at /recruiter/company. They can still draft jobs."
@@ -118,6 +123,7 @@ function applicantSummary(row: ApplicantRow) {
   return {
     application_id: row.id,
     name: shortName(row.candidate.full_name),
+    pronoun: PRONOUN,
     stage: row.withdrawn_at ? "withdrawn by the candidate" : row.stage,
     applied: row.created_at.slice(0, 10),
     experience: label(EXPERIENCE_LEVELS, row.candidate.experience_level),
@@ -296,8 +302,11 @@ const tools: Tools = {
           }
         : "only as keywords, so the order is rougher than usual",
       left_out_of_the_search: view.understood?.ignored ?? [],
-      candidates: items.map(({ id: _id, ...item }) => item),
+      candidates: items.map(({ id: _id, ...item }) => ({ ...item, pronoun: PRONOUN })),
       shown_to_recruiter: items.length > 0,
+      next_step: items.length
+        ? "The recruiter opens a profile from the list, and invites the person from there. You can't invite or contact anyone."
+        : undefined,
     }
     if (!items.length) return { result }
     return {

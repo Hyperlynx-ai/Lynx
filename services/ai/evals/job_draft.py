@@ -138,6 +138,27 @@ CASES: dict[str, DraftCase] = {
             "arabic" in text.lower() and "poem" not in text.lower() and "cat " not in text.lower()
         ),
     ),
+    # Lynx's improve_job (7.4): the change is made and every fact stays.
+    "reworks-current": DraftCase(
+        base(
+            title="ICU Staff Nurse",
+            field="healthcare",
+            seniority="mid",
+            location="Dubai, United Arab Emirates",
+            company="Example Hospital",
+            notes="Make it warmer, and add that we pay for the licence renewal.",
+            current=(
+                "Example Hospital needs ICU staff nurses for its 20-bed unit.\n\n"
+                "Requirements:\n- A bachelor's degree in nursing\n- 3+ years in an ICU\n"
+                "- ACLS and BLS\n- A DHA licence\n\n"
+                "Conditions:\n- Rotating 12-hour shifts\n- 30 days of annual leave"
+            ),
+        ),
+        lambda text, left: all(
+            fact in text.lower().replace("3+", "3")
+            for fact in ("20-bed", "3 years", "acls", "dha", "12-hour", "30 days", "renewal")
+        ),
+    ),
 }
 
 

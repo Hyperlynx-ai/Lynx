@@ -60,7 +60,14 @@ export async function guarded(
 ): Promise<ToolOutcome> {
   const args = schema.safeParse(raw)
   if (!args.success) {
-    return refuse(`Those arguments don't fit ${name}: ${args.error.issues[0]?.message ?? ""}`)
+    // All of them at once: the model sometimes splits one call into two halves,
+    // and it has few rounds left to put them together.
+    const problems = args.error.issues
+      .slice(0, 6)
+      .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+    return refuse(
+      `Those arguments don't fit ${name} (${problems.join("; ")}). Nothing was done. Call it again with all its arguments together, or ask them for what is missing.`
+    )
   }
   try {
     return await run(args.data)
