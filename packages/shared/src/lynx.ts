@@ -1,8 +1,9 @@
 import { z } from "zod"
 
 /**
- * Chats with Lynx (chunks 7.1-7.2, ADR 0015): the input apps/api accepts, the
- * events it streams back, Lynx's tools and the cards they leave. Limits match supabase/migrations/*_lynx_chats.sql.
+ * Chats with Lynx (chunks 7.1-7.4, ADR 0015), for candidates and recruiters:
+ * the input apps/api accepts, the events it streams back, Lynx's tools and the
+ * cards they leave. Limits match supabase/migrations/*_lynx_chats.sql.
  * This file must not import other files (KL-19).
  */
 
@@ -129,6 +130,105 @@ export const LYNX_TOOL_STATUS: Record<LynxToolName, string> = {
   practice_interview: "Setting up a practice interview",
 }
 
+/**
+ * The recruiters' tools (7.4), as in services/ai/lynx_ai/lynx_recruiter.py;
+ * both are tested against packages/shared/fixtures/lynx-recruiter-tools.json.
+ * The lists are copied from applications.ts, postings.ts and jobs.ts.
+ */
+export const LYNX_JOB_STATUSES = ["draft", "published", "closed"] as const
+export const LYNX_STAGES = ["new", "shortlisted", "hired", "rejected"] as const
+export const LYNX_JOB_TYPES = [
+  "full_time",
+  "part_time",
+  "contract",
+  "internship",
+  "temporary",
+] as const
+export const LYNX_SENIORITIES = ["entry", "mid", "senior"] as const
+export const LYNX_JOB_FIELDS = [
+  "software",
+  "data_ai",
+  "cybersecurity",
+  "cloud_devops",
+  "product_project",
+  "design",
+  "marketing",
+  "sales",
+  "finance",
+  "hr",
+  "operations",
+  "core_engineering",
+  "healthcare",
+  "customer_support",
+  "hospitality",
+  "education",
+  "other",
+] as const
+
+export const LynxRecruiterToolArgs = {
+  my_jobs: z.object({ status: z.enum(LYNX_JOB_STATUSES).nullish() }),
+  read_job: z.object({ job_id: z.uuid() }),
+  list_applicants: z.object({ job_id: z.uuid(), stage: z.enum(LYNX_STAGES).nullish() }),
+  read_applicant: z.object({ application_id: z.uuid() }),
+  search_candidates: z.object({
+    query: z.string().trim().min(2).max(300),
+    job_id: z.uuid().nullish(),
+  }),
+  draft_job: z.object({
+    title: z.string().trim().min(1).max(200),
+    employment_type: z.enum(LYNX_JOB_TYPES),
+    seniority: z.enum(LYNX_SENIORITIES),
+    field: z.enum(LYNX_JOB_FIELDS),
+    country: optionalText(60),
+    city: optionalText(120),
+    remote: z.boolean(),
+    notes: z.string().trim().max(3000),
+  }),
+  improve_job: z.object({
+    job_id: z.uuid(),
+    instruction: z.string().trim().min(3).max(500),
+  }),
+} as const
+export type LynxRecruiterToolName = keyof typeof LynxRecruiterToolArgs
+
+export function isLynxRecruiterTool(name: string): name is LynxRecruiterToolName {
+  return Object.hasOwn(LynxRecruiterToolArgs, name)
+}
+
+export const LYNX_RECRUITER_TOOL_STATUS: Record<LynxRecruiterToolName, string> = {
+  my_jobs: "Looking at your jobs",
+  read_job: "Reading the job",
+  list_applicants: "Looking at the applicants",
+  read_applicant: "Reading the application",
+  search_candidates: "Searching candidates",
+  draft_job: "Drafting the job",
+  improve_job: "Rewriting the description",
+}
+
+/** A candidate in a search's card: what the search page shows, never a full name or contacts. */
+export type LynxCandidateItem = {
+  id: string
+  /** First name and initial ("Nia C."). */
+  name: string
+  headline: string | null
+  location: string | null
+  yearsExperience: number | null
+  skills: string[]
+  verified: boolean
+}
+
+/** A new job Lynx drafted: what the job form needs, saved as a draft on the recruiter's click. */
+export type LynxJobDraft = {
+  title: string
+  employmentType: (typeof LYNX_JOB_TYPES)[number]
+  seniority: (typeof LYNX_SENIORITIES)[number]
+  field: (typeof LYNX_JOB_FIELDS)[number]
+  country: string | null
+  city: string | null
+  remote: boolean
+  description: string
+}
+
 export type LynxJobItem = {
   id: string
   title: string
@@ -139,7 +239,8 @@ export type LynxJobItem = {
 
 /**
  * What Lynx did in a reply, shown under it (skill: Lynx chat). Saved with the
- * message; the person can undo a fact or apply a CV edit from the card.
+ * message; the person can undo a fact, or apply a CV edit, a job's draft or
+ * its new description, from the card.
  */
 export type LynxCard =
   | { kind: "jobs"; items: LynxJobItem[] }
@@ -175,6 +276,39 @@ export type LynxCard =
       savedVersion?: number
     }
   | { kind: "interview"; track: (typeof LYNX_PRACTICE_TRACKS)[number]; href: string; left: number }
+  | {
+      kind: "candidates"
+      /** Only the search is saved; the API reads its people live, each time it is shown. */
+      searchId: string
+      query: string
+      /** The recruiter's own job the search was for. */
+      postingId: string | null
+      total: number
+      /** The top results; null once the search is gone (30 days) or not theirs to see. */
+      items: LynxCandidateItem[] | null
+    }
+  | {
+      kind: "job_draft"
+      job: LynxJobDraft
+      /** Requirements left out because a job may not ask for them (AI-05). */
+      leftOut: string[]
+      status: "proposed" | "applied" | "dismissed"
+      /** The draft it was saved as. */
+      postingId?: string
+    }
+  | {
+      kind: "job_edit"
+      postingId: string
+      title: string
+      /** Candidates see the job now, so Apply changes what they see. */
+      live: boolean
+      /** When the job last changed; Apply needs it to be unchanged since. */
+      updatedAt: string
+      before: string
+      after: string
+      leftOut: string[]
+      status: "proposed" | "applied" | "dismissed"
+    }
 
 export const LynxCardAction = z.object({ action: z.enum(["undo", "apply", "dismiss"]) })
 export type LynxCardAction = z.infer<typeof LynxCardAction>
@@ -200,7 +334,7 @@ export type LynxLimit = { used: number; max: number }
 export type LynxStreamEvent =
   | { type: "start"; chat: LynxChat; message: LynxMessage; newChat: boolean }
   | { type: "text"; delta: string }
-  | { type: "status"; tool: LynxToolName; label: string }
+  | { type: "status"; tool: LynxToolName | LynxRecruiterToolName; label: string }
   | { type: "card"; card: LynxCard }
   | { type: "done"; message: LynxMessage; limit: LynxLimit }
   | { type: "error"; error: string }

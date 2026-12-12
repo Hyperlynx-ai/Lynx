@@ -2,8 +2,6 @@ import type { FastifyReply, FastifyRequest, preHandlerHookHandler } from "fastif
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod"
 import { z } from "zod"
 
-import { COUNTRIES } from "../../shared/candidate.js"
-import { FIELDS_OF_WORK } from "../../shared/jobs.js"
 import {
   JobDraftInput,
   PostingInput,
@@ -11,8 +9,9 @@ import {
   publishProblems,
   salaryText,
 } from "../../shared/postings.js"
-import { AiError, AiUsage, type AiClient } from "../ai/client.js"
+import { AiError, type AiClient } from "../ai/client.js"
 import type { RecruiterStore } from "../recruiters/store.js"
+import { draftDescription } from "./draft.js"
 import type { PostingFields, PostingRow, PostingStore } from "./store.js"
 
 const ErrorResponse = z.object({ error: z.string() })
@@ -69,7 +68,7 @@ export const toPosting = (row: PostingRow): z.infer<typeof Posting> => ({
   updatedAt: row.updated_at,
 })
 
-const toFields = (input: PostingInput): PostingFields => ({
+export const toFields = (input: PostingInput): PostingFields => ({
   title: input.title,
   employment_type: input.employmentType,
   field: input.field,
@@ -89,13 +88,7 @@ const toFields = (input: PostingInput): PostingFields => ({
 })
 
 /** Today in UTC as YYYY-MM-DD (deadlines are dates). */
-const today = () => new Date().toISOString().slice(0, 10)
-
-const DraftResponse = z.object({
-  description: z.string(),
-  left_out: z.array(z.string()),
-  usage: AiUsage,
-})
+export const today = () => new Date().toISOString().slice(0, 10)
 
 type PostingRoutesOptions = {
   requireUser: preHandlerHookHandler
@@ -332,30 +325,8 @@ export const postingRoutes: FastifyPluginAsyncZod<PostingRoutesOptions> = async 
       const ctx = await companyOr(request, reply)
       if (!ctx) return reply
       if (!aiClient) return reply.code(503).send({ error: "ai_not_configured" })
-      const b = request.body
-      const country = b.country
-        ? (COUNTRIES[b.country as keyof typeof COUNTRIES] ?? b.country)
-        : null
       try {
-        const result = await aiClient.call(
-          "job_draft",
-          "/v1/jobs/draft",
-          {
-            title: b.title,
-            company: ctx.company.name,
-            company_about: ctx.company.about,
-            employment_type: b.employmentType,
-            seniority: b.seniority,
-            field: FIELDS_OF_WORK[b.field as keyof typeof FIELDS_OF_WORK] ?? b.field,
-            location: [b.city, country].filter(Boolean).join(", ") || null,
-            remote: b.remote,
-            salary: b.salary,
-            notes: b.notes,
-          },
-          request.user!.id,
-          DraftResponse
-        )
-        return { description: result.description, leftOut: result.left_out }
+        return await draftDescription(aiClient, request.user!.id, ctx.company, request.body)
       } catch (error) {
         if (!(error instanceof AiError)) throw error
         if (error.code === "capped") return reply.code(429).send({ error: "daily_limit" })

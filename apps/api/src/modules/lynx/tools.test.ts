@@ -18,9 +18,10 @@ import { memoryInterviews } from "../../testing/interviews.js"
 import { memoryLynx } from "../../testing/lynx.js"
 import { AiError, type AiClient, type AiStreamEvent } from "../ai/client.js"
 import type { FeedRow, OpportunityStore } from "../opportunities/store.js"
+import { cardsAsText } from "./area.js"
 import { shortId } from "./context.js"
 import { MAX_TOOL_ROUNDS, STEP_TASK } from "./routes.js"
-import { cardsAsText, countryCode } from "./tools.js"
+import { countryCode } from "./tools.js"
 
 const JOB = "7d0f1c4e-8a9b-4c3d-9e2f-1a2b3c4d5e6f"
 

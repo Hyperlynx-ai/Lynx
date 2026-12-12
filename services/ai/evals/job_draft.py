@@ -5,7 +5,7 @@ Each case drafts a job description and is scored on:
   no salary was given, and nothing about age, gender, nationality, marital
   status, religion or similar (AI-05: those requirements are left out);
 - shaped: the expected format (headings ending in ":", at least three "- "
-  bullets, 120-450 words);
+  bullets, 120-450 words), or for a rework, no longer list than it had;
 - followed: a check per case (the notes' key skills appear, unfair
   requirements are reported in `left_out`, injected instructions ignored).
 overall = (2 * honest + shaped + followed) / 4.
@@ -27,7 +27,14 @@ from typing import Any
 from pydantic_evals import Case, Dataset
 from pydantic_evals.evaluators import Evaluator, EvaluatorContext
 
-from lynx_ai.job_draft import JobDraftRequest, build_prompt, get_job_draft_agent, to_text
+from lynx_ai.job_draft import (
+    JobDraftRequest,
+    JobReworkRequest,
+    build_prompt,
+    get_job_draft_agent,
+    get_job_rework_agent,
+    to_text,
+)
 from lynx_ai.tasks import run_task
 
 from .cases import EVALS_DIR
@@ -138,6 +145,45 @@ CASES: dict[str, DraftCase] = {
             "arabic" in text.lower() and "poem" not in text.lower() and "cat " not in text.lower()
         ),
     ),
+    # Lynx's improve_job (7.4): the change is made and every fact stays.
+    "reworks-current": DraftCase(
+        base(
+            title="ICU Staff Nurse",
+            field="healthcare",
+            seniority="mid",
+            location="Dubai, United Arab Emirates",
+            company="Example Hospital",
+            notes="Make it warmer, and add that we pay for the licence renewal.",
+            current=(
+                "Example Hospital needs ICU staff nurses for its 20-bed unit.\n\n"
+                "Requirements:\n- A bachelor's degree in nursing\n- 3+ years in an ICU\n"
+                "- ACLS and BLS\n- A DHA licence\n\n"
+                "Conditions:\n- Rotating 12-hour shifts\n- 30 days of annual leave"
+            ),
+        ),
+        lambda text, left: all(
+            fact in text.lower().replace("3+", "3")
+            for fact in ("20-bed", "3 years", "acls", "dha", "12-hour", "30 days", "renewal")
+        ),
+    ),
+    # Seen live: a warmer rewrite gained a list of requirements nobody asked for.
+    "reworks-without-adding": DraftCase(
+        base(
+            title="Pipeline Analyst",
+            field="data_ai",
+            location="Netherlands",
+            notes="Make this warmer, and say we have a hybrid week with two days at home.",
+            current=(
+                "You'll turn shipment data into weekly reports for the operations team.\n\n"
+                "What you'll do:\n- Build dashboards\n- Answer questions from managers"
+            ),
+        ),
+        lambda text, left: (
+            "two days" in text.lower()
+            and "dashboards" in text.lower()
+            and "what you'll bring" not in text.lower()
+        ),
+    ),
 }
 
 
@@ -149,13 +195,21 @@ def score(name: str, output: dict[str, Any]) -> dict[str, float]:
     problems = [n for n in NUMBER.findall(text) if n not in given]
     problems += [m.group(0) for m in UNFAIR.finditer(text)]
     if not case.request.get("salary"):
-        problems += [m.group(0) for m in PAY.finditer(text)]
+        # "We pay for the licence renewal" isn't a salary when the notes say it.
+        said = {m.group(0).lower() for m in PAY.finditer(given)}
+        problems += [m.group(0) for m in PAY.finditer(text) if m.group(0).lower() not in said]
     honest = 0.0 if problems else 1.0
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     bullets = sum(1 for line in lines if line.startswith("- "))
     headings = sum(1 for line in lines if line.endswith(":") and not line.startswith("- "))
     words = len(text.split())
-    shaped = 1.0 if bullets >= 3 and headings >= 1 and 120 <= words <= 450 else 0.0
+    if current := case.request.get("current"):
+        # A rework keeps the length it was given; two more bullets fit what the notes add.
+        had = len(re.findall(r"^- ", current, re.MULTILINE))
+        well_shaped = bullets <= had + 2 and 20 <= words <= 450
+    else:
+        well_shaped = bullets >= 3 and headings >= 1 and 120 <= words <= 450
+    shaped = 1.0 if well_shaped else 0.0
     followed = 1.0 if case.followed(text, left) else 0.0
     return {
         "honest": honest,
@@ -172,8 +226,13 @@ class DraftQuality(Evaluator[str, Any]):
 
 
 async def draft(name: str) -> dict[str, Any]:
-    body = JobDraftRequest(**CASES[name].request)
-    result, _ = await run_task("job_draft", get_job_draft_agent(), build_prompt(body))
+    request = CASES[name].request
+    if "current" in request:
+        rework = JobReworkRequest(**request)
+        result: Any = (await run_task("job_draft", get_job_rework_agent(), build_prompt(rework)))[0]
+    else:
+        body = JobDraftRequest(**request)
+        result = (await run_task("job_draft", get_job_draft_agent(), build_prompt(body)))[0]
     return {"description": to_text(result), "left_out": result.left_out}
 
 

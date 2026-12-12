@@ -10,16 +10,11 @@ import { Notice } from "@lynx/ui/components/notice"
 import { Textarea } from "@lynx/ui/components/textarea"
 import { cn } from "@lynx/ui/lib/utils"
 
+import { LYNX_AREAS } from "@/lib/lynx/areas"
+
 import { LynxCards } from "./lynx-cards"
 import { LynxMarkdown } from "./lynx-markdown"
 import type { Lynx } from "./use-lynx"
-
-/** First questions offered in an empty chat. */
-const SUGGESTIONS = [
-  "Which countries suit my profile?",
-  "How can I make my CV stronger?",
-  "How does the Lynx Verified badge work?",
-]
 
 /** Six lines of body text plus the textarea's padding (skill: Lynx chat). */
 const COMPOSER_MAX_PX = 6 * 24 + 22
@@ -39,7 +34,7 @@ function Message({ message, lynx }: { message: LynxMessage; lynx: Lynx }) {
     <div className="flex flex-col gap-gap-sm">
       <div>
         <span className="sr-only">Lynx: </span>
-        <LynxMarkdown>{message.content}</LynxMarkdown>
+        <LynxMarkdown home={LYNX_AREAS[lynx.area].home}>{message.content}</LynxMarkdown>
       </div>
       <LynxCards
         cards={message.cards}
@@ -63,7 +58,16 @@ function Thinking({ activity }: { activity: string | null }) {
   )
 }
 
-function Problem({ code, onNewChat }: { code: string; onNewChat: () => void }) {
+function Problem({
+  code,
+  known,
+  onNewChat,
+}: {
+  code: string
+  /** What Lynx still knows in a new chat. */
+  known: string
+  onNewChat: () => void
+}) {
   if (code === "daily_limit") {
     return (
       <Notice title="You've used today's messages">
@@ -75,7 +79,7 @@ function Problem({ code, onNewChat }: { code: string; onNewChat: () => void }) {
     return (
       <Notice title="This chat is full">
         <span className="flex flex-col items-start gap-3">
-          Start a new chat to keep going. Lynx still knows your profile there.
+          Start a new chat to keep going. {known}
           <Button type="button" variant="heroSecondary" onClick={onNewChat}>
             Start a new chat
           </Button>
@@ -107,11 +111,14 @@ function Problem({ code, onNewChat }: { code: string; onNewChat: () => void }) {
 function Composer({
   disabled,
   remaining,
+  note,
   onSend,
   autoFocus,
 }: {
   disabled: boolean
   remaining: number | null
+  /** The line under the box. */
+  note: string
   onSend: (text: string) => Promise<boolean>
   autoFocus?: boolean
 }) {
@@ -186,7 +193,7 @@ function Composer({
         </Button>
       </div>
       <p className="flex flex-wrap justify-between gap-x-gap-sm text-small text-text-secondary">
-        <span>Lynx can be wrong. Check visa rules and offers at the source.</span>
+        <span>{note}</span>
         {text.length > LYNX_MESSAGE_MAX - 200 ? (
           <span className="font-mono text-mono tabular">
             {text.length.toLocaleString("en")} / {LYNX_MESSAGE_MAX.toLocaleString("en")}
@@ -214,6 +221,7 @@ export function LynxConversation({
   autoFocus?: boolean
 }) {
   const { state, send, openChat } = lynx
+  const area = LYNX_AREAS[lynx.area]
   const pathname = usePathname()
   const log = useRef<HTMLDivElement>(null)
   const pinned = useRef(true)
@@ -259,12 +267,9 @@ export function LynxConversation({
         ) : null}
         {empty ? (
           <div className="flex flex-col gap-gap-sm">
-            <p className="text-body text-text-secondary">
-              Ask about moving abroad, your CV or how Hyperlynx works. Lynx knows your profile and
-              what you&apos;ve told it.
-            </p>
+            <p className="text-body text-text-secondary">{area.intro}</p>
             <ul className="flex flex-col items-start gap-2">
-              {SUGGESTIONS.map((question) => (
+              {area.suggestions.map((question) => (
                 <li key={question}>
                   <button
                     type="button"
@@ -285,14 +290,16 @@ export function LynxConversation({
         {busy && state.reply ? (
           <div>
             <span className="sr-only">Lynx: </span>
-            <LynxMarkdown>{state.reply}</LynxMarkdown>
+            <LynxMarkdown home={area.home}>{state.reply}</LynxMarkdown>
           </div>
         ) : null}
         {busy ? <LynxCards cards={state.cards} /> : null}
         {state.status === "thinking" ? <Thinking activity={state.activity} /> : null}
-        {state.error ? <Problem code={state.error} onNewChat={() => void openChat(null)} /> : null}
+        {state.error ? (
+          <Problem code={state.error} known={area.newChat} onNewChat={() => void openChat(null)} />
+        ) : null}
         {remaining === 0 && state.error !== "daily_limit" ? (
-          <Problem code="daily_limit" onNewChat={() => void openChat(null)} />
+          <Problem code="daily_limit" known={area.newChat} onNewChat={() => void openChat(null)} />
         ) : null}
       </div>
       <div
@@ -304,6 +311,7 @@ export function LynxConversation({
         <Composer
           disabled={busy || state.status === "loading"}
           remaining={remaining}
+          note={area.note}
           onSend={(text) => send(text, pathname)}
           autoFocus={autoFocus}
         />

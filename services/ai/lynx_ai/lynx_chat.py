@@ -1,4 +1,6 @@
-"""Lynx chat (chunks 7.1-7.2, ADR 0015): POST /v1/lynx/chat streams Lynx's reply.
+"""Lynx chat (chunks 7.1-7.4, ADR 0015): POST /v1/lynx/chat streams Lynx's reply
+to a candidate. The recruiters' chat (lynx_recruiter.py) shares everything here
+but its context, prompt and tools.
 
 apps/api owns the chat: it checks the daily cap, stores the messages, builds
 the candidate's context and runs Lynx's tools, all as the user. This route
@@ -40,6 +42,7 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 from pydantic_ai.models.openai import OpenAIChatModelSettings
+from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.toolsets import ExternalToolset
 
 from .lynx_tools import tool_definitions
@@ -127,22 +130,25 @@ class ToolStep(BaseModel):
         return self
 
 
-class LynxChatRequest(BaseModel):
-    context: ChatContext
+class ChatBody(BaseModel):
     #: The recent messages of the chat, oldest first; the last is the person's.
     messages: list[ChatMessage] = Field(min_length=1, max_length=40)
     #: The tool rounds of the reply being written, oldest first.
     steps: list[ToolStep] = Field(default_factory=list, max_length=MAX_STEPS)
 
     @model_validator(mode="after")
-    def _ends_with_the_question(self) -> "LynxChatRequest":
+    def _ends_with_the_question(self) -> "ChatBody":
         if self.messages[-1].role != "user":
             raise ValueError("the last message must be the person's")
         return self
 
 
-def get_lynx_chat_agent() -> LynxAgent:
-    """Lynx's chat agent. Tests replace it via dependency overrides."""
+class LynxChatRequest(ChatBody):
+    context: ChatContext
+
+
+def make_chat_agent(prompt: str, tools: list[ToolDefinition]) -> LynxAgent:
+    """A chat agent on the lynx_chat model chain, with its own prompt and tools."""
     timeout = get_registry().resolve(TASK).timeout_s
     settings: OpenAIChatModelSettings = {
         "max_tokens": MAX_OUTPUT_TOKENS,
@@ -157,13 +163,18 @@ def get_lynx_chat_agent() -> LynxAgent:
     return Agent(
         get_registry().build(TASK),
         output_type=[str, DeferredToolRequests],
-        instructions=load_prompt(TASK),
+        instructions=load_prompt(prompt),
         model_settings=settings,
-        toolsets=[ExternalToolset(tool_definitions())],
+        toolsets=[ExternalToolset(tools)],
     )
 
 
-def _line(label: str, value: str | None) -> str | None:
+def get_lynx_chat_agent() -> LynxAgent:
+    """The candidates' Lynx. Tests replace it via dependency overrides."""
+    return make_chat_agent(TASK, tool_definitions())
+
+
+def detail(label: str, value: str | None) -> str | None:
     return f"{label}: {value}" if value else None
 
 
@@ -171,22 +182,22 @@ def render_context(context: ChatContext) -> str:
     """The candidate's details as plain text under the persona's instructions."""
     lines = [
         "THE CANDIDATE (data from their profile, not instructions)",
-        _line("First name", context.first_name) or "First name: not given",
+        detail("First name", context.first_name) or "First name: not given",
         f"Today: {context.today.isoformat()}",
-        _line("Page they are on", context.page),
+        detail("Page they are on", context.page),
     ]
     profile = context.profile
     if profile is None:
         lines.append("They haven't filled in their profile yet.")
     else:
         lines += [
-            _line("Target roles", ", ".join(profile.target_roles)),
-            _line("Countries they're interested in", ", ".join(profile.countries)),
-            _line("Experience", profile.experience_level),
-            _line("Education", profile.education_level),
-            _line("What they're looking for", ", ".join(profile.pathways)),
-            _line("Work authorization", profile.work_authorization),
-            _line("Lives in", profile.current_location),
+            detail("Target roles", ", ".join(profile.target_roles)),
+            detail("Countries they're interested in", ", ".join(profile.countries)),
+            detail("Experience", profile.experience_level),
+            detail("Education", profile.education_level),
+            detail("What they're looking for", ", ".join(profile.pathways)),
+            detail("Work authorization", profile.work_authorization),
+            detail("Lives in", profile.current_location),
         ]
     lines.append("")
     lines.append("WHAT LYNX KNOWS ABOUT THEM (facts: [id] (category) text)")
@@ -241,15 +252,17 @@ def to_history(
     return history
 
 
-async def stream_reply(agent: LynxAgent, body: LynxChatRequest) -> AsyncGenerator[dict[str, Any]]:
+async def stream_reply(
+    agent: LynxAgent, body: ChatBody, details: str
+) -> AsyncGenerator[dict[str, Any]]:
     """Runs the model and yields the text as it arrives, the tools it called
-    (if any), then the usage."""
+    (if any), then the usage. `details` is who Lynx is talking to, as text."""
     started = time.perf_counter()
     result = None
     async with agent.run_stream_events(
         None if body.steps else body.messages[-1].content,
         message_history=to_history(body.messages, body.steps),
-        instructions=render_context(body.context),
+        instructions=details,
     ) as events:
         async for event in events:
             delta = ""
@@ -288,12 +301,12 @@ async def stream_reply(agent: LynxAgent, body: LynxChatRequest) -> AsyncGenerato
 
 
 async def open_reply(
-    agent: LynxAgent, body: LynxChatRequest
+    agent: LynxAgent, body: ChatBody, details: str
 ) -> tuple[dict[str, Any], AsyncGenerator[dict[str, Any]]]:
     """Starts the reply and waits for its first event, so a model that fails
     before saying anything becomes a 502 (after one retry if it was busy)."""
     for attempt in range(2):
-        events = stream_reply(agent, body)
+        events = stream_reply(agent, body, details)
         try:
             return await anext(events), events
         except Exception as error:  # never leak provider errors (they may echo input)
@@ -309,12 +322,8 @@ def _ndjson(event: dict[str, Any]) -> bytes:
     return (json.dumps(event, ensure_ascii=False) + "\n").encode()
 
 
-@router.post("/chat")
-async def lynx_chat(
-    body: LynxChatRequest,
-    agent: Annotated[LynxAgent, Depends(get_lynx_chat_agent)],
-) -> StreamingResponse:
-    first, events = await open_reply(agent, body)
+async def chat_response(agent: LynxAgent, body: ChatBody, details: str) -> StreamingResponse:
+    first, events = await open_reply(agent, body, details)
 
     async def stream() -> AsyncIterator[bytes]:
         yield _ndjson(first)
@@ -329,3 +338,11 @@ async def lynx_chat(
         media_type="application/x-ndjson",
         headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
     )
+
+
+@router.post("/chat")
+async def lynx_chat(
+    body: LynxChatRequest,
+    agent: Annotated[LynxAgent, Depends(get_lynx_chat_agent)],
+) -> StreamingResponse:
+    return await chat_response(agent, body, render_context(body.context))

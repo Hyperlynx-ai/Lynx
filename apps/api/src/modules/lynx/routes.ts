@@ -1,32 +1,21 @@
 import { PassThrough } from "node:stream"
 
-import type { FastifyReply, FastifyRequest, preHandlerHookHandler } from "fastify"
+import type { FastifyReply, preHandlerHookHandler } from "fastify"
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod"
 import { z } from "zod"
 
-import { CvData } from "../../shared/cv.js"
-import { setSection } from "../../shared/cv-edit.js"
-import type { FactSource } from "../../shared/facts.js"
 import {
   chatTitleFrom,
-  isLynxTool,
   type LynxCard,
   LynxCardAction,
   LynxChatTitleInput,
   LynxMessageInput,
   type LynxStreamEvent,
-  LYNX_TOOL_STATUS,
 } from "../../shared/lynx.js"
 import { AiError, type AiClient, type AiStreamEvent, type AiToolCall } from "../ai/client.js"
 import { dailyCapFor } from "../ai/caps.js"
-import type { CandidateStore } from "../candidates/store.js"
-import type { CvStore } from "../cvs/store.js"
-import type { FactStore } from "../facts/store.js"
-import type { InterviewStore } from "../interviews/store.js"
-import type { OpportunityStore } from "../opportunities/store.js"
-import { candidateContext } from "./context.js"
-import { type ChatArea, type ChatRow, type LynxStore, MAX_CHATS, type MessageRow } from "./store.js"
-import { cardsAsText, runTool, type ToolDeps } from "./tools.js"
+import { cardsAsText, type LynxArea, type LynxSession } from "./area.js"
+import { type ChatRow, type LynxStore, MAX_CHATS, type MessageRow } from "./store.js"
 
 /** The AI task behind the chat; its daily cap is the person's message limit. */
 export const CHAT_TASK = "lynx_chat"
@@ -78,37 +67,38 @@ export const toMessage = (row: MessageRow) => ({
   createdAt: row.created_at,
 })
 
-/** A fact's source to restore on Undo; a CV's link is gone after an edit. */
-const restoredSource = (source: string): FactSource =>
-  source === "chat" || source === "interview" ? source : "candidate"
-
 type LynxRoutesOptions = {
   requireUser: preHandlerHookHandler
-  requireCandidate: preHandlerHookHandler
+  /** Lets only the area's role in. */
+  requireRole: preHandlerHookHandler
   lynxStore: LynxStore | undefined
-  candidateStoreFor: (request: FastifyRequest) => CandidateStore | undefined
-  factStoreFor: (request: FastifyRequest) => FactStore | undefined
-  opportunityStoreFor: (request: FastifyRequest) => OpportunityStore | undefined
-  cvStoreFor: (request: FastifyRequest) => CvStore | undefined
-  interviewStore: InterviewStore | undefined
   aiClient: AiClient | undefined
+  /** Who this Lynx talks to: candidates (candidate.ts) or recruiters (recruiter.ts). */
+  area: LynxArea
 }
 
 /**
- * Chats with Lynx (7.1-7.2, ADR 0015): a person's chats, renaming and
+ * Chats with Lynx (7.1-7.4, ADR 0015): a person's chats, renaming and
  * deleting them, sending a message (Lynx's reply streams back, with its
- * tools run here as the person), and undoing or applying what a card shows.
+ * tools run here as the person), and acting on what a card shows. Registered
+ * once for candidates (/lynx/...) and once for recruiters
+ * (/recruiter/lynx/...), each with its own area.
  */
 export const lynxRoutes: FastifyPluginAsyncZod<LynxRoutesOptions> = async (app, options) => {
-  const { lynxStore, aiClient } = options
-  const preHandler = [options.requireUser, options.requireCandidate]
+  const { lynxStore, aiClient, area } = options
+  const preHandler = [options.requireUser, options.requireRole]
   const doc = { tags: ["lynx"], security: [{ bearer: [] }] }
-  // Candidates for now; recruiters get their own area in 7.4.
-  const area: ChatArea = "candidate"
 
   function storeOr503(reply: FastifyReply) {
     if (!lynxStore) void reply.code(503).send({ error: "database_not_configured" })
     return lynxStore
+  }
+
+  /** A message as the person sees it, its cards filled in by the area. */
+  async function show(row: MessageRow, session: LynxSession | null) {
+    const message = toMessage(row)
+    if (!session || !message.cards.length) return message
+    return { ...message, cards: await session.show(message.cards) }
   }
 
   async function limitFor(userId: string) {
@@ -136,7 +126,10 @@ export const lynxRoutes: FastifyPluginAsyncZod<LynxRoutesOptions> = async (app, 
       const store = storeOr503(reply)
       if (!store) return reply
       const userId = request.user!.id
-      const [chats, limit] = await Promise.all([store.listChats(userId, area), limitFor(userId)])
+      const [chats, limit] = await Promise.all([
+        store.listChats(userId, area.name),
+        limitFor(userId),
+      ])
       return { chats: chats.map(toChat), limit }
     }
   )
@@ -161,10 +154,11 @@ export const lynxRoutes: FastifyPluginAsyncZod<LynxRoutesOptions> = async (app, 
       const store = storeOr503(reply)
       if (!store) return reply
       const userId = request.user!.id
-      const chat = await store.getChat(userId, area, request.params.id)
+      const chat = await store.getChat(userId, area.name, request.params.id)
       if (!chat) return reply.code(404).send({ error: "not_found" })
-      const messages = await store.listMessages(userId, chat.id, MAX_MESSAGES_PER_CHAT)
-      return { chat: toChat(chat), messages: messages.map(toMessage) }
+      const rows = await store.listMessages(userId, chat.id, MAX_MESSAGES_PER_CHAT)
+      const session = area.session(request)
+      return { chat: toChat(chat), messages: await Promise.all(rows.map((m) => show(m, session))) }
     }
   )
 
@@ -185,7 +179,7 @@ export const lynxRoutes: FastifyPluginAsyncZod<LynxRoutesOptions> = async (app, 
       if (!store) return reply
       const chat = await store.renameChat(
         request.user!.id,
-        area,
+        area.name,
         request.params.id,
         request.body.title
       )
@@ -208,7 +202,7 @@ export const lynxRoutes: FastifyPluginAsyncZod<LynxRoutesOptions> = async (app, 
     async (request, reply) => {
       const store = storeOr503(reply)
       if (!store) return reply
-      if (!(await store.deleteChat(request.user!.id, area, request.params.id))) {
+      if (!(await store.deleteChat(request.user!.id, area.name, request.params.id))) {
         return reply.code(404).send({ error: "not_found" })
       }
       return reply.code(204).send(null)
@@ -244,58 +238,46 @@ export const lynxRoutes: FastifyPluginAsyncZod<LynxRoutesOptions> = async (app, 
     async (request, reply) => {
       const store = storeOr503(reply)
       if (!store) return reply
-      const candidates = options.candidateStoreFor(request)
-      const facts = options.factStoreFor(request)
-      if (!candidates || !facts) return reply.code(503).send({ error: "database_not_configured" })
+      const session = area.session(request)
+      if (!session) return reply.code(503).send({ error: "database_not_configured" })
       if (!aiClient) return reply.code(503).send({ error: "ai_not_configured" })
       const userId = request.user!.id
       const { chatId, content, page } = request.body
 
       let chat: ChatRow | null = null
       if (chatId) {
-        chat = await store.getChat(userId, area, chatId)
+        chat = await store.getChat(userId, area.name, chatId)
         if (!chat) return reply.code(404).send({ error: "not_found" })
         if ((await store.countMessages(userId, chat.id)) >= MAX_MESSAGES_PER_CHAT) {
           return reply.code(409).send({ error: "chat_full" })
         }
-      } else if ((await store.countChats(userId, area)) >= MAX_CHATS) {
+      } else if ((await store.countChats(userId, area.name)) >= MAX_CHATS) {
         return reply.code(409).send({ error: "too_many_chats" })
       }
 
-      const [earlier, firstName, candidate, factRows] = await Promise.all([
+      const [earlier, context] = await Promise.all([
         chat ? store.listMessages(userId, chat.id, HISTORY_MESSAGES - 1) : [],
-        store.firstName(userId),
-        candidates.get(),
-        facts.list(),
+        store.firstName(userId).then((firstName) => session.context({ firstName, page })),
       ])
       // Lynx's earlier replies carry what their cards showed (job ids, facts).
+      const said = await Promise.all(earlier.map((m) => show(m, session)))
       const messages = [
-        ...earlier
+        ...said
           .filter((m) => m.content.trim())
           .map((m) => ({
             role: m.role,
             content:
               m.role === "assistant" && m.cards.length
-                ? `${m.content}\n\n${cardsAsText(m.cards as LynxCard[])}`
+                ? `${m.content}\n\n${cardsAsText(m.cards)}`
                 : m.content,
           })),
         { role: "user" as const, content },
       ]
-      const context = candidateContext({ firstName, candidate, facts: factRows, page })
-      const deps: ToolDeps = {
-        userId,
-        aiClient,
-        candidates,
-        facts,
-        opportunities: options.opportunityStoreFor(request),
-        cvs: options.cvStoreFor(request),
-        interviews: options.interviewStore,
-      }
 
       // Waits for Lynx's first word: a refusal (cap, AI down) leaves nothing behind.
       let events: AsyncGenerator<AiStreamEvent, void>
       try {
-        events = await aiClient.stream(CHAT_TASK, "/v1/lynx/chat", { context, messages }, userId)
+        events = await aiClient.stream(CHAT_TASK, area.path, { context, messages }, userId)
       } catch (error) {
         if (!(error instanceof AiError)) throw error
         if (error.code === "capped") return reply.code(429).send({ error: "daily_limit" })
@@ -306,7 +288,7 @@ export const lynxRoutes: FastifyPluginAsyncZod<LynxRoutesOptions> = async (app, 
       }
 
       const newChat = !chat
-      const thread = chat ?? (await store.createChat(userId, area, chatTitleFrom(content)))
+      const thread = chat ?? (await store.createChat(userId, area.name, chatTitleFrom(content)))
       const question = await store.addMessage(userId, thread.id, "user", content)
 
       const out = new PassThrough()
@@ -326,7 +308,11 @@ export const lynxRoutes: FastifyPluginAsyncZod<LynxRoutesOptions> = async (app, 
         const cards: LynxCard[] = []
         const finish = async (reply: string) => {
           const answer = await store.addMessage(userId, thread.id, "assistant", reply, cards)
-          send({ type: "done", message: toMessage(answer), limit: await limitFor(userId) })
+          send({
+            type: "done",
+            message: await show(answer, session),
+            limit: await limitFor(userId),
+          })
         }
         try {
           const steps: { text: string; calls: AiToolCall[]; results: unknown[] }[] = []
@@ -348,20 +334,20 @@ export const lynxRoutes: FastifyPluginAsyncZod<LynxRoutesOptions> = async (app, 
             if (!calls || round >= MAX_TOOL_ROUNDS) break
             const results = []
             for (const call of calls) {
-              if (isLynxTool(call.name)) {
-                send({ type: "status", tool: call.name, label: LYNX_TOOL_STATUS[call.name] })
-              }
-              const outcome = await runTool(call, deps)
+              const status = session.status(call.name)
+              if (status) send({ type: "status", ...status })
+              const outcome = await session.run(call, aiClient)
               if (outcome.card) {
                 cards.push(outcome.card)
-                send({ type: "card", card: outcome.card })
+                const [card] = await session.show([outcome.card])
+                send({ type: "card", card: card! })
               }
               results.push({ id: call.id, content: outcome.result })
             }
             steps.push({ text: roundText, calls, results })
             stream = await aiClient.stream(
               STEP_TASK,
-              "/v1/lynx/chat",
+              area.path,
               { context, messages, steps },
               userId,
               { capped: false }
@@ -386,7 +372,7 @@ export const lynxRoutes: FastifyPluginAsyncZod<LynxRoutesOptions> = async (app, 
             ))
           if (!kept) {
             await store.deleteMessage(userId, question.id).catch(() => {})
-            if (newChat) await store.deleteChat(userId, area, thread.id).catch(() => {})
+            if (newChat) await store.deleteChat(userId, area.name, thread.id).catch(() => {})
             send({ type: "error", error: "ai_failed" })
           }
         } finally {
@@ -403,11 +389,8 @@ export const lynxRoutes: FastifyPluginAsyncZod<LynxRoutesOptions> = async (app, 
       preHandler,
       schema: {
         ...doc,
-        summary: "Undo a fact Lynx saved or changed, or apply or dismiss a CV edit it drafted",
-        description:
-          "Acts on one card of Lynx's reply (7.2) and returns it updated. `undo` for a " +
-          "saved or changed fact; `apply` (saves the edit as a new CV version, if the CV " +
-          "hasn't changed since; else 409 cv_changed) or `dismiss` for a CV edit.",
+        summary: "Act on a card of Lynx's reply (7.2, 7.4) and get it back updated",
+        description: area.cardActions,
         params: z.object({ id: z.uuid(), index: z.coerce.number().int().min(0).max(50) }),
         body: LynxCardAction,
         response: {
@@ -423,61 +406,21 @@ export const lynxRoutes: FastifyPluginAsyncZod<LynxRoutesOptions> = async (app, 
     async (request, reply) => {
       const store = storeOr503(reply)
       if (!store) return reply
-      const facts = options.factStoreFor(request)
-      const cvs = options.cvStoreFor(request)
-      if (!facts || !cvs) return reply.code(503).send({ error: "database_not_configured" })
+      const session = area.session(request)
+      if (!session) return reply.code(503).send({ error: "database_not_configured" })
       const userId = request.user!.id
-      const message = await store.getMessage(userId, area, request.params.id)
+      const message = await store.getMessage(userId, area.name, request.params.id)
       const cards = (message?.cards ?? []) as LynxCard[]
       const card = cards[request.params.index]
       if (!message || message.role !== "assistant" || !card) {
         return reply.code(404).send({ error: "not_found" })
       }
-      const { action } = request.body
-      let updated: LynxCard
-      if ((card.kind === "fact" || card.kind === "fact_changed") && action === "undo") {
-        if (card.status !== "saved") return reply.code(409).send({ error: "already_done" })
-        // Undo puts back what Lynx changed, never over the person's own later edit.
-        const current = (await facts.list()).find((f) => f.id === card.factId)
-        const saved = card.kind === "fact" ? card.text : card.after
-        if (current && current.text !== saved) {
-          return reply.code(409).send({ error: "fact_edited" })
-        }
-        if (card.kind === "fact") {
-          // Deleted on the profile already: nothing left to undo.
-          if (current) await facts.remove(card.factId)
-        } else {
-          if (!current) return reply.code(409).send({ error: "fact_gone" })
-          await facts.update(
-            card.factId,
-            { category: current.category, text: card.before },
-            restoredSource(card.beforeSource)
-          )
-        }
-        updated = { ...card, status: "undone" }
-      } else if (card.kind === "cv_edit" && (action === "apply" || action === "dismiss")) {
-        if (card.status !== "proposed") return reply.code(409).send({ error: "already_done" })
-        if (action === "dismiss") {
-          updated = { ...card, status: "dismissed" }
-        } else {
-          const cv = await cvs.getCv(card.cvId)
-          const latest = cv?.status === "parsed" ? await cvs.getVersion(cv.id) : null
-          if (!latest) return reply.code(404).send({ error: "cv_not_found" })
-          if (latest.version !== card.version) return reply.code(409).send({ error: "cv_changed" })
-          const data = CvData.parse(setSection(latest.data, card.section, card.after))
-          const saved = await cvs.addVersion(latest.cv_id, {
-            source: "ai_edit",
-            label: `Lynx: ${card.instruction}`.slice(0, 120),
-            data,
-          })
-          updated = { ...card, status: "applied", savedVersion: saved.version }
-        }
-      } else {
-        return reply.code(422).send({ error: "not_allowed" })
-      }
-      cards[request.params.index] = updated
+      const acted = await session.act(card, request.body.action)
+      if ("error" in acted) return reply.code(acted.status).send({ error: acted.error })
+      const [updated] = await session.show([acted.card])
+      cards[request.params.index] = acted.card
       await store.updateCards(userId, message.id, cards)
-      return { card: updated }
+      return { card: updated! }
     }
   )
 }

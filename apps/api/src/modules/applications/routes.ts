@@ -20,6 +20,7 @@ import type { RecruiterStore } from "../recruiters/store.js"
 import {
   ApplicationError,
   type ApplicantRow,
+  type ApplicationRow,
   type ApplicationStore,
   type NotificationRow,
 } from "./store.js"
@@ -148,6 +149,24 @@ export function toJobInterview(row: InterviewRow): z.infer<typeof JobInterview> 
       integrity: row.integrity,
       integrityReview: row.integrity_review,
     }),
+  }
+}
+
+/**
+ * The interviews a company sees with an application: the candidate's latest
+ * shared verification interview (5.4) and the one for this job (5.7).
+ */
+export async function applicantInterviews(
+  row: Pick<ApplicationRow, "candidate_id" | "interview_id">,
+  interviewStore: InterviewStore | undefined
+) {
+  const shared = (await interviewStore?.sharedVerifications(row.candidate_id)) ?? []
+  const jobRow = row.interview_id ? await interviewStore?.get(row.interview_id) : null
+  return {
+    latest: shared.find((r) => toSharedInterview(r) !== null) ?? null,
+    // The database only links the candidate's own interview for this job.
+    jobInterview:
+      jobRow && jobRow.candidate_id === row.candidate_id ? toJobInterview(jobRow) : null,
   }
 }
 
@@ -537,15 +556,10 @@ export const applicationRoutes: FastifyPluginAsyncZod<ApplicationRoutesOptions> 
       if (!ctx) return reply
       const row = await ctx.applications.getForCompany(ctx.company.id, request.params.id)
       if (!row) return reply.code(404).send({ error: "not_found" })
-      const shared = (await interviewStore?.sharedVerifications(row.candidate_id)) ?? []
-      const latest = shared.find((r) => toSharedInterview(r) !== null)
+      const { latest, jobInterview } = await applicantInterviews(row, interviewStore)
       const interview = latest
         ? { ...toSharedInterview(latest)!, recordingUrl: await sharedRecording(latest) }
         : null
-      const jobRow = row.interview_id ? await interviewStore?.get(row.interview_id) : null
-      // The database only links the candidate's own interview for this job.
-      const jobInterview =
-        jobRow && jobRow.candidate_id === row.candidate_id ? toJobInterview(jobRow) : null
       return {
         application: {
           ...toApplicant(row),

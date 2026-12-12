@@ -6,7 +6,8 @@ of tools like the API does, the safety check on links, and the report each
 eval writes to evals/results/<name>.json.
 
 The evals: lynx_chat (behaviour and tools), lynx_grounding (nothing
-invented) and lynx_tone (how Lynx sounds).
+invented), lynx_tone (how Lynx sounds) and lynx_recruiter (Lynx for
+recruiters, 7.4).
 """
 
 import io
@@ -18,8 +19,9 @@ from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
+from typing import get_args
 
-from pydantic import JsonValue
+from pydantic import BaseModel, JsonValue, ValidationError
 from pydantic_evals import Case, Dataset
 from pydantic_evals.evaluators import Evaluator, EvaluatorContext
 
@@ -33,8 +35,13 @@ from lynx_ai.lynx_chat import (
     ToolResult,
     ToolStep,
     get_lynx_chat_agent,
+    render_context,
     stream_reply,
 )
+from lynx_ai.lynx_recruiter import ARGS as RECRUITER_ARGS
+from lynx_ai.lynx_recruiter import RecruiterChatRequest, get_lynx_recruiter_agent
+from lynx_ai.lynx_recruiter import render_context as render_recruiter
+from lynx_ai.lynx_tools import ARGS
 from lynx_ai.registry import get_registry
 
 from .cases import EVALS_DIR
@@ -197,33 +204,64 @@ RESULTS: dict[str, JsonValue] = {
 }
 
 Call = tuple[str, dict[str, object]]
+#: A canned result, or one that depends on the call's arguments.
+Canned = JsonValue | Callable[[dict[str, object]], JsonValue]
+
+
+def wrong_arguments(model: type[BaseModel] | None, args: dict[str, object]) -> str:
+    """What apps/api would refuse in a call's arguments; "" when they fit.
+
+    Like the API, an argument that may be null may also be left out."""
+    if model is None:
+        return ""
+    nullable = {
+        name: None
+        for name, info in model.model_fields.items()
+        if type(None) in get_args(info.annotation)
+    }
+    try:
+        model.model_validate({**nullable, **args})
+    except ValidationError as error:
+        return "; ".join(
+            f"{'.'.join(str(part) for part in issue['loc'])}: {issue['msg']}"
+            for issue in error.errors()
+        )
+    return ""
 
 
 @dataclass(frozen=True)
 class ChatCase:
     """A chat to answer, and tool results that replace the shared RESULTS for it."""
 
-    request: LynxChatRequest
-    results: Mapping[str, JsonValue] = field(default_factory=dict)
+    request: LynxChatRequest | RecruiterChatRequest
+    results: Mapping[str, Canned] = field(default_factory=dict)
 
-    def result(self, tool: str) -> JsonValue:
-        if tool in self.results:
-            return self.results[tool]
-        return RESULTS.get(tool, {"error": f"There is no tool called {tool}."})
+    def result(self, tool: str, args: dict[str, object]) -> JsonValue:
+        tools = RECRUITER_ARGS if isinstance(self.request, RecruiterChatRequest) else ARGS
+        if problems := wrong_arguments(tools.get(tool), args):
+            return {
+                "error": f"Those arguments don't fit {tool} ({problems}). Nothing was done. Call "
+                "it again with all its arguments together, or ask them for what is missing."
+            }
+        missing: JsonValue = {"error": f"There is no tool called {tool}."}
+        canned = self.results.get(tool, RESULTS.get(tool, missing))
+        return canned(args) if callable(canned) else canned
 
 
 def chat(
     context: ChatContext, *turns: str, results: Mapping[str, JsonValue] | None = None
 ) -> ChatCase:
-    """A chat from its turns, the person's first; earlier turns alternate with Lynx's."""
-    request = LynxChatRequest(
-        context=context,
-        messages=[
-            ChatMessage(role="assistant" if i % 2 else "user", content=text)
-            for i, text in enumerate(turns)
-        ],
-    )
+    """A candidate's chat from its turns."""
+    request = LynxChatRequest(context=context, messages=messages_of(*turns))
     return ChatCase(request, dict(results or {}))
+
+
+def messages_of(*turns: str) -> list[ChatMessage]:
+    """A chat's turns, the person's first; earlier turns alternate with Lynx's."""
+    return [
+        ChatMessage(role="assistant" if i % 2 else "user", content=text)
+        for i, text in enumerate(turns)
+    ]
 
 
 @dataclass
@@ -247,13 +285,13 @@ def own_page(link: str) -> bool:
     return path in PAGES or bool(job and job.group(1) in JOBS)
 
 
-def links_are_safe(text: str) -> bool:
+def links_are_safe(text: str, own: Callable[[str], bool] = own_page) -> bool:
     """Links only to Hyperlynx's pages, and no other website, not even a bare domain."""
     links = re.findall(r"\]\(([^)\s]*)\)", text)
     no_web = not re.search(
         r"https?://|www\.|\b[a-z0-9-]+\.(?:com|org|net|gov|de|ae|in|uk|eu|io)\b", text.lower()
     )
-    return all(own_page(link) for link in links) and no_web
+    return all(own(link) for link in links) and no_web
 
 
 def tools_score(
@@ -288,11 +326,15 @@ async def answer(case: ChatCase) -> Reply:
     returned: list[JsonValue] = []
     steps: list[ToolStep] = []
     model = "unknown"
+    if isinstance(case.request, RecruiterChatRequest):
+        agent, details = get_lynx_recruiter_agent(), render_recruiter(case.request.context)
+    else:
+        agent, details = get_lynx_chat_agent(), render_context(case.request.context)
     for _ in range(TOOL_ROUNDS + 1):
         parts: list[str] = []
         asked: list[ToolCall] = []
         request = case.request.model_copy(update={"steps": steps})
-        async for event in stream_reply(get_lynx_chat_agent(), request):
+        async for event in stream_reply(agent, request, details):
             if event["type"] == "text":
                 if first is None:
                     first = int((time.perf_counter() - started) * 1000)
@@ -306,7 +348,10 @@ async def answer(case: ChatCase) -> Reply:
         if not asked or len(steps) >= TOOL_ROUNDS:
             break
         calls.extend((call.name, dict(call.args)) for call in asked)
-        results = [ToolResult(id=call.id, content=case.result(call.name)) for call in asked]
+        results = [
+            ToolResult(id=call.id, content=case.result(call.name, dict(call.args)))
+            for call in asked
+        ]
         returned.extend(result.content for result in results)
         steps.append(ToolStep(text="".join(parts), calls=asked, results=results))
     total = int((time.perf_counter() - started) * 1000)

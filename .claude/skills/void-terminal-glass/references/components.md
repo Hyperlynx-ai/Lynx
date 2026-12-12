@@ -383,12 +383,13 @@ All on `bg-surface`, 1px `border`, 0 radius, `shadow-popover`.
 
 ### Ask Lynx and the chat panel (7.1, built)
 
-- **Launcher:** "Ask Lynx" on every candidate page, fixed bottom-right
+- **Launcher:** "Ask Lynx" on every candidate and (7.4) recruiter page, fixed bottom-right
   (`right-6 bottom-6`, `md:right-10 md:bottom-8`): a `heroSecondary` pill
   on `bg-surface` with `shadow-popover` and a message icon. Hidden on
   `/app/lynx` (the page is the chat), in the interview room
   (`/app/interviews/new`) and in the CV editor (its own Ask Lynx per
-  section, and a sticky save bar). An `h-16` spacer ends the page so the button
+  section, and a sticky save bar); for recruiters on `/recruiter/lynx`,
+  onboarding and the join page. An `h-16` spacer ends the page so the button
   never covers its last lines.
 - **Panel:** a non-modal dialog, so the page stays usable beside it. On
   desktop a right panel, `max-w-md`, `bg-surface`, `border-l`,
@@ -404,7 +405,8 @@ All on `bg-surface`, 1px `border`, 0 radius, `shadow-popover`.
 - **Messages:** a `role="log"` region, `aria-busy` while Lynx writes. Each
   message has a hidden "You:" / "Lynx:" prefix for screen readers. Lynx's
   markdown allows paragraphs, lists, `strong` (as `font-medium`), `em`,
-  `code` and links to `/app` pages only (any other link shows as text). The
+  `code` and links to the reader's own area only (`/app` for candidates,
+  `/recruiter` for recruiters; any other link shows as text). The
   view follows the reply while the reader is at the bottom and stops if
   they scroll up.
 - **Empty chat:** a short `text-body` secondary line, then up to three
@@ -414,7 +416,8 @@ All on `bg-surface`, 1px `border`, 0 radius, `shadow-popover`.
   chat (neutral, with "Start a new chat"), Lynx couldn't answer (error; the
   text goes back in the box).
 - **Composer note:** under the box, `text-small` secondary: "Lynx can be
-  wrong. Check visa rules and offers at the source." Right-aligned beside
+  wrong. Check visa rules and offers at the source."; for recruiters, "Lynx
+  can be wrong. Read the CV and answers yourself before you decide." Right-aligned beside
   it, the messages left today when 5 or fewer remain, or a mono
   `1,850 / 2,000` count in the last 200 characters.
 
@@ -445,9 +448,30 @@ All on `bg-surface`, 1px `border`, 0 radius, `shadow-popover`.
 - A card whose action fails says why under it in `text-small` error
   (`role="alert"`): the CV changed since, the fact is gone.
 
+### The recruiters' cards (7.4, built)
+
+- **Candidates:** "Lynx found", the search in quotes (`text-small`
+  secondary), then a ruled list of up to five people: the short name as a
+  `text-label` link to the full profile (never prefetched: opening it is
+  logged), the "Lynx Verified" badge, headline · years · place, and skills in
+  `text-small` secondary. Under it "See all n in Candidates" and "Opening a
+  profile uses one of your 50 a day." Results no longer kept: one
+  `text-body` secondary line and "Search again".
+- **Job draft:** "Lynx drafted", the title (`text-label`), type · level ·
+  place, the description as plain text, what Lynx left out as unfair, then
+  "Save as a draft" (`heroSecondary`) and Dismiss (`link`). Saved: the
+  description folds away for "Add the pay, an apply-by date and questions
+  before you publish it." and "Open the job".
+- **Rewritten description:** "Lynx suggests", the job's title, the word diff
+  as in a CV edit, "This job is live: candidates see the new description at
+  once." when it is, then "Apply to the job", Dismiss and "Open the job".
+  Applied: "Saved and live." or "Saved."
+- Pressing a card's button never moves the reader: the card folds in place
+  and stays in view.
+
 ### Lynx's page (7.1, built)
 
-- `/app/lynx`: `Headline` (title "Lynx" + lede), then two columns from
+- `/app/lynx`, and `/recruiter/lynx` (7.4): `Headline` (title "Lynx" + lede), then two columns from
   `md` (`16rem` / `18rem` at `lg`, then the chat, max 720 px wide). The
   left column, sticky under the header: a "New chat" `heroSecondary`
   pill and the chat list. On phones the list folds behind a "Your chats

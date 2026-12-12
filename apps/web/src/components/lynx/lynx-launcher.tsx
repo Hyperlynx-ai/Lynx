@@ -8,32 +8,24 @@ import { useEffect, useRef, useState } from "react"
 import { Button } from "@lynx/ui/components/button"
 import { cn } from "@lynx/ui/lib/utils"
 
+import { LYNX_AREAS, type LynxArea } from "@/lib/lynx/areas"
+
 import { LynxChatList } from "./lynx-chat-list"
 import { LynxConversation } from "./lynx-conversation"
 import { useLynx } from "./use-lynx"
 
-/**
- * Pages without the button: Lynx's own page, the interview room (no help
- * mid-interview) and the CV editor, which has its own Ask Lynx per section
- * and a save bar where the button would sit.
- */
-const HIDDEN = [
-  /^\/app\/lynx(\/|$)/,
-  /^\/app\/interviews\/new(\/|$)/,
-  /^\/app\/cv\/[^/]+\/edit(\/|$)/,
-]
-
 const PHONE = "(max-width: 767px)"
 
 /**
- * "Ask Lynx" on every candidate page (7.1, ADR 0015): a floating button that
+ * "Ask Lynx" on every page of an area (7.1, 7.4; ADR 0015): a floating button that
  * opens a side panel (full screen on phones) with the newest chat. The panel
  * doesn't block the page on larger screens, and a reply keeps streaming while
  * it is closed.
  */
-export function LynxLauncher() {
+export function LynxLauncher({ area }: { area: LynxArea }) {
+  const { page, hidden: hiddenOn } = LYNX_AREAS[area]
   const pathname = usePathname()
-  const lynx = useLynx()
+  const lynx = useLynx(area)
   const { state, load, openChat } = lynx
   const [open, setOpen] = useState(false)
   const [list, setList] = useState(false)
@@ -42,7 +34,7 @@ export function LynxLauncher() {
   // chats), so the panel reloads the next time it opens.
   const stale = useRef(false)
   const launcher = useRef<HTMLButtonElement>(null)
-  const hidden = HIDDEN.some((pattern) => pattern.test(pathname))
+  const hidden = hiddenOn.some((pattern) => pattern.test(pathname))
   const busy = state.status === "thinking" || state.status === "writing"
   const title =
     state.chats?.find((chat) => chat.id === state.chatId)?.title ??
@@ -152,7 +144,7 @@ export function LynxLauncher() {
           </Button>
           <Button variant="ghostIcon" asChild>
             <Link
-              href={state.chatId ? `/app/lynx?chat=${state.chatId}` : "/app/lynx"}
+              href={state.chatId ? `${page}?chat=${state.chatId}` : page}
               aria-label="Open Lynx's page"
               title="Open Lynx's page"
               onClick={() => setOpen(false)}
@@ -183,7 +175,7 @@ export function LynxLauncher() {
             <p className="text-small text-text-secondary">
               Rename or delete chats on{" "}
               <Link
-                href="/app/lynx"
+                href={page}
                 onClick={() => setOpen(false)}
                 className="text-text-primary underline decoration-border-strong underline-offset-4"
               >

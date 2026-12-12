@@ -69,6 +69,8 @@ import {
 } from "./modules/candidate-profiles/store.js"
 import { createSupabasePostingStore, type PostingStore } from "./modules/postings/store.js"
 import { healthRoutes } from "./modules/health/routes.js"
+import { candidateArea } from "./modules/lynx/candidate.js"
+import { recruiterArea } from "./modules/lynx/recruiter.js"
 import { lynxRoutes } from "./modules/lynx/routes.js"
 import { createSupabaseLynxStore, type LynxStore } from "./modules/lynx/store.js"
 import { meRoutes } from "./modules/me/routes.js"
@@ -280,14 +282,30 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
   })
   await app.register(lynxRoutes, {
     requireUser,
-    requireCandidate,
+    requireRole: requireCandidate,
     lynxStore,
-    candidateStoreFor,
-    factStoreFor,
-    opportunityStoreFor,
-    cvStoreFor,
-    interviewStore,
     aiClient,
+    area: candidateArea({
+      candidateStoreFor,
+      factStoreFor,
+      opportunityStoreFor,
+      cvStoreFor,
+      interviewStore,
+    }),
+  })
+  await app.register(lynxRoutes, {
+    prefix: "/recruiter",
+    requireUser,
+    requireRole: requireRecruiter,
+    lynxStore,
+    aiClient,
+    area: recruiterArea({
+      recruiterStore,
+      postingStore,
+      applicationStore,
+      searchStore,
+      interviewStore,
+    }),
   })
 
   await app.register(opportunityRoutes, {

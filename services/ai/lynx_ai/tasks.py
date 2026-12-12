@@ -51,13 +51,15 @@ class Usage(BaseModel):
     cost_usd: float | None
 
 
-def make_agent[T](task: str, output_type: type[T]) -> Agent[None, T]:
-    """An agent for `task` with its model from models.yaml and its prompt file."""
+def make_agent[T](task: str, output_type: type[T], prompt: str | None = None) -> Agent[None, T]:
+    """An agent for `task` with its model from models.yaml and its prompt file.
+
+    `prompt` names another file, for a second way of doing the same task."""
     timeout = get_registry().resolve(task).timeout_s
     return Agent(
         get_registry().build(task),
         output_type=output_type,
-        instructions=load_prompt(task),
+        instructions=load_prompt(prompt or task),
         model_settings={"timeout": timeout} if timeout else None,
     )
 

@@ -1,0 +1,158 @@
+{
+  "$comment": "Arguments of Lynx's recruiter tools (7.4): services/ai (lynx_recruiter.py) and packages/shared (lynx.ts) both test against these.",
+  "tools": {
+    "my_jobs": {
+      "valid": [
+        {
+          "status": null
+        },
+        {
+          "status": "published"
+        }
+      ],
+      "invalid": [
+        {
+          "status": "archived"
+        }
+      ]
+    },
+    "read_job": {
+      "valid": [
+        {
+          "job_id": "0c9d2a6e-4f1b-4e7a-9c3d-1a2b3c4d5e01"
+        }
+      ],
+      "invalid": [
+        {},
+        {
+          "job_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ]
+    },
+    "list_applicants": {
+      "valid": [
+        {
+          "job_id": "0c9d2a6e-4f1b-4e7a-9c3d-1a2b3c4d5e01",
+          "stage": null
+        },
+        {
+          "job_id": "0c9d2a6e-4f1b-4e7a-9c3d-1a2b3c4d5e01",
+          "stage": "shortlisted"
+        }
+      ],
+      "invalid": [
+        {
+          "stage": null
+        },
+        {
+          "job_id": "0c9d2a6e-4f1b-4e7a-9c3d-1a2b3c4d5e01",
+          "stage": "interviewed"
+        }
+      ]
+    },
+    "read_applicant": {
+      "valid": [
+        {
+          "application_id": "0c9d2a6e-4f1b-4e7a-9c3d-1a2b3c4d5e01"
+        }
+      ],
+      "invalid": [{}]
+    },
+    "search_candidates": {
+      "valid": [
+        {
+          "query": "Accountant with IFRS in Riyadh"
+        },
+        {
+          "query": "ICU nurse in Dubai, 3+ years",
+          "job_id": null
+        },
+        {
+          "query": "SQL",
+          "job_id": "0c9d2a6e-4f1b-4e7a-9c3d-1a2b3c4d5e01"
+        }
+      ],
+      "invalid": [
+        {
+          "job_id": null
+        },
+        {
+          "query": "x",
+          "job_id": null
+        }
+      ]
+    },
+    "draft_job": {
+      "valid": [
+        {
+          "title": "ICU Staff Nurse",
+          "employment_type": "full_time",
+          "seniority": "mid",
+          "field": "healthcare",
+          "country": "United Arab Emirates",
+          "city": "Dubai",
+          "remote": false,
+          "notes": "3 years in an ICU, DHA licence"
+        },
+        {
+          "title": "Support Agent",
+          "employment_type": "contract",
+          "seniority": "entry",
+          "field": "customer_support",
+          "country": null,
+          "city": null,
+          "remote": true,
+          "notes": ""
+        }
+      ],
+      "invalid": [
+        {
+          "employment_type": "full_time",
+          "seniority": "mid",
+          "field": "healthcare",
+          "country": null,
+          "city": null,
+          "remote": true,
+          "notes": ""
+        },
+        {
+          "title": "Nurse",
+          "employment_type": "full_time",
+          "seniority": "junior",
+          "field": "healthcare",
+          "country": null,
+          "city": null,
+          "remote": true,
+          "notes": ""
+        },
+        {
+          "title": "Nurse",
+          "employment_type": "full_time",
+          "seniority": "mid",
+          "field": "nursing",
+          "country": null,
+          "city": null,
+          "remote": true,
+          "notes": ""
+        }
+      ]
+    },
+    "improve_job": {
+      "valid": [
+        {
+          "job_id": "0c9d2a6e-4f1b-4e7a-9c3d-1a2b3c4d5e01",
+          "instruction": "Shorter, and mention the DHA licence"
+        }
+      ],
+      "invalid": [
+        {
+          "job_id": "0c9d2a6e-4f1b-4e7a-9c3d-1a2b3c4d5e01"
+        },
+        {
+          "job_id": "0c9d2a6e-4f1b-4e7a-9c3d-1a2b3c4d5e01",
+          "instruction": "x"
+        }
+      ]
+    }
+  }
+}

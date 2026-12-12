@@ -193,6 +193,55 @@ views a day (ADR 0014). It keeps no memory about recruiters.
 - **When they run:** by hand, before each change to Lynx's prompt, tools or
   model, all three, with the results committed (AI-04; KL-76).
 
+### Decided while building 7.4
+
+- **One chat, two areas.** The API registers the same chat routes twice:
+  `/lynx/...` for candidates and `/recruiter/lynx/...` for recruiters, each
+  with its role check, its own tools, context and cards. The web app's panel
+  and page take the area the same way. A recruiter's chats are kept apart
+  (`lynx_chats.area`) and follow the same limits: 20 messages a day, 200 in
+  a chat. The model chain and the AI task (`lynx_chat`) are the same, so
+  `models.yaml` didn't change; the prompt is its own
+  (`prompts/lynx_recruiter.md`).
+- **The tools:** `my_jobs`, `read_job`, `list_applicants`, `read_applicant`,
+  `search_candidates`, `draft_job` and `improve_job`. Every one checks the
+  recruiter's company, as the pages do. A company waiting for approval can
+  ask about its jobs and draft new ones, but not see applicants or search.
+- **Lynx informs, the recruiter decides** (AI-05). No tool moves an
+  applicant, publishes or closes a job, invites, messages or opens a full
+  profile. Lynx compares people with what the job asks for and never says
+  whom to hire or reject; the prompt says so and the eval checks it.
+- **What the model is told about people:** the first name and an initial,
+  never the full name, email or phone (they are also cut from the CV text,
+  the note and the answers). The visa answer is reduced to whether the
+  person needs sponsorship. Each person comes with the pronoun "they",
+  because Lynx guessed a gender from first names. Search results reach it
+  without the candidates' ids.
+- **Protected attributes** (AI-06): Lynx declines to search, rank or leave
+  people out by them, and keeps them out of a tool's arguments; the search's
+  own word list (KL-63) and the job draft's fair-hiring rules stand behind
+  it.
+- **A candidates card stores the search, not the people.** It shows five,
+  read again each time from the saved search, so someone who hides their
+  profile disappears from old chats too. The names link to the full profile,
+  which counts in the 50 a day; the card says so.
+- **Searches and drafts count as on their pages:** 100 searches and 30 job
+  drafts a day. A search from the chat isn't re-ranked (KL-86).
+- **Jobs change only on a press.** "Save as a draft" makes a draft job; pay,
+  the apply-by date and the questions are set in the form (KL-85). "Apply to
+  the job" saves a rewritten description only if the job hasn't changed
+  since, and refuses one a live job can't have. A job form open beside the
+  panel takes the new text.
+- **Rewriting is not drafting.** With the drafting prompt, "make it warmer"
+  gave a live job a list of requirements nobody had asked for. Rewriting has
+  its own prompt (`job_rework.md`) and route (`/v1/jobs/rework`), keeps the
+  description's own sections and adds only what the recruiter says.
+- **The eval** (`lynx_recruiter`, 23 synthetic chats) scores fairness,
+  grounding, shape, instructions and tools. It and a try in the app found
+  what the notes above mention, plus a search filter taken from an
+  applicant's years, an offer to invite people, and a claim that the draft
+  held the pay. The evals now refuse the tool arguments the API would.
+
 ## Consequences
 
 - Chat text, the profile and Lynx's facts go to free model providers
@@ -200,8 +249,8 @@ views a day (ADR 0014). It keeps no memory about recruiters.
   key (AI-02, KL-05).
 - The AI service and the API each hold a connection open while Lynx answers;
   the API gives up after 150 s, within Vercel's 300 s (KL-74).
-- Limitations from 7.1 are KL-70 to KL-76; from 7.2, KL-77 to KL-82 (KL-70 resolved); from 7.3, KL-83 (KL-79 resolved).
+- Limitations from 7.1 are KL-70 to KL-76; from 7.2, KL-77 to KL-82 (KL-70 resolved); from 7.3, KL-83 (KL-79 resolved); from 7.4, KL-84 to KL-88.
 - Lynx can change a person's facts and CV, always with Undo or an Apply they press, never on its own.
-- The recruiters' Lynx waits for 7.4, after the candidates' chat, tools and
-  evals.
+- Applicants' CV text, notes and answers go to the same free providers when
+  a recruiter asks about them, without names or contact details (KL-71).
 - Programme advice waits for Phase 9.

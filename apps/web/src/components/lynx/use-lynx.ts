@@ -20,6 +20,7 @@ import {
   renameChat,
   sendMessage,
 } from "@/lib/lynx/client"
+import type { LynxArea } from "@/lib/lynx/areas"
 
 export type LynxState = {
   /** The person's chats, newest first; null until loaded. */
@@ -61,11 +62,11 @@ function toTop(chats: LynxChat[] | null, id: string, at: string): LynxChat[] | n
 }
 
 /**
- * Lynx's chats for the panel and the /app/lynx page: the list, the open chat,
+ * Lynx's chats for the panel and Lynx's page: the list, the open chat,
  * sending a message with the reply streaming in (7.1), and acting on what a
  * reply's cards show (7.2).
  */
-export function useLynx() {
+export function useLynx(area: LynxArea) {
   const [state, setState] = useState<LynxState>(INITIAL)
   const current = useRef(state)
   const busy = useRef(false)
@@ -73,26 +74,29 @@ export function useLynx() {
     current.current = state
   }, [state])
 
-  const openChat = useCallback(async (chatId: string | null) => {
-    if (busy.current) return
-    if (!chatId) {
-      setState((s) => ({ ...s, chatId: null, messages: [], status: "idle", error: null }))
-      return
-    }
-    setState((s) => ({ ...s, chatId, messages: [], status: "loading", error: null }))
-    try {
-      const { messages } = await getChat(chatId)
-      setState((s) => (s.chatId === chatId ? { ...s, messages, status: "idle" } : s))
-    } catch {
-      setState((s) => (s.chatId === chatId ? { ...s, status: "idle", error: "load_failed" } : s))
-    }
-  }, [])
+  const openChat = useCallback(
+    async (chatId: string | null) => {
+      if (busy.current) return
+      if (!chatId) {
+        setState((s) => ({ ...s, chatId: null, messages: [], status: "idle", error: null }))
+        return
+      }
+      setState((s) => ({ ...s, chatId, messages: [], status: "loading", error: null }))
+      try {
+        const { messages } = await getChat(area, chatId)
+        setState((s) => (s.chatId === chatId ? { ...s, messages, status: "idle" } : s))
+      } catch {
+        setState((s) => (s.chatId === chatId ? { ...s, status: "idle", error: "load_failed" } : s))
+      }
+    },
+    [area]
+  )
 
   /** Loads the list and opens `preferred` if it is one of them, else the newest chat. */
   const load = useCallback(
     async (preferred?: string | null) => {
       try {
-        const { chats, limit } = await listChats()
+        const { chats, limit } = await listChats(area)
         setState((s) => ({ ...s, chats, limit }))
         const chosen =
           preferred === null
@@ -103,113 +107,126 @@ export function useLynx() {
         setState((s) => ({ ...s, chats: s.chats ?? [], error: "load_failed" }))
       }
     },
-    [openChat]
+    [area, openChat]
   )
 
   /** Sends a message; false when Lynx couldn't answer (the text should go back in the box). */
-  const send = useCallback(async (content: string, page?: string): Promise<boolean> => {
-    if (busy.current) return false
-    busy.current = true
-    const pendingId = `pending-${Date.now()}`
-    const chatId = current.current.chatId
-    let started: Started | null = null
-    setState((s) => ({
-      ...s,
-      error: null,
-      status: "thinking",
-      reply: "",
-      cards: [],
-      activity: null,
-      messages: [
-        ...s.messages,
-        { id: pendingId, role: "user", content, cards: [], createdAt: new Date().toISOString() },
-      ],
-    }))
-    try {
-      for await (const event of sendMessage({ chatId: chatId ?? undefined, content, page })) {
-        if (event.type === "start") {
-          const start: Started = event
-          started = start
-          setState((s) => ({
-            ...s,
-            chatId: start.chat.id,
-            messages: s.messages.map((m) => (m.id === pendingId ? start.message : m)),
-            chats: start.newChat ? [start.chat, ...(s.chats ?? [])] : s.chats,
-          }))
-        } else if (event.type === "text") {
-          const delta = event.delta
-          setState((s) => ({ ...s, status: "writing", activity: null, reply: s.reply + delta }))
-        } else if (event.type === "status") {
-          const label = event.label
-          setState((s) => ({ ...s, status: "thinking", activity: label }))
-        } else if (event.type === "card") {
-          const card = event.card
-          setState((s) => ({ ...s, activity: null, cards: [...s.cards, card] }))
-        } else if (event.type === "done") {
-          const { message, limit } = event
-          setState((s) => ({
-            ...s,
-            status: "idle",
-            reply: "",
-            cards: [],
-            activity: null,
-            messages: [...s.messages, message],
-            limit,
-            chats: s.chatId ? toTop(s.chats, s.chatId, message.createdAt) : s.chats,
-          }))
-          return true
-        } else {
-          throw new LynxApiError(event.error)
-        }
-      }
-      throw new LynxApiError("ai_failed")
-    } catch (error) {
-      const code = error instanceof LynxApiError ? error.code : "ai_failed"
-      const start = started as Started | null
+  const send = useCallback(
+    async (content: string, page?: string): Promise<boolean> => {
+      if (busy.current) return false
+      busy.current = true
+      const pendingId = `pending-${Date.now()}`
+      const chatId = current.current.chatId
+      let started: Started | null = null
       setState((s) => ({
         ...s,
-        status: "idle",
+        error: null,
+        status: "thinking",
         reply: "",
         cards: [],
         activity: null,
-        error: code,
-        messages: s.messages.filter((m) => m.id !== pendingId && m.id !== start?.message.id),
-        chats: start?.newChat ? (s.chats ?? []).filter((c) => c.id !== start.chat.id) : s.chats,
-        chatId: start?.newChat ? null : s.chatId,
-        limit: code === "daily_limit" && s.limit ? { ...s.limit, used: s.limit.max } : s.limit,
+        messages: [
+          ...s.messages,
+          { id: pendingId, role: "user", content, cards: [], createdAt: new Date().toISOString() },
+        ],
       }))
-      return false
-    } finally {
-      busy.current = false
-    }
-  }, [])
+      try {
+        for await (const event of sendMessage(area, {
+          chatId: chatId ?? undefined,
+          content,
+          page,
+        })) {
+          if (event.type === "start") {
+            const start: Started = event
+            started = start
+            setState((s) => ({
+              ...s,
+              chatId: start.chat.id,
+              messages: s.messages.map((m) => (m.id === pendingId ? start.message : m)),
+              chats: start.newChat ? [start.chat, ...(s.chats ?? [])] : s.chats,
+            }))
+          } else if (event.type === "text") {
+            const delta = event.delta
+            setState((s) => ({ ...s, status: "writing", activity: null, reply: s.reply + delta }))
+          } else if (event.type === "status") {
+            const label = event.label
+            setState((s) => ({ ...s, status: "thinking", activity: label }))
+          } else if (event.type === "card") {
+            const card = event.card
+            setState((s) => ({ ...s, activity: null, cards: [...s.cards, card] }))
+          } else if (event.type === "done") {
+            const { message, limit } = event
+            setState((s) => ({
+              ...s,
+              status: "idle",
+              reply: "",
+              cards: [],
+              activity: null,
+              messages: [...s.messages, message],
+              limit,
+              chats: s.chatId ? toTop(s.chats, s.chatId, message.createdAt) : s.chats,
+            }))
+            return true
+          } else {
+            throw new LynxApiError(event.error)
+          }
+        }
+        throw new LynxApiError("ai_failed")
+      } catch (error) {
+        const code = error instanceof LynxApiError ? error.code : "ai_failed"
+        const start = started as Started | null
+        setState((s) => ({
+          ...s,
+          status: "idle",
+          reply: "",
+          cards: [],
+          activity: null,
+          error: code,
+          messages: s.messages.filter((m) => m.id !== pendingId && m.id !== start?.message.id),
+          chats: start?.newChat ? (s.chats ?? []).filter((c) => c.id !== start.chat.id) : s.chats,
+          chatId: start?.newChat ? null : s.chatId,
+          limit: code === "daily_limit" && s.limit ? { ...s.limit, used: s.limit.max } : s.limit,
+        }))
+        return false
+      } finally {
+        busy.current = false
+      }
+    },
+    [area]
+  )
 
-  const rename = useCallback(async (id: string, title: string): Promise<boolean> => {
-    try {
-      const chat = await renameChat(id, title)
+  const rename = useCallback(
+    async (id: string, title: string): Promise<boolean> => {
+      try {
+        const chat = await renameChat(area, id, title)
+        setState((s) => ({
+          ...s,
+          chats: (s.chats ?? []).map((c) => (c.id === id ? chat : c)),
+        }))
+        return true
+      } catch {
+        return false
+      }
+    },
+    [area]
+  )
+
+  const remove = useCallback(
+    async (id: string): Promise<boolean> => {
+      try {
+        await deleteChat(area, id)
+      } catch {
+        return false
+      }
       setState((s) => ({
         ...s,
-        chats: (s.chats ?? []).map((c) => (c.id === id ? chat : c)),
+        chats: (s.chats ?? []).filter((c) => c.id !== id),
+        ...(s.chatId === id ? { chatId: null, messages: [], error: null } : {}),
       }))
       return true
-    } catch {
-      return false
-    }
-  }, [])
-
-  const remove = useCallback(async (id: string): Promise<boolean> => {
-    try {
-      await deleteChat(id)
-    } catch {
-      return false
-    }
-    setState((s) => ({
-      ...s,
-      chats: (s.chats ?? []).filter((c) => c.id !== id),
-      ...(s.chatId === id ? { chatId: null, messages: [], error: null } : {}),
-    }))
-    return true
-  }, [])
+    },
+    [area]
+  )
 
   /**
    * Acts on a card of a saved reply; null when it worked, else the API's
@@ -222,7 +239,7 @@ export function useLynx() {
       action: LynxCardAction["action"]
     ): Promise<string | null> => {
       try {
-        const card = await actOnCard(messageId, index, action)
+        const card = await actOnCard(area, messageId, index, action)
         setState((s) => ({
           ...s,
           messages: s.messages.map((m) =>
@@ -236,12 +253,12 @@ export function useLynx() {
         return error instanceof LynxApiError ? error.code : "failed"
       }
     },
-    []
+    [area]
   )
 
   const clearError = useCallback(() => setState((s) => ({ ...s, error: null })), [])
 
-  return { state, load, openChat, send, rename, remove, act, clearError }
+  return { area, state, load, openChat, send, rename, remove, act, clearError }
 }
 
 export type Lynx = ReturnType<typeof useLynx>
