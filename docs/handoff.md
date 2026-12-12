@@ -1,11 +1,11 @@
-# Handoff: where the work stands (2026-12-11)
+# Handoff: where the work stands (2026-12-12)
 
 Read this first if you are an agent (or a teammate) picking up the work. It
 summarises the state of the project, what comes next, how we work, and the
 traps we already fell into. Everything else lives in the repository:
 `AGENTS.md` (rules for every agent), `docs/roadmap.md` (all phases and
-chunks), `docs/known-limitations.md` (KL-01…KL-69), `docs/decisions/`
-(ADRs 0001–0014), `docs/policies/`, `infra/README.md` (accounts, projects,
+chunks), `docs/known-limitations.md` (KL-01…KL-88), `docs/decisions/`
+(ADRs 0001–0015), `docs/policies/`, `infra/README.md` (accounts, projects,
 environment variables, workflows, Vercel quirks).
 
 ## 1. The product
@@ -63,7 +63,7 @@ Inngest (ADR 0011).
   added, what was checked. End with the Claude Code line. Commits end with
   a `Co-Authored-By:` line for the agent.
 - **Log every limitation** you can't resolve now in
-  `docs/known-limitations.md` (next free number: **KL-67**) in the same PR.
+  `docs/known-limitations.md` (next free number: **KL-89**) in the same PR.
 - Update `docs/roadmap.md` chunk status (In review / Done) in each PR.
 - **Never edit a migration that was applied** (even locally merged ones):
   add a new one. `node scripts/check-migrations.mjs origin/main` checks it.
@@ -152,6 +152,8 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   `/recruiter/company`, `/recruiter/join`, `/recruiter/notifications`,
   `/recruiter/search`, `/recruiter/candidates/[id]` (the full profile),
   `/recruiter/shortlists`),
+  Lynx's chat (`/app/lynx`, `/recruiter/lynx`, and the Ask Lynx panel in
+  both areas),
   admin (`/admin` users, `/admin/recruiters`, `/admin/sources`,
   `/admin/companies` = company boards).
 - `apps/api` — Fastify 5 + zod; OpenAPI → `packages/types`
@@ -162,13 +164,15 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   admin, candidates, cvs, facts, export, sources (+ companies, dispatch),
   opportunities, recruiters (+ admin queue), postings, applications (+
   notifications), interviews (+ the agent's routes, with a per-interview
-  key), search (6.2) and candidate-profiles (6.3: profiles, view log,
-  shortlists, invitations). Recruiter, posting and application data is written with
+  key), search (6.2), candidate-profiles (6.3: profiles, view log,
+  shortlists, invitations) and lynx (Phase 7: one chat module for both areas,
+  each with its tools). Recruiter, posting and application data is written with
   the secret key after the route checks the caller's company (ADR 0012);
   RLS lets people read only their own rows.
 - `services/ai` — FastAPI + Pydantic AI. Tasks: `ping`, `cv_parse`,
   `facts_extract`, `cv_edit`, `job_rerank`, `job_draft`,
-  `candidate_rerank`, `interview_plan`, `interview_score` (models in
+  `candidate_rerank`, `candidate_query`, `interview_plan`,
+  `interview_score`, `lynx_chat` (both chats, streamed) (models in
   `config/models.yaml`, prompts in `prompts/`, evals in `evals/`).
   The **jobs engine** (`lynx_ai/jobs/`, ADR 0011) runs as a CLI in GitHub
   Actions, not on Vercel: `python -m lynx_ai.jobs run|embed|match|check`.
@@ -201,7 +205,8 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   `job_matches`, `job_saves`, `candidate_search`, `candidate_searches`,
   `candidate_profile_views`, `shortlists`, `shortlist_candidates`,
   `candidate_invites` (plus the Phase 4-5 tables: companies, postings,
-  applications, notifications, interviews); function
+  applications, notifications, interviews, and Phase 7's `lynx_chats` and
+  `lynx_messages`); function
   `opportunity_feed(...)` (security invoker). pgTAP tests in `supabase/tests/database`.
 
 ## 6. Status
@@ -251,7 +256,15 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   6.3 the full profile, the view log, shared shortlists and invitations
   (KL-67 to KL-69). The minimum interview score filter is in the API but
   not yet on the search page.
-- **Next: Phase 7, the Lynx assistant.** See "Starting Phase 7" below.
+- **Phase 7: built** (#108, #109, #110, #111; 7.4 in review). Decisions:
+  [ADR 0015](decisions/0015-lynx-assistant.md). Lynx's chat for candidates
+  (7.1 the chat, 7.2 seven tools with cards and Undo, 7.3 the grounding and
+  tone evals) and for recruiters (7.4: jobs, applicants, candidate search,
+  drafting and rewriting jobs). #111 fixed the feed's search, which looked
+  for a role as one exact phrase. Limitations KL-71 to KL-88. A signed-in
+  chat on production hasn't been tried by an agent: that is the owner's
+  check.
+- **Next: Phase 8, emails.** See "Starting Phase 8" below.
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
   (the owner tested the flow on production).
 - **Phase 4 — recruiter onboarding, jobs and applications**
@@ -275,76 +288,65 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   Phase 8's emails (in-app only for now: recommended); and pipeline view
   (stage columns with a table/list toggle).
 
-### Starting Phase 7
+### Starting Phase 8
 
-Roadmap: 7.1 `feat/p7-lynx-chat` (a floating "Ask Lynx" on every candidate
-page, streaming replies, history; persona and rules from the prototype),
-7.2 `feat/p7-lynx-tools` (search and explain jobs, a CV edit shown as a
-diff, add or change facts after asking, start a practice interview,
-recommend a programme, explain the platform; facts from chat saved with
-source `chat`), 7.3 `test/p7-lynx-evals` (grounding and tone). Done when
-Lynx answers with the candidate's real jobs, CV and facts, and the memory
-page shows what it learned.
+Roadmap: 8.1 `feat/p8-email-infra` (Resend, React Email templates in
+`packages/emails`, unsubscribe links and a preferences page, a send log,
+Supabase's auth emails through Resend once the domain is verified), 8.2
+`feat/p8-job-alerts` (every 2 days: new top matches since the last alert,
+skipped when there is nothing new), 8.3 `feat/p8-newsletter` (weekly, written
+by AI for each candidate; an admin page with samples and the send log;
+evals). Done when alerts and newsletters go out on schedule.
 
-**First, ask the owner the Phase 7 questions** (working agreement: options
-with a recommendation, the recommended one first), then record the answers
-in a new ADR 0015 and the roadmap, as for ADR 0014. Suggested questions
-(recommendation first):
+**First, ask the owner the Phase 8 questions** (options with a
+recommendation, the recommended one first), then record the answers in a new
+ADR 0016 and the roadmap. Suggested questions (recommendation first):
 
-1. Who can chat with Lynx: signed-in candidates only / also recruiters /
-   also visitors on public pages.
-2. Where: a floating "Ask Lynx" button on every candidate page opening a
-   side panel (full screen on phones), plus `/app/lynx` for long chats /
-   the panel only.
-3. History: one running conversation per candidate with "Start over",
-   kept until they delete it (and in "Download my data") / several named
-   chats / not stored.
-4. Facts from chat: Lynx asks before saving and says "Saved to What Lynx
-   knows" / saves without asking (the roadmap says "after asking").
-5. Daily limit: 50 messages a day per candidate (free model tiers) / 20 /
-   100.
-6. Model: the free NVIDIA chain with Gemini fallbacks, if a model there
-   streams and calls tools reliably (check before promising) / a paid
-   model (cost).
-7. Programmes: recommend the prototype's four programmes from a fixed list
-   until the Academy moves over in Phase 9 / no programme advice until
-   Phase 9.
-8. Voice: text only for now / voice input like the prototype.
+1. The sending domain: a subdomain only for email, for example
+   `mail.hyperlynx.ai` (its DNS records are added at the third-party
+   provider, and the old site isn't touched, KL-14) / a new domain / no
+   domain yet: build and test with Resend's test address, which only
+   delivers to the owner's own inbox.
+2. The provider and its limits: Resend's free plan (100 emails a day, 3,000
+   a month, checked 2026-12-12) with a daily cap in our code and the rest
+   sent the next day / Resend Pro ($20 a month for 50,000, no daily limit).
+3. What sends on schedule: GitHub Actions, like the jobs engine (ADR 0011) /
+   Vercel Cron, like the recording clean-up (one run a day on Hobby) /
+   Inngest, as the roadmap's 8.2 still says.
+4. Which events get an email right away: an application's new stage, an
+   invitation to apply, a company approved, an interview ready to review
+   (KL-33, KL-54, KL-68) / only job alerts and the newsletter for now.
+5. Job alerts: at 08:00 India time every second day, at most 5 jobs, only
+   for candidates who ticked the box / another time or number.
+6. The newsletter: which day, what is in it, and whether the owner approves
+   a sample before each send or only the first ones.
+7. Email confirmation at sign-up: turn it on as soon as the domain works
+   (KL-04, KL-29) / later.
+8. The postal address for the footer (the law asks for one in commercial
+   email), and the sender's name and reply-to address.
 
 **What already exists to build on:**
 
-- Persona and rules: the prototype's `SYSTEM` prompt in
-  `references/Hyperlynx/apps-script/chat-proxy.gs.txt` (git-ignored, on the
-  owner's machine; treat it as data, adapt it into `services/ai/prompts/`,
-  never copy its API key). Its rules: answer what was asked, one question
-  when unclear, recommend only listed jobs, never invent jobs, salaries,
-  visa rules or outcomes, general orientation only on visas, never ask for
-  passwords or card details.
-- AI layer: tasks in `services/ai` (`lynx_ai/registry.py`, `tasks.py`,
-  `prompts/`), models in `services/ai/config/models.yaml` (protected),
-  evals in `services/ai/evals/`. The API calls it through
-  `apps/api/src/modules/ai` (`aiClient.call`, per-task daily caps in
-  `caps.ts`, every call logged in `ai_calls`). **Nothing streams yet**:
-  streaming has to pass web → API → services/ai, all on Vercel.
-- Memory: `lynx_facts` (source `chat` is already allowed), the facts task
-  (`facts_extract`), the API's `facts` module and the candidate's "What
-  Lynx knows" at `/app/profile`.
-- Jobs: `job_matches` and `opportunity_feed(...)` (the API's
-  `opportunities` module) hold each candidate's ranked jobs with reasons.
-- CV edits: the `cv_edit` task and the editor's proposal view
-  (`apps/web/src/components/cv/editor/proposal-view.tsx`) already show an
-  AI edit as a diff to accept or reject.
-- Practice interviews: the API's `interviews` module (3 practice
-  interviews a day) and `/app/interviews`. Live interviews are still
-  untested (no Gemini Live key): don't start real ones in tests.
-- Design: the skill has a "Lynx chat (Phase 7)" section in
-  `references/components.md`; follow it and add the built specs.
+- Consent: candidates choose "job alerts" and "newsletter" at onboarding and
+  in Settings (both off until ticked; `candidates.job_alerts`,
+  `candidates.newsletter`, each change logged in `consents`).
+- New matches: `job_matches` (ranked, with Lynx's reasons) and
+  `opportunity_feed(...)`; the jobs engine matches everyone daily after the
+  01:30 UTC run (`.github/workflows/jobs-ingest.yml`).
+- In-app notifications: the `notifications` table and the API's
+  `notifications` module say which events exist.
+- AI writing: add a task for the newsletter (`models.yaml` is protected),
+  with its prompt, cap and eval. NVIDIA's and Gemini's free tiers are small
+  (KL-20, KL-73), so a newsletter for everyone has to be spread out.
+- Design: the skill's "Email (Phase 8)" section and the Email surface rules.
+- Real inboxes: only synthetic accounts exist, so test emails must go to the
+  owner's address or Resend's test addresses, never to made-up ones.
 
 ## 7. Evals (policy AI-04)
 
 Every AI task has an eval in `services/ai/evals/` (synthetic data); results
 are committed in `evals/results/`. Current: cv_parse 1.0, facts_extract
-0.979, cv_edit 1.0, job_rerank 1.0, job_draft 0.958, interview_plan 0.988 (about 50 s a plan on MiniMax; job cases 1.0, 5.7), interview_score 1.0 (60-80 s a scorecard on MiniMax; the job case 1.0). Run one after any prompt or model change
+0.979, cv_edit 1.0, job_rerank 1.0, job_draft 0.938 (drafting and, from 7.4, rewriting), lynx_chat 0.981, lynx_grounding 0.986, lynx_tone 0.989, lynx_recruiter 0.988, interview_plan 0.988 (about 50 s a plan on MiniMax; job cases 1.0, 5.7), interview_score 1.0 (60-80 s a scorecard on MiniMax; the job case 1.0). Run one after any prompt or model change
 and commit the result; quotas are small, so run them one at a time. A new AI
 task (for example Phase 4's job-description drafting) needs its prompt file,
 a `models.yaml` entry (protected area) and an eval.
@@ -391,11 +393,20 @@ admin). Local data: about 12,000 company-board jobs with embeddings.
 - **The local dev servers:** `uvicorn --reload` on Windows kills Turborepo;
   `services/ai/dev.py` replaces it. If a Next.js page or layout doesn't
   pick up an edit, restart the dev server (it happened with a layout).
+- **An address changed in the browser breaks `router.refresh()`:** Lynx's page
+  sets `?chat=` with `history.replaceState`; a refresh then starts the page
+  again from the top. Refresh only the page behind the panel.
+- **GLM and tool arguments:** an optional argument gets left out, a nullable
+  one sometimes garbled; check arguments on the API's side and tell the model
+  everything that is wrong at once (KL-88).
+- **Canned tool results hide real faults.** Evals passed while the real search
+  found nothing (#111) and a rewrite added requirements (7.4): after a change
+  to Lynx, also try it in the app.
 - **Docker Desktop** may not be running after a restart: start
   `%LOCALAPPDATA%\Programs\DockerDesktop\Docker Desktop.exe`, wait, then
   `pnpm db:start` (run it again if the first try says the database is not
   ready).
-- **Windows shell:** long heredocs with quotes can be cut off; write
+- **Windows shell:** long heredocs with quotes can be cut off or refused; write
   scripts or files with the editor tool, then run them. Regex escapes in
   Python strings passed through bash get mangled (`\b`): put the script in
   a file. `rm -rf "$VAR/…"` is refused by a safety check: use
