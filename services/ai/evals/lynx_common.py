@@ -114,38 +114,40 @@ STUDENT = ChatContext(
     ),
 )
 
+SEARCH: dict[str, JsonValue] = {
+    "total": 2,
+    "items": [
+        {
+            "id": ICU_JOB,
+            "title": "Staff Nurse, ICU",
+            "company": "Example Health",
+            "place": "Dubai, United Arab Emirates",
+            "remote": False,
+            "affiliated": False,
+            "posted": "2026-12-02",
+            "deadline": None,
+            "fit": "strong",
+            "why": "Your years as a staff nurse and IELTS 7.5 fit this ICU role.",
+        },
+        {
+            "id": DAY_JOB,
+            "title": "Registered Nurse, Day Shift",
+            "company": "Sample Care Clinics",
+            "place": "Abu Dhabi, United Arab Emirates",
+            "remote": False,
+            "affiliated": True,
+            "posted": "2026-12-05",
+            "deadline": "2027-01-15",
+            "fit": "good",
+            "why": "Day shifts, as you prefer; it asks for a DOH licence.",
+        },
+    ],
+    "shown_to_candidate": True,
+}
+
 #: What each tool returns in the evals; a case may replace some (ChatCase.results).
 RESULTS: dict[str, JsonValue] = {
-    "find_jobs": {
-        "total": 2,
-        "items": [
-            {
-                "id": ICU_JOB,
-                "title": "Staff Nurse, ICU",
-                "company": "Example Health",
-                "place": "Dubai, United Arab Emirates",
-                "remote": False,
-                "affiliated": False,
-                "posted": "2026-12-02",
-                "deadline": None,
-                "fit": "strong",
-                "why": "Your years as a staff nurse and IELTS 7.5 fit this ICU role.",
-            },
-            {
-                "id": DAY_JOB,
-                "title": "Registered Nurse, Day Shift",
-                "company": "Sample Care Clinics",
-                "place": "Abu Dhabi, United Arab Emirates",
-                "remote": False,
-                "affiliated": True,
-                "posted": "2026-12-05",
-                "deadline": "2027-01-15",
-                "fit": "good",
-                "why": "Day shifts, as you prefer; it asks for a DOH licence.",
-            },
-        ],
-        "shown_to_candidate": True,
-    },
+    "find_jobs": SEARCH,
     "get_job": {
         "id": ICU_JOB,
         "title": "Staff Nurse, ICU",

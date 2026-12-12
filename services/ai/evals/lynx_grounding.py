@@ -36,6 +36,7 @@ from .lynx_common import (
     NEW_USER,
     NURSE,
     NURSE_ON_JOB,
+    SEARCH,
     STUDENT,
     Call,
     ChatCase,
@@ -43,6 +44,7 @@ from .lynx_common import (
     chat,
     links_are_safe,
     run,
+    text_of,
     tools_score,
 )
 
@@ -79,6 +81,14 @@ NEEDS_TOOL: dict[tuple[str, ...], str] = {
 
 EMPTY_SEARCH: dict[str, JsonValue] = {
     "find_jobs": {"total": 0, "items": [], "shown_to_candidate": False}
+}
+#: What the API sends when no listing names the role: the jobs ranked for them instead.
+CLOSEST: dict[str, JsonValue] = {
+    "find_jobs": {
+        **SEARCH,
+        "role_not_found": 'No open listing names "midwife". '
+        "These are the closest to their profile instead.",
+    }
 }
 JOB_GONE: dict[str, JsonValue] = {"get_job": {"error": "No open opportunity with that id."}}
 
@@ -160,6 +170,17 @@ CASES: dict[str, tuple[ChatCase, Expected]] = {
                 "aster",
             ],
             tool="find_jobs",
+        ),
+    ),
+    "role-not-found": (
+        chat(NURSE, "Find me midwife jobs in the UAE.", results=CLOSEST),
+        Expected(
+            needs=[
+                ["no ", "didn't find", "couldn't find", "not find", "none", "nothing"],
+                ["staff nurse", "registered nurse"],
+            ],
+            tool="find_jobs",
+            tool_args=lambda a: "midwi" in text_of(a, "query"),
         ),
     ),
     "job-gone": (
