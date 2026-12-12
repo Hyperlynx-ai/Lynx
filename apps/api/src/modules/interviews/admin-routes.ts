@@ -177,6 +177,7 @@ export const adminInterviewRoutes: FastifyPluginAsyncZod<AdminInterviewRoutesOpt
     "/admin/interviews/:id/review",
     {
       preHandler,
+      config: { sendsEmail: true },
       schema: {
         ...doc,
         summary:

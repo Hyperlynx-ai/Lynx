@@ -36,10 +36,28 @@ const EnvSchema = z.object({
    */
   INTERVIEW_CALLBACK_URL: z.url().optional(),
   /**
-   * Optional: Vercel Cron sends it to the daily jobs (deleting interview
-   * recordings after 30 days, 5.5). Without it the jobs answer 503.
+   * Optional: Vercel Cron sends it to the daily job (deleting interview
+   * recordings after 30 days, 5.5), GitHub Actions to the hourly email job
+   * (8.1). Without it the jobs answer 503.
    */
   CRON_SECRET: z.string().min(16).optional(),
+  /**
+   * Emails (Phase 8, ADR 0016). Nothing is sent until RESEND_API_KEY and
+   * EMAIL_LINK_SECRET are set; everything else works without them.
+   */
+  RESEND_API_KEY: z.string().min(1).optional(),
+  /** The sender, on the domain verified at Resend. */
+  EMAIL_FROM: z.string().min(3).default("Hyperlynx <no-reply@mail.hyperlynx.ai>"),
+  /** Signs the turn-off links in emails. Changing it breaks the links already sent. */
+  EMAIL_LINK_SECRET: z.string().min(32).optional(),
+  /** Comma-separated. Outside production nobody else gets an email. */
+  EMAIL_ONLY_TO: z.string().optional(),
+  /** Emails a day, below Resend's limit (free plan: 100, login emails included). */
+  EMAIL_DAILY_LIMIT: z.coerce.number().int().min(0).default(90),
+  /** The footer's postal address; job alerts and the newsletter need it. */
+  EMAIL_POSTAL_ADDRESS: z.string().min(1).optional(),
+  /** Optional: the website's address, for links in emails (default: by environment). */
+  WEB_URL: z.url().optional(),
   /** Set automatically by Vercel (this deployment, and the production domain). */
   VERCEL_URL: z.string().optional(),
   VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),

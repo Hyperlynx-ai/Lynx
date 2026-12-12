@@ -264,7 +264,7 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   for a role as one exact phrase. Limitations KL-71 to KL-88. A signed-in
   chat on production hasn't been tried by an agent: that is the owner's
   check.
-- **Next: Phase 8, emails.** See "Starting Phase 8" below.
+- **Phase 8, emails: 8.1 in progress.** See "Phase 8, in progress" below.
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
   (the owner tested the flow on production).
 - **Phase 4 — recruiter onboarding, jobs and applications**
@@ -288,42 +288,39 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   Phase 8's emails (in-app only for now: recommended); and pipeline view
   (stage columns with a table/list toggle).
 
-### Starting Phase 8
+### Phase 8, in progress
 
-Roadmap: 8.1 `feat/p8-email-infra` (Resend, React Email templates in
-`packages/emails`, unsubscribe links and a preferences page, a send log,
-Supabase's auth emails through Resend once the domain is verified), 8.2
-`feat/p8-job-alerts` (every 2 days: new top matches since the last alert,
-skipped when there is nothing new), 8.3 `feat/p8-newsletter` (weekly, written
-by AI for each candidate; an admin page with samples and the send log;
-evals). Done when alerts and newsletters go out on schedule.
+The owner's answers and the design are in
+[ADR 0016](decisions/0016-emails.md). 8.1 is being built on
+`feat/p8-email-infra` (no PR yet).
 
-**First, ask the owner the Phase 8 questions** (options with a
-recommendation, the recommended one first), then record the answers in a new
-ADR 0016 and the roadmap. Suggested questions (recommendation first):
+**Done and tested:** the database (`20261212180000_emails.sql`: queue and
+log, choices, daily summaries), the templates (`packages/emails`), the shared
+definitions (`packages/shared/src/emails.ts`) and the API
+(`apps/api/src/modules/emails/`: sender, signed links, choices, hourly job,
+admin routes; invites are emailed; marked routes send after answering).
 
-1. The sending domain: a subdomain only for email, for example
-   `mail.hyperlynx.ai` (its DNS records are added at the third-party
-   provider, and the old site isn't touched, KL-14) / a new domain / no
-   domain yet: build and test with Resend's test address, which only
-   delivers to the owner's own inbox.
-2. The provider and its limits: Resend's free plan (100 emails a day, 3,000
-   a month, checked 2026-12-12) with a daily cap in our code and the rest
-   sent the next day / Resend Pro ($20 a month for 50,000, no daily limit).
-3. What sends on schedule: GitHub Actions, like the jobs engine (ADR 0011) /
-   Vercel Cron, like the recording clean-up (one run a day on Hobby) /
-   Inngest, as the roadmap's 8.2 still says.
-4. Which events get an email right away: an application's new stage, an
-   invitation to apply, a company approved, an interview ready to review
-   (KL-33, KL-54, KL-68) / only job alerts and the newsletter for now.
-5. Job alerts: at 08:00 India time every second day, at most 5 jobs, only
-   for candidates who ticked the box / another time or number.
-6. The newsletter: which day, what is in it, and whether the owner approves
-   a sample before each send or only the first ones.
-7. Email confirmation at sign-up: turn it on as soon as the domain works
-   (KL-04, KL-29) / later.
-8. The postal address for the footer (the law asks for one in commercial
-   email), and the sender's name and reply-to address.
+**Left for 8.1:**
+
+1. Web: `/unsubscribe` (GET redirects to `/email-preferences`, POST is the
+   one-click standard), `/email-preferences?token=`, switches in Settings for
+   each role (the candidates' privacy form then leaves emails out), the
+   invite panel's "emailed" state, `/admin/emails` (status, previews in a
+   sandboxed iframe, "Send a test", log), and the newsletter wording in
+   `consents-form.tsx` without visa news (bump `CONSENT_TEXT_VERSION`).
+2. Login emails: `supabase/templates/` written by
+   `packages/emails/scripts/auth-templates.mjs` with `src/auth.tsx` (neither
+   exists yet, but `package.json` already names them), the `/auth/confirm`
+   page with one button, and "Send it again" after sign-up. Switching them on
+   (SMTP, templates, confirmations in `config.toml`) is a later PR, once the
+   domain works: a failing config push would block production migrations.
+3. `.github/workflows/emails.yml`: hourly `POST /cron/emails`, skipped with a
+   note while the `CRON_SECRET` repository secret is missing. `pnpm db:env`
+   should write `EMAIL_LINK_SECRET`.
+4. Route tests, browser tests, PRIV-03's new sentence (the owner approved it
+   for the PR), the design skill, infra/README (Resend, Cloudflare records,
+   secrets), limitations from KL-89, the full CI commands, the PR. Check on
+   the PR's preview that the deployed API loads `@lynx/emails`.
 
 **What already exists to build on:**
 

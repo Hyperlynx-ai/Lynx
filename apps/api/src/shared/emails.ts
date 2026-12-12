@@ -104,8 +104,8 @@ export const EMAIL_REASONS: Record<string, string> = {
   no_account: "The account is gone",
   too_old: "Waited more than 3 days",
   interrupted: "Stopped half-way",
-  daily_limit: "Resend's daily limit; tried again tomorrow",
-  retry: "Resend didn't take it; tried again soon",
+  daily_limit: "Today's limit is used up; sent tomorrow",
+  no_answer: "Resend didn't answer",
   gave_up: "Resend didn't take it after 5 tries",
   render_failed: "The email couldn't be written",
 }
