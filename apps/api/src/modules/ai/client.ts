@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { z } from "zod"
 
+import { readNdjson } from "../../shared/lynx.js"
 import { dailyCapFor } from "./caps.js"
 
 /** What services/ai reports with every task result (never personal data). */
@@ -13,6 +14,16 @@ export const AiUsage = z.object({
   cost_usd: z.number().nullable(),
 })
 export type AiUsage = z.infer<typeof AiUsage>
+
+/** One event of a streamed task (chunk 7.1): text as the model writes it. */
+export type AiStreamEvent = { type: "text"; delta: string }
+
+/** What services/ai streams, one JSON object per line. */
+const StreamLine = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("text"), delta: z.string() }),
+  z.object({ type: z.literal("done"), usage: AiUsage }),
+  z.object({ type: z.literal("error") }),
+])
 
 export class AiError extends Error {
   constructor(
@@ -79,8 +90,80 @@ export function createAiClient(options: AiClientOptions) {
     return count ?? 0
   }
 
+  /** Refuses the call (and logs it) when the user has used today's cap. */
+  async function checkCap(task: string, userId: string) {
+    if (!options.token) throw new AiError("not_configured", "AI_SERVICE_TOKEN is not set")
+    if ((await usedToday(userId, task)) >= dailyCapFor(task)) {
+      await log({ user_id: userId, task, status: "capped" })
+      throw new AiError("capped", `Daily limit reached for ${task}`)
+    }
+  }
+
   return {
     usedToday,
+
+    /**
+     * A streamed task (chunk 7.1): checks the cap, sends the request and
+     * resolves once services/ai answers, which it does when the model has
+     * written its first word (a model that fails before that is a 502, so a
+     * refusal here costs the person nothing). The events are the text as it
+     * arrives; the call is logged in ai_calls when the stream ends, and a
+     * stream that breaks off throws AiError("failed").
+     */
+    async stream(
+      task: string,
+      path: string,
+      body: unknown,
+      userId: string,
+      streamTimeoutMs = 150_000
+    ): Promise<AsyncGenerator<AiStreamEvent, void>> {
+      await checkCap(task, userId)
+      let res: Response
+      try {
+        res = await fetchImpl(`${base}${path}`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${options.token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(streamTimeoutMs),
+        })
+      } catch {
+        await log({ user_id: userId, task, status: "error", error_code: "unreachable" })
+        throw new AiError("failed", "The AI service didn't answer")
+      }
+      if (!res.ok || !res.body) {
+        await log({ user_id: userId, task, status: "error", error_code: `http_${res.status}` })
+        throw new AiError("failed", `The AI service answered ${res.status}`)
+      }
+      const lines = readNdjson(res.body)
+
+      return (async function* events() {
+        let finished = false
+        try {
+          for await (const raw of lines) {
+            const line = StreamLine.parse(raw)
+            if (line.type === "text") {
+              yield { type: "text" as const, delta: line.delta }
+            } else if (line.type === "done") {
+              finished = true
+              await log({ user_id: userId, task, status: "ok", usage: line.usage })
+              return
+            } else {
+              break
+            }
+          }
+        } catch {
+          // A broken line or a dropped connection: reported below.
+        } finally {
+          if (!finished) {
+            await log({ user_id: userId, task, status: "error", error_code: "stream_broken" })
+          }
+        }
+        throw new AiError("failed", "The AI service stopped halfway")
+      })()
+    },
 
     async call<T extends z.ZodTypeAny>(
       task: string,
@@ -89,11 +172,7 @@ export function createAiClient(options: AiClientOptions) {
       userId: string,
       schema: T
     ): Promise<z.infer<T>> {
-      if (!options.token) throw new AiError("not_configured", "AI_SERVICE_TOKEN is not set")
-      if ((await usedToday(userId, task)) >= dailyCapFor(task)) {
-        await log({ user_id: userId, task, status: "capped" })
-        throw new AiError("capped", `Daily limit reached for ${task}`)
-      }
+      await checkCap(task, userId)
 
       let res: Response
       try {

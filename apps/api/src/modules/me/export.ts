@@ -8,6 +8,7 @@ import type { CandidateStore } from "../candidates/store.js"
 import type { CvStore } from "../cvs/store.js"
 import { toFact } from "../facts/routes.js"
 import type { FactStore } from "../facts/store.js"
+import type { LynxStore } from "../lynx/store.js"
 
 const ErrorResponse = z.object({ error: z.string() })
 
@@ -24,6 +25,7 @@ const ExportResponse = z.object({
   consents: z.array(z.unknown()),
   cvs: z.array(z.unknown()),
   facts: z.array(z.unknown()),
+  lynxChats: z.array(z.unknown()),
 })
 
 type ExportOptions = {
@@ -33,6 +35,7 @@ type ExportOptions = {
   cvStoreFor: (request: FastifyRequest) => CvStore | undefined
   candidateStoreFor: (request: FastifyRequest) => CandidateStore | undefined
   factStoreFor: (request: FastifyRequest) => FactStore | undefined
+  lynxStore: LynxStore | undefined
 }
 
 /**
@@ -55,11 +58,11 @@ export const exportRoutes: FastifyPluginAsyncZod<ExportOptions> = async (app, op
       const cvs = options.cvStoreFor(request)
       const candidates = options.candidateStoreFor(request)
       const facts = options.factStoreFor(request)
-      if (!cvs || !candidates || !facts || !options.supabaseAdmin) {
+      if (!cvs || !candidates || !facts || !options.supabaseAdmin || !options.lynxStore) {
         return reply.code(503).send({ error: "database_not_configured" })
       }
       const user = request.user!
-      const [profile, candidate, consents, files, factRows] = await Promise.all([
+      const [profile, candidate, consents, files, factRows, chats] = await Promise.all([
         options.supabaseAdmin
           .from("profiles")
           .select("role, full_name")
@@ -69,6 +72,7 @@ export const exportRoutes: FastifyPluginAsyncZod<ExportOptions> = async (app, op
         candidates.listConsents(),
         cvs.listCvs(),
         facts.list(),
+        options.lynxStore.exportChats(user.id),
       ])
       if (profile.error) throw profile.error
 
@@ -117,6 +121,16 @@ export const exportRoutes: FastifyPluginAsyncZod<ExportOptions> = async (app, op
         })),
         cvs: cvExport,
         facts: factRows.map(toFact),
+        lynxChats: chats.map((chat) => ({
+          title: chat.title,
+          createdAt: chat.created_at,
+          messages: chat.messages.map((m) => ({
+            from: m.role === "user" ? "you" : "lynx",
+            text: m.content,
+            cards: m.cards,
+            at: m.created_at,
+          })),
+        })),
       }
     }
   )

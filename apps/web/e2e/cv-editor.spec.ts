@@ -34,7 +34,9 @@ test("CV editor: edit by hand, save a version, use it for matching", async ({ pa
   await expect(page.getByText("Backend engineer building payment APIs.")).toBeVisible()
 
   // Asking Lynx shows a suggestion (AI running) or a clear message (CI).
+  // Wait for the editor: the CV page has the floating Ask Lynx button too.
   await page.getByRole("link", { name: "Edit with Lynx" }).click()
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Edit your CV")
   await page.getByRole("button", { name: "Ask Lynx" }).first().click()
   await page.getByPlaceholder("e.g. Make the bullet points more specific").fill("Make it shorter")
   await page.getByRole("button", { name: "Ask", exact: true }).click()

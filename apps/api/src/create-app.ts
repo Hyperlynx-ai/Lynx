@@ -69,6 +69,8 @@ import {
 } from "./modules/candidate-profiles/store.js"
 import { createSupabasePostingStore, type PostingStore } from "./modules/postings/store.js"
 import { healthRoutes } from "./modules/health/routes.js"
+import { lynxRoutes } from "./modules/lynx/routes.js"
+import { createSupabaseLynxStore, type LynxStore } from "./modules/lynx/store.js"
 import { meRoutes } from "./modules/me/routes.js"
 
 /** Fastify options for this API (used by server.ts and buildApp). */
@@ -124,6 +126,8 @@ export type AppDeps = {
   searchStore?: SearchStore
   /** Full candidate profiles, shortlists and invitations (admin client; routes check the company). */
   profileStore?: CandidateProfileStore
+  /** Chats with Lynx (admin client; routes pass the signed-in user). */
+  lynxStore?: LynxStore
 }
 
 function defaultDeps(env: Env): AppDeps {
@@ -149,6 +153,7 @@ function defaultDeps(env: Env): AppDeps {
     snapshotFiles: supabaseAdmin ? createSupabaseSnapshotFiles(supabaseAdmin) : undefined,
     searchStore: supabaseAdmin ? createSupabaseSearchStore(supabaseAdmin) : undefined,
     profileStore: supabaseAdmin ? createSupabaseCandidateProfileStore(supabaseAdmin) : undefined,
+    lynxStore: supabaseAdmin ? createSupabaseLynxStore(supabaseAdmin) : undefined,
     liveKit:
       env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET
         ? createLiveKitGateway(env.LIVEKIT_URL, env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET)
@@ -213,6 +218,7 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     snapshotFiles,
     searchStore,
     profileStore,
+    lynxStore,
   } = deps ?? defaultDeps(env)
 
   app.setValidatorCompiler(validatorCompiler)
@@ -270,6 +276,15 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     cvStoreFor,
     candidateStoreFor,
     factStoreFor,
+    lynxStore,
+  })
+  await app.register(lynxRoutes, {
+    requireUser,
+    requireCandidate,
+    lynxStore,
+    candidateStoreFor,
+    factStoreFor,
+    aiClient,
   })
 
   await app.register(opportunityRoutes, {

@@ -13,6 +13,7 @@ import {
   testAuth,
   usage,
 } from "../../testing/helpers.js"
+import { memoryLynx } from "../../testing/lynx.js"
 import { AiError, type AiClient } from "../ai/client.js"
 
 let auth: Awaited<ReturnType<typeof testAuth>>
@@ -47,6 +48,7 @@ async function setup(ai = fakeAi()) {
     cvStoreFor: (r) => cvs.storeFor(r.user!.id),
     factStoreFor: (r) => facts.storeFor(r.user!.id),
     candidateStoreFor: (r) => candidates.storeFor(r.user!.id),
+    lynxStore: memoryLynx().store,
   })
   return { app, cvs, facts, ai }
 }
