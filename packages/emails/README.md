@@ -8,6 +8,10 @@ The emails Hyperlynx sends, as React components (ADR 0016).
 - `src/index.tsx`: `renderEmail(name, data, context)` gives the subject, the
   HTML and the same words as plain text.
 
+- `src/auth.tsx`: the login emails Supabase sends. After changing it or the
+  layout, run `pnpm --filter @lynx/emails auth`, which writes them to
+  `supabase/templates/` (a test fails when that is forgotten).
+
 `apps/api` sends them (`src/modules/emails/`). The deployed API can't load
 workspace TypeScript (KL-19), so this package is compiled to `dist/`: by
 `pnpm install`, by `pnpm build`, and while `pnpm dev` runs.
