@@ -25,7 +25,7 @@ export type EmailConfig = {
   linkSecret: string
   postalAddress: string | null
   dailyLimit: number
-  /** Outside production, the only addresses that get anything. Null: anyone. */
+  /** The only addresses that get anything. Null (EMAIL_ONLY_TO=*): anyone confirmed. */
   onlyTo: string[] | null
 }
 
@@ -54,8 +54,10 @@ export function emailConfig(env: Env): EmailConfig | null {
     linkSecret: env.EMAIL_LINK_SECRET,
     postalAddress: env.EMAIL_POSTAL_ADDRESS ?? null,
     dailyLimit: env.EMAIL_DAILY_LIMIT,
-    // Staging and local accounts are made up: only listed addresses.
-    onlyTo: env.VERCEL_ENV === "production" && !listed.length ? null : listed,
+    // Nobody by default. While sign-ups aren't confirmed, Supabase marks every
+    // address as confirmed, so a typed-in stranger's address would get emails
+    // (KL-29); staging and local accounts are made up anyway.
+    onlyTo: listed.includes("*") ? null : listed,
   }
 }
 

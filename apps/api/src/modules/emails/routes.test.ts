@@ -34,7 +34,7 @@ async function setup({ configured = true, limit = 90 } = {}) {
     readEnv({
       NODE_ENV: "test",
       AI_SERVICE_URL: "http://ai.test",
-      VERCEL_ENV: "production",
+      EMAIL_ONLY_TO: "*",
       WEB_URL: "https://web.hyperlynx.ai",
       EMAIL_LINK_SECRET: LINK_SECRET,
       EMAIL_DAILY_LIMIT: String(limit),

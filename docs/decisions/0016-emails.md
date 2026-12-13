@@ -87,9 +87,13 @@ Vercel's Hobby plan runs a Cron job once a day. It calls `POST /cron/emails`
 with `CRON_SECRET`. The daily summaries are due from 09:00 India time and are
 created by the first run after that, so a late run only delays them.
 
-**Who never gets an email:** unconfirmed addresses, addresses on reserved test
-domains (`.test`, `.example`, `example.com`), and outside production anyone
-not listed in `EMAIL_ONLY_TO`. Every synthetic account is on such a domain.
+**Who never gets an email:** addresses on reserved test domains (`.test`,
+`.example`, `example.com`), where every synthetic account is; unconfirmed
+addresses; and anyone not listed in `EMAIL_ONLY_TO`. While confirmation is off,
+Supabase marks every address as confirmed at sign-up, so anyone could type a
+stranger's address and have us email them. So the list is empty by default, in
+production too. `*` opens it to everyone with a confirmed address, after
+confirmation is switched on.
 
 **An email holds as little as possible.** Recruiters get the number of new
 applicants per job, never names: an inbox is outside "delete my data" and

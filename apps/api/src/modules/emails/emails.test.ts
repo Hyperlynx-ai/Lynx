@@ -1,9 +1,16 @@
 import { describe, expect, it, vi } from "vitest"
 
+import { readEnv } from "../../env.js"
 import { memoryEmails } from "../../testing/emails.js"
 import { readEmailLink, signEmailLink } from "./links.js"
 import type { Message, SendResult } from "./resend.js"
-import { blockedAddress, createEmailer, type EmailConfig, indiaDay } from "./service.js"
+import {
+  blockedAddress,
+  createEmailer,
+  emailConfig,
+  type EmailConfig,
+  indiaDay,
+} from "./service.js"
 import type { ClaimedEmail } from "./store.js"
 
 const SECRET = "s".repeat(32)
@@ -116,6 +123,25 @@ it("refuses links we didn't sign", () => {
   expect(readEmailLink(SECRET, token.replace("job_alerts", "newsletter"))).toBeNull()
   expect(readEmailLink("x".repeat(32), token)).toBeNull()
   expect(readEmailLink(SECRET, "nonsense")).toBeNull()
+})
+
+it("sends to nobody until addresses are listed, in production too", () => {
+  const onlyTo = (value?: string) =>
+    emailConfig(
+      readEnv({
+        NODE_ENV: "test",
+        VERCEL_ENV: "production",
+        RESEND_API_KEY: "re_test",
+        EMAIL_LINK_SECRET: SECRET,
+        ...(value === undefined ? {} : { EMAIL_ONLY_TO: value }),
+      })
+    )!.onlyTo
+  expect(onlyTo()).toEqual([])
+  expect(onlyTo("Owner@hyperlynx.ai, b@hyperlynx.ai")).toEqual([
+    "owner@hyperlynx.ai",
+    "b@hyperlynx.ai",
+  ])
+  expect(onlyTo("*")).toBeNull()
 })
 
 it("knows reserved test domains and the morning in India", () => {

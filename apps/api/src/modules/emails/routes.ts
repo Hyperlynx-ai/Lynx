@@ -218,7 +218,7 @@ export const emailRoutes: FastifyPluginAsyncZod<EmailRoutesOptions> = async (
                 from: z.string(),
                 dailyLimit: z.number(),
                 usedToday: z.number(),
-                /** Outside production: how many addresses may get emails. */
+                /** How many addresses may get emails; null: everyone with a confirmed one. */
                 onlyTo: z.number().nullable(),
                 postalAddress: z.boolean(),
               })

@@ -50,7 +50,11 @@ const EnvSchema = z.object({
   EMAIL_FROM: z.string().min(3).default("Hyperlynx <no-reply@mail.hyperlynx.ai>"),
   /** Signs the turn-off links in emails. Changing it breaks the links already sent. */
   EMAIL_LINK_SECRET: z.string().min(32).optional(),
-  /** Comma-separated. Outside production nobody else gets an email. */
+  /**
+   * The addresses that may get emails, comma-separated; nobody else does.
+   * `*`: everyone with a confirmed address, for production once sign-ups
+   * confirm theirs (KL-29).
+   */
   EMAIL_ONLY_TO: z.string().optional(),
   /** Emails a day, below Resend's limit (free plan: 100, login emails included). */
   EMAIL_DAILY_LIMIT: z.coerce.number().int().min(0).default(90),

@@ -97,7 +97,7 @@ export const EMAIL_REASONS: Record<string, string> = {
   turned_off: "The person turned these emails off",
   unconfirmed: "The address isn't confirmed",
   test_address: "A test address",
-  not_allowed: "Not on this environment's list of allowed addresses",
+  not_allowed: "Not on the list of allowed addresses",
   no_account: "The account is gone",
   too_old: "Waited more than 3 days",
   interrupted: "Stopped half-way",

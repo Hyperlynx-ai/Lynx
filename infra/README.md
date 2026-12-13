@@ -46,7 +46,7 @@ DNS), so new DNS records (e.g. for email sending) are added there.
 | `lynx-api` | `CRON_SECRET` | production | at least 16 random characters; Vercel sends it to the daily Cron job (`apps/api/vercel.json`, `GET /cron/recordings`) that deletes interview recordings after 30 days (5.5). Without it the job answers 503 and nothing is deleted. Vercel runs Cron jobs on production only. GitHub sends the same value to `POST /cron/emails` every hour (8.1), so it is also a repository secret |
 | `lynx-api` | `RESEND_API_KEY` | production (and preview, to test there) | sends emails (8.1); without it nothing is sent |
 | `lynx-api` | `EMAIL_LINK_SECRET` | production, preview (different values) | at least 32 random characters; signs the turn-off links. Changing it breaks the links in emails already sent |
-| `lynx-api` | `EMAIL_ONLY_TO` | preview | comma-separated addresses that may get emails outside production; nobody else does |
+| `lynx-api` | `EMAIL_ONLY_TO` | production, preview | comma-separated addresses that may get emails; without it nobody does. `*` (production, only once sign-ups confirm their address): everyone with a confirmed one |
 | `lynx-api` | `EMAIL_POSTAL_ADDRESS` | production, preview | the footer's postal address; job alerts and the newsletter need it (8.2, 8.3) |
 
 `S=sujaan-bhattacharyyas-projects`, then:
@@ -121,8 +121,8 @@ Switching it on (owner, once):
    vercel env add RESEND_API_KEY --environment production --scope sujaan-bhattacharyyas-projects --project lynx-api --sensitive
    ```
 
-   Repeat it for `EMAIL_LINK_SECRET`, `EMAIL_POSTAL_ADDRESS` and
-   `CRON_SECRET` (first remove the old one: the same command with `rm`
+   Repeat it for `EMAIL_LINK_SECRET`, `EMAIL_ONLY_TO` (your own address for
+   now), `EMAIL_POSTAL_ADDRESS` and `CRON_SECRET` (first remove the old one: the same command with `rm`
    instead of `add`, without `--sensitive`), then:
 
    ```powershell
@@ -138,6 +138,8 @@ Switching it on (owner, once):
    (`supabase/templates/`), and turns on email confirmation. It is separate
    because `supabase config push` fails without that secret, which would also
    stop production migrations.
+7. Once a new sign-up has to confirm its address, set `EMAIL_ONLY_TO` to `*` and
+   redeploy: from then on everyone gets their emails.
 
 ### Vercel quirks (keep these or deployments break)
 

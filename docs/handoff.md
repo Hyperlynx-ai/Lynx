@@ -318,6 +318,7 @@ The owner's answers and the design are in
 `email_sent`, and `enable_confirmations = true` under the two remotes only (the
 browser tests sign up without confirming); and that secret in
 `db-migrate.yml`. Both templates were tested locally with Mailpit.
+Then `EMAIL_ONLY_TO=*` in production opens emails to everyone (KL-29).
 
 **Next: 8.2 job alerts, then 8.3 the newsletter** (a new kind each in
 `EMAIL_KINDS` and the table's check, priority 2 and 3, the switches exist).
