@@ -44,6 +44,11 @@ src/
   key is only for what users can't do themselves (ADR 0010).
 - AI calls go through `aiClient.call(task, ...)`: it enforces the daily cap
   (`modules/ai/caps.ts`) and logs every call in `ai_calls`.
+- Emails (ADR 0016): the database queues one when a notification of an
+  emailed kind is added. A route that causes such a notification sets
+  `config: { sendsEmail: true }`, and it goes out after the answer. Never call
+  Resend elsewhere; templates live in `packages/emails`, kinds and switches in
+  `packages/shared/src/emails.ts`.
 - Calls to `services/ai` send `Authorization: Bearer ${AI_SERVICE_TOKEN}`.
 - New environment variables go in `src/env.ts` and `.env.example`.
 - Tests never call real external services (policy TEST-03): stub `fetch`.
