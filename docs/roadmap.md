@@ -391,7 +391,7 @@ Decisions: [ADR 0016](decisions/0016-emails.md) (the owner's answers,
 
 | Chunk | Branch | What | Status |
 |---|---|---|---|
-| 8.1 | `feat/p8-email-infra` | Resend + React Email templates in the design language (`packages/emails`). Event emails for candidates, recruiters and admins. Unsubscribe links and preferences. A queue that is also the send log, with an admin page (previews, test emails). Login emails and confirming an address, switched on once the domain is verified. | In progress |
+| 8.1 | `feat/p8-email-infra` | Resend + React Email templates in the design language (`packages/emails`). Event emails for candidates, recruiters and admins. Unsubscribe links and preferences. A queue that is also the send log, with an admin page (previews, test emails). Login emails and confirming an address, switched on once the domain is verified. | In review |
 | 8.2 | `feat/p8-job-alerts` | Every 2 days at 09:00 India time: up to 5 new top matches since the last alert; skipped when there is nothing new. Sent by the hourly GitHub Actions job. | |
 | 8.3 | `feat/p8-newsletter` | Tuesdays at 09:00 India time, written by AI for each candidate: their best new jobs, one CV or interview tip based on their gaps, and the owner's platform note. No visa news. Sent automatically; the admin page shows samples. Evals. | |
 

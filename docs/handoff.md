@@ -264,7 +264,8 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   for a role as one exact phrase. Limitations KL-71 to KL-88. A signed-in
   chat on production hasn't been tried by an agent: that is the owner's
   check.
-- **Phase 8, emails: 8.1 in progress.** See "Phase 8, in progress" below.
+- **Phase 8, emails: 8.1 in review, 8.2 and 8.3 to build.** See "Phase 8, in
+  progress" below.
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
   (the owner tested the flow on production).
 - **Phase 4 — recruiter onboarding, jobs and applications**
@@ -291,36 +292,35 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
 ### Phase 8, in progress
 
 The owner's answers and the design are in
-[ADR 0016](decisions/0016-emails.md). 8.1 is being built on
-`feat/p8-email-infra` (no PR yet).
+[ADR 0016](decisions/0016-emails.md).
 
-**Done and tested:** the database (`20261212180000_emails.sql`: queue and
-log, choices, daily summaries), the templates (`packages/emails`), the shared
-definitions (`packages/shared/src/emails.ts`) and the API
-(`apps/api/src/modules/emails/`: sender, signed links, choices, hourly job,
-admin routes; invites are emailed; marked routes send after answering).
+**8.1, email infrastructure: built, in review** (`feat/p8-email-infra`).
 
-**Left for 8.1:**
+- **Database:** `20261212180000_emails.sql`: `emails` (queue and log, filled
+  by a trigger on `notifications`), `email_preferences`, the functions that
+  claim, start and queue the daily summaries.
+- **Templates:** `packages/emails`, compiled on install; `renderEmail(kind,
+  data, context)`. Kinds, switches and reasons: `packages/shared/src/emails.ts`.
+- **API:** `apps/api/src/modules/emails/`. Routes with
+  `config: { sendsEmail: true }` send after answering (`lib/background.ts`);
+  `.github/workflows/emails.yml` calls `POST /cron/emails` every hour.
+- **Web:** switches in Settings ("Your emails"), `/unsubscribe` and
+  `/email-preferences` (signed links, no sign-in), `/admin/emails`
+  (previews, test, log), `/auth/confirm` (one button, for login emails).
+- **Nothing is sent** until the owner has done `infra/README.md`, "Emails".
+  To try sending without Resend, start the API with a `fetch` that answers for
+  `api.resend.com`, and list made-up addresses in `EMAIL_ONLY_TO`.
 
-1. Web: `/unsubscribe` (GET redirects to `/email-preferences`, POST is the
-   one-click standard), `/email-preferences?token=`, switches in Settings for
-   each role (the candidates' privacy form then leaves emails out), the
-   invite panel's "emailed" state, `/admin/emails` (status, previews in a
-   sandboxed iframe, "Send a test", log), and the newsletter wording in
-   `consents-form.tsx` without visa news (bump `CONSENT_TEXT_VERSION`).
-2. Login emails: `supabase/templates/` written by
-   `packages/emails/scripts/auth-templates.mjs` with `src/auth.tsx` (neither
-   exists yet, but `package.json` already names them), the `/auth/confirm`
-   page with one button, and "Send it again" after sign-up. Switching them on
-   (SMTP, templates, confirmations in `config.toml`) is a later PR, once the
-   domain works: a failing config push would block production migrations.
-3. `.github/workflows/emails.yml`: hourly `POST /cron/emails`, skipped with a
-   note while the `CRON_SECRET` repository secret is missing. `pnpm db:env`
-   should write `EMAIL_LINK_SECRET`.
-4. Route tests, browser tests, PRIV-03's new sentence (the owner approved it
-   for the PR), the design skill, infra/README (Resend, Cloudflare records,
-   secrets), limitations from KL-89, the full CI commands, the PR. Check on
-   the PR's preview that the deployed API loads `@lynx/emails`.
+**After the owner's setup, a small PR:** in `supabase/config.toml`, SMTP
+(`[auth.email.smtp]`, password `env(RESEND_API_KEY)`), the two templates
+(`[auth.email.template.confirmation]` "Confirm your email",
+`[auth.email.template.recovery]` "Choose a new password"), a higher
+`email_sent`, and `enable_confirmations = true` under the two remotes only (the
+browser tests sign up without confirming); and that secret in
+`db-migrate.yml`. Both templates were tested locally with Mailpit.
+
+**Next: 8.2 job alerts, then 8.3 the newsletter** (a new kind each in
+`EMAIL_KINDS` and the table's check, priority 2 and 3, the switches exist).
 
 **What already exists to build on:**
 

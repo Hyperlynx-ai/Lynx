@@ -58,6 +58,7 @@ to fill in the Supabase values automatically. Ask the owner for anything else.
 | `services/interview-agent` | Voice and video interview agent (Phase 5) |
 | `packages/ui` | Design system: tokens and components (void-terminal-glass) |
 | `packages/types` | Typed API contracts generated from OpenAPI |
+| `packages/emails` | Email templates (React), compiled for the API |
 | `packages/shared` | Small helpers shared by web and API (e.g. free email domains) |
 | `packages/db` | Database schema mirror for TypeScript (Drizzle) |
 | `packages/config` | Shared TypeScript and ESLint config |

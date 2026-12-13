@@ -106,8 +106,8 @@ Hyperlynx to email strangers at a company they don't belong to. The link is
 still shown for copying, and it is sent at once and never queued: the database
 keeps only its hash.
 
-**Login emails** (confirm, reset, change of address) use the same design and
-are written to `supabase/templates/` by a script. Their links open a page with
+**Login emails** (confirm an address, reset a password) use the same design
+and are written to `supabase/templates/` by a script. Their links open a page with
 one button instead of signing in at once, so scanners of company mailboxes
 don't use up the link, and they work on another device. They are switched on
 with the domain, in a small PR of their own.
