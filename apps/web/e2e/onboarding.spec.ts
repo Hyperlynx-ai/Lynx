@@ -38,6 +38,12 @@ test("a new candidate completes onboarding and lands on home", async ({ page }) 
 
   // The choices are editable in Settings.
   await page.goto("/app/settings")
-  await expect(page.getByLabel("Email me matching jobs every 2 days")).toBeChecked()
-  await expect(page.getByLabel("Send me the weekly newsletter")).not.toBeChecked()
+  await expect(page.getByRole("switch", { name: "Matching jobs every 2 days" })).toBeChecked()
+  await expect(page.getByRole("switch", { name: "The weekly newsletter" })).not.toBeChecked()
+
+  // Saving who sees the profile leaves the emails as they are.
+  await page.getByRole("button", { name: "Save choices" }).click()
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole("switch", { name: "Matching jobs every 2 days" })).toBeChecked()
 })

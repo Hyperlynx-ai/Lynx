@@ -63,21 +63,59 @@ export async function onboardedCandidate(page: Page, name: string, label: string
   return email
 }
 
-/** Supabase client with the local stack's secret key (from apps/api/.env.local). */
-async function localAdminClient() {
+/** apps/api/.env.local, written by `pnpm db:env`. */
+async function localApiEnv(): Promise<Record<string, string>> {
   const { readFileSync } = await import("node:fs")
   const { join } = await import("node:path")
-  const { createClient } = await import("@supabase/supabase-js")
   const root = join(import.meta.dirname, "..", "..", "..")
-  const env = Object.fromEntries(
+  return Object.fromEntries(
     readFileSync(join(root, "apps", "api", ".env.local"), "utf8")
       .split(/\r?\n/)
       .filter((line) => line.includes("="))
       .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)])
   )
+}
+
+/** Supabase client with the local stack's secret key. */
+async function localAdminClient() {
+  const { createClient } = await import("@supabase/supabase-js")
+  const env = await localApiEnv()
   return createClient(env.SUPABASE_URL!, env.SUPABASE_SECRET_KEY!, {
     auth: { persistSession: false },
   })
+}
+
+/** The turn-off link our emails carry for a test user (apps/api emails/links.ts). */
+export async function emailTurnOffPath(email: string, category: string) {
+  const { createHmac } = await import("node:crypto")
+  const { EMAIL_LINK_SECRET } = await localApiEnv()
+  const admin = await localAdminClient()
+  const { data } = await admin.auth.admin.listUsers({ perPage: 1000 })
+  const user = data.users.find((u) => u.email === email)
+  if (!user) throw new Error(`no user ${email}`)
+  const signature = createHmac("sha256", EMAIL_LINK_SECRET!)
+    .update(`email-link:v1:${user.id}:${category}`)
+    .digest("base64url")
+  return `/unsubscribe?token=${user.id}.${category}.${signature}`
+}
+
+/** The first link to the website's login emails in the newest local mail for `email`. */
+export async function loginEmailLink(email: string): Promise<string> {
+  let link: string | undefined
+  await expect(async () => {
+    const found = await fetch(
+      `http://127.0.0.1:54324/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`
+    ).then((r) => r.json() as Promise<{ messages: { ID: string }[] }>)
+    expect(found.messages.length).toBeGreaterThan(0)
+    const mail = await fetch(`http://127.0.0.1:54324/api/v1/message/${found.messages[0]!.ID}`).then(
+      (r) => r.json() as Promise<{ HTML: string }>
+    )
+    link = [...mail.HTML.matchAll(/href="([^"]+)"/g)]
+      .map((m) => m[1]!.replaceAll("&amp;", "&"))
+      .find((href) => href.includes("token"))
+    expect(link).toBeTruthy()
+  }).toPass({ timeout: 15_000 })
+  return link!
 }
 
 /** Gives a test user the admin role in the local database. */

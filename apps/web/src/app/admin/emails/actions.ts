@@ -1,0 +1,19 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+
+import type { EmailKind } from "@lynx/shared/emails"
+
+import { apiFetchAsUser } from "@/lib/api/server"
+
+/** Sends one email with made-up data to the signed-in admin's own address. */
+export async function sendTestEmail(kind: EmailKind): Promise<{ to: string } | { error: string }> {
+  const res = await apiFetchAsUser("/admin/emails/test", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind }),
+  })
+  revalidatePath("/admin/emails")
+  const data = (await res.json().catch(() => null)) as { to?: string; error?: string } | null
+  return res.ok && data?.to ? { to: data.to } : { error: data?.error ?? `http_${res.status}` }
+}

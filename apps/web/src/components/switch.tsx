@@ -1,9 +1,11 @@
 import { cn } from "@lynx/ui/lib/utils"
 
-/** The admin console's on/off switch (mint when on). */
+/** An on/off switch that takes effect at once (mint when on). */
 export function Switch(props: {
   checked: boolean
   label: string
+  /** Id of the text that explains it. */
+  describedBy?: string
   disabled?: boolean
   onClick: () => void
 }) {
@@ -13,6 +15,7 @@ export function Switch(props: {
       role="switch"
       aria-checked={props.checked}
       aria-label={props.label}
+      aria-describedby={props.describedBy}
       disabled={props.disabled}
       onClick={props.onClick}
       className={cn(

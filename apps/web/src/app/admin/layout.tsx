@@ -7,6 +7,7 @@ const nav = [
   { href: "/admin/interviews", label: "Interviews" },
   { href: "/admin/sources", label: "Job sources" },
   { href: "/admin/companies", label: "Company boards" },
+  { href: "/admin/emails", label: "Emails" },
 ]
 
 /** Admin console: only signed-in admins get past this layout. */

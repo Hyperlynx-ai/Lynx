@@ -35,7 +35,7 @@ function Notice({ tone = "info", title, children, className }: NoticeProps) {
       >
         {marker[tone]}
       </span>
-      <div className="flex flex-col gap-1">
+      <div className="flex min-w-0 flex-col gap-1 [overflow-wrap:anywhere]">
         {title ? <p className="text-label text-text-primary">{title}</p> : null}
         {children ? <div className="text-body text-text-secondary">{children}</div> : null}
       </div>

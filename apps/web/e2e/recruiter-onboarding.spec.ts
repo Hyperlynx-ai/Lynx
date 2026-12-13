@@ -44,12 +44,12 @@ test.describe("recruiter onboarding", () => {
     const { domain } = await recruiterWithCompany(page, "Grace Hopper", "Compilers Inc")
     await page.goto("/recruiter/company")
     await page.getByLabel("Colleague's work email").fill(`someone@other-${domain}`)
-    await page.getByRole("button", { name: "Create invite link" }).click()
+    await page.getByRole("button", { name: "Invite colleague" }).click()
     await expect(page.getByText(`Invite colleagues with an @${domain} email.`)).toBeVisible()
 
     const colleague = testEmail("bo", domain)
     await page.getByLabel("Colleague's work email").fill(colleague)
-    await page.getByRole("button", { name: "Create invite link" }).click()
+    await page.getByRole("button", { name: "Invite colleague" }).click()
     const link = await page
       .locator("code")
       .filter({ hasText: "/recruiter/join?token=" })
