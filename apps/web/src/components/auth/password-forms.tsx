@@ -9,6 +9,7 @@ import { Field } from "@lynx/ui/components/field"
 import { Input } from "@lynx/ui/components/input"
 import { Notice } from "@lynx/ui/components/notice"
 
+import { confirmUrl } from "@/lib/auth/redirect"
 import { createClient } from "@/lib/supabase/client"
 
 import { authErrorMessage, PASSWORD_HINT } from "./messages"
@@ -28,10 +29,8 @@ export function ForgotPasswordForm() {
     const email = String(new FormData(event.currentTarget).get("email") ?? "").trim()
     setPending(true)
     setError(null)
-    const callback = new URL("/auth/callback", window.location.origin)
-    callback.searchParams.set("next", "/reset-password")
     const { error: resetError } = await createClient().auth.resetPasswordForEmail(email, {
-      redirectTo: callback.toString(),
+      redirectTo: confirmUrl(window.location.origin, { next: "/reset-password" }),
     })
     setPending(false)
     if (resetError && resetError.code?.startsWith("over_")) {

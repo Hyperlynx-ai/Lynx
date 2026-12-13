@@ -13,6 +13,7 @@ import { createClient } from "@/lib/supabase/client"
 
 import { GoogleButton, OrDivider } from "./google-button"
 import { authErrorMessage } from "./messages"
+import { ResendConfirmation } from "./resend-confirmation"
 
 type LoginFormProps = {
   expect: "candidate" | "recruiter"
@@ -24,20 +25,25 @@ type LoginFormProps = {
 export function LoginForm({ expect, next, signupHref }: LoginFormProps) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
+  /** The address that still has to be confirmed. */
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
+    const email = String(form.get("email") ?? "").trim()
     setPending(true)
     setError(null)
+    setUnconfirmed(null)
     const { error: signInError } = await createClient().auth.signInWithPassword({
-      email: String(form.get("email") ?? "").trim(),
+      email,
       password: String(form.get("password") ?? ""),
     })
     if (signInError) {
       setPending(false)
       setError(authErrorMessage(signInError))
+      if (signInError.code === "email_not_confirmed") setUnconfirmed(email)
       return
     }
     const target = new URLSearchParams({ expect })
@@ -68,6 +74,7 @@ export function LoginForm({ expect, next, signupHref }: LoginFormProps) {
           {pending ? "Logging in…" : "Log in"}
         </Button>
       </form>
+      {unconfirmed ? <ResendConfirmation email={unconfirmed} role={expect} next={next} /> : null}
       <div className="flex flex-wrap justify-between gap-gap-sm text-body">
         <Link href="/forgot-password" className="text-text-secondary hover:text-text-primary">
           Forgot your password?
