@@ -33,3 +33,22 @@ export function continuePath(params: URLSearchParams): string {
   const query = out.toString()
   return `/auth/continue${query ? `?${query}` : ""}`
 }
+
+/** The login emails we send a link in: confirming an address, a new password. */
+export type EmailLinkType = "email" | "recovery"
+
+export const isEmailLinkType = (type: unknown): type is EmailLinkType =>
+  type === "email" || type === "recovery"
+
+/**
+ * Where the link in a login email leads: /auth/confirm on this site. Needs at
+ * least one hint: the email's template adds the token to the query string
+ * (packages/emails/src/auth.tsx).
+ */
+export function confirmUrl(
+  origin: string,
+  hints: { expect: string; next?: string } | { next: string }
+): string {
+  const given = Object.entries(hints).filter(([, value]) => value)
+  return `${origin}/auth/confirm?${new URLSearchParams(given)}`
+}

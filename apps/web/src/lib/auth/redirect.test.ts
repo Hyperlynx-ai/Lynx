@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { continuePath, safeNext } from "./redirect"
+import { confirmUrl, continuePath, safeNext } from "./redirect"
 
 describe("continuePath", () => {
   it("keeps the recruiter claim from a Google sign-up", () => {
@@ -30,5 +30,16 @@ describe("safeNext", () => {
     expect(safeNext("/app/cv", "/app")).toBe("/app/cv")
     expect(safeNext("https://evil.example", "/app")).toBe("/app")
     expect(safeNext("//evil.example", "/app")).toBe("/app")
+  })
+})
+
+describe("confirmUrl", () => {
+  it("always has a query string for the email's template to add to", () => {
+    expect(confirmUrl("https://x.test", { expect: "candidate", next: undefined })).toBe(
+      "https://x.test/auth/confirm?expect=candidate"
+    )
+    expect(confirmUrl("https://x.test", { next: "/reset-password" })).toBe(
+      "https://x.test/auth/confirm?next=%2Freset-password"
+    )
   })
 })

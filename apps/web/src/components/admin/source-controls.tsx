@@ -6,7 +6,7 @@ import { useState, useTransition } from "react"
 import { Button } from "@lynx/ui/components/button"
 
 import { requestSourceRun, setSourceEnabled } from "@/app/admin/sources/actions"
-import { Switch } from "@/components/admin/switch"
+import { Switch } from "@/components/switch"
 
 /** On/off switch and "Run now" for one job source. */
 export function SourceControls(props: {

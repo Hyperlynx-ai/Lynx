@@ -34,13 +34,13 @@ export async function updateCompany(input: CompanyInput) {
   return call("/recruiter/company", "PATCH", input)
 }
 
-/** Create an invite link; the token comes back once. */
+/** Invite a colleague; the token comes back once. `emailed` false: send them the link yourself. */
 export async function createInvite(email: string) {
-  return call<{ token: string; invite: { id: string; email: string; expiresAt: string } }>(
-    "/recruiter/company/invites",
-    "POST",
-    { email }
-  )
+  return call<{
+    token: string
+    emailed: boolean
+    invite: { id: string; email: string; expiresAt: string }
+  }>("/recruiter/company/invites", "POST", { email })
 }
 
 export async function revokeInvite(inviteId: string) {

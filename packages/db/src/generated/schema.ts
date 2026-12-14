@@ -4,11 +4,46 @@ import { authUsers } from "drizzle-orm/supabase"
 export const usersInAuth = authUsers
 const users = authUsers
 
-import { pgTable, index, foreignKey, unique, pgPolicy, check, uuid, text, timestamp, jsonb, bigint, integer, numeric, boolean, date, uniqueIndex, smallint, primaryKey, real, pgEnum, halfvec } from "drizzle-orm/pg-core"
+import { pgTable, index, foreignKey, unique, check, uuid, text, smallint, jsonb, timestamp, pgPolicy, bigint, integer, numeric, boolean, date, uniqueIndex, primaryKey, real, pgEnum, halfvec } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 export const appRole = pgEnum("app_role", ['candidate', 'recruiter', 'admin'])
 
+
+export const emails = pgTable("emails", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id"),
+	kind: text().notNull(),
+	dedupeKey: text("dedupe_key").notNull(),
+	priority: smallint().default(0).notNull(),
+	data: jsonb().default({}).notNull(),
+	status: text().default('queued').notNull(),
+	reason: text(),
+	attempts: smallint().default(0).notNull(),
+	sendAfter: timestamp("send_after", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	claimedAt: timestamp("claimed_at", { withTimezone: true, mode: 'string' }),
+	sentAt: timestamp("sent_at", { withTimezone: true, mode: 'string' }),
+	providerId: text("provider_id"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("emails_created").using("btree", table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
+	index("emails_queue").using("btree", table.priority.asc().nullsLast().op("timestamptz_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = 'queued'::text)`),
+	index("emails_sent").using("btree", table.sentAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = 'sent'::text)`),
+	index("emails_user").using("btree", table.userId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [users.id],
+			name: "emails_user_id_fkey"
+		}).onDelete("cascade"),
+	unique("emails_dedupe_key_key").on(table.dedupeKey),
+	check("emails_data_check", sql`jsonb_typeof(data) = 'object'::text`),
+	check("emails_dedupe_key_check", sql`(char_length(dedupe_key) >= 1) AND (char_length(dedupe_key) <= 200)`),
+	check("emails_kind_check", sql`kind = ANY (ARRAY['application_status'::text, 'job_invite'::text, 'interview_reviewed'::text, 'company_approved'::text, 'company_rejected'::text, 'colleague_invite'::text, 'applicant_digest'::text, 'review_digest'::text, 'test'::text])`),
+	check("emails_priority_check", sql`(priority >= 0) AND (priority <= 9)`),
+	check("emails_provider_id_check", sql`char_length(provider_id) <= 100`),
+	check("emails_reason_check", sql`reason ~ '^[a-z0-9_]{1,80}$'::text`),
+	check("emails_status_check", sql`status = ANY (ARRAY['queued'::text, 'sending'::text, 'sent'::text, 'skipped'::text, 'failed'::text])`),
+]);
 
 export const lynxChats = pgTable("lynx_chats", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
@@ -182,7 +217,7 @@ export const consents = pgTable("consents", {
 		}).onDelete("cascade"),
 	pgPolicy("consents: add own", { as: "permissive", for: "insert", to: ["authenticated"], withCheck: sql`(user_id = ( SELECT auth.uid() AS uid))`  }),
 	pgPolicy("consents: read own", { as: "permissive", for: "select", to: ["authenticated"] }),
-	check("consents_kind_check", sql`kind = ANY (ARRAY['recruiter_visibility'::text, 'recruiter_contact'::text, 'job_alerts'::text, 'newsletter'::text, 'interview'::text, 'interview_recording'::text, 'interview_proctoring'::text, 'interview_share_results'::text, 'interview_share_recording'::text])`),
+	check("consents_kind_check", sql`kind = ANY (ARRAY['recruiter_visibility'::text, 'recruiter_contact'::text, 'job_alerts'::text, 'newsletter'::text, 'interview'::text, 'interview_recording'::text, 'interview_proctoring'::text, 'interview_share_results'::text, 'interview_share_recording'::text, 'application_updates'::text, 'job_invites'::text, 'applicant_digest'::text, 'review_digest'::text])`),
 	check("consents_text_version_check", sql`char_length(text_version) <= 32`),
 ]);
 
@@ -676,31 +711,6 @@ export const candidateInvites = pgTable("candidate_invites", {
 	unique("candidate_invites_posting_id_candidate_id_key").on(table.postingId, table.candidateId),
 ]);
 
-export const notifications = pgTable("notifications", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	userId: uuid("user_id").notNull(),
-	kind: text().notNull(),
-	title: text().notNull(),
-	body: text(),
-	href: text(),
-	readAt: timestamp("read_at", { withTimezone: true, mode: 'string' }),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-}, (table) => [
-	index("notifications_unread").using("btree", table.userId.asc().nullsLast().op("uuid_ops")).where(sql`(read_at IS NULL)`),
-	index("notifications_user").using("btree", table.userId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
-	foreignKey({
-			columns: [table.userId],
-			foreignColumns: [users.id],
-			name: "notifications_user_id_fkey"
-		}).onDelete("cascade"),
-	pgPolicy("notifications: mark own as read", { as: "permissive", for: "update", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))`, withCheck: sql`(user_id = ( SELECT auth.uid() AS uid))`  }),
-	pgPolicy("notifications: read own", { as: "permissive", for: "select", to: ["authenticated"] }),
-	check("notifications_body_check", sql`char_length(body) <= 500`),
-	check("notifications_href_check", sql`(href ~ '^/[A-Za-z0-9/_?=&.#-]*$'::text) AND (char_length(href) <= 300)`),
-	check("notifications_kind_check", sql`kind = ANY (ARRAY['application_status'::text, 'new_application'::text, 'company_approved'::text, 'company_rejected'::text, 'colleague_joined'::text, 'job_invite'::text])`),
-	check("notifications_title_check", sql`(char_length(title) >= 1) AND (char_length(title) <= 300)`),
-]);
-
 export const interviews = pgTable("interviews", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	candidateId: uuid("candidate_id").notNull(),
@@ -856,6 +866,31 @@ export const applications = pgTable("applications", {
 	check("applications_stage_check", sql`stage = ANY (ARRAY['new'::text, 'shortlisted'::text, 'rejected'::text, 'hired'::text])`),
 ]);
 
+export const notifications = pgTable("notifications", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	kind: text().notNull(),
+	title: text().notNull(),
+	body: text(),
+	href: text(),
+	readAt: timestamp("read_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("notifications_unread").using("btree", table.userId.asc().nullsLast().op("uuid_ops")).where(sql`(read_at IS NULL)`),
+	index("notifications_user").using("btree", table.userId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [users.id],
+			name: "notifications_user_id_fkey"
+		}).onDelete("cascade"),
+	pgPolicy("notifications: mark own as read", { as: "permissive", for: "update", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))`, withCheck: sql`(user_id = ( SELECT auth.uid() AS uid))`  }),
+	pgPolicy("notifications: read own", { as: "permissive", for: "select", to: ["authenticated"] }),
+	check("notifications_body_check", sql`char_length(body) <= 500`),
+	check("notifications_href_check", sql`(href ~ '^/[A-Za-z0-9/_?=&.#-]*$'::text) AND (char_length(href) <= 300)`),
+	check("notifications_kind_check", sql`kind = ANY (ARRAY['application_status'::text, 'new_application'::text, 'company_approved'::text, 'company_rejected'::text, 'colleague_joined'::text, 'job_invite'::text, 'interview_reviewed'::text])`),
+	check("notifications_title_check", sql`(char_length(title) >= 1) AND (char_length(title) <= 300)`),
+]);
+
 export const interviewProctoringEvents = pgTable("interview_proctoring_events", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	interviewId: uuid("interview_id").notNull(),
@@ -951,6 +986,21 @@ export const candidateSearch = pgTable("candidate_search", {
 	check("candidate_search_listed_needs_embedding", sql`(NOT listed) OR ((embedding IS NOT NULL) AND (cv_version_id IS NOT NULL))`),
 	check("candidate_search_skills_check", sql`cardinality(skills) <= 60`),
 	check("candidate_search_years_experience_check", sql`(years_experience >= (0)::numeric) AND (years_experience <= (60)::numeric)`),
+]);
+
+export const emailPreferences = pgTable("email_preferences", {
+	userId: uuid("user_id").notNull(),
+	category: text().notNull(),
+	enabled: boolean().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [users.id],
+			name: "email_preferences_user_id_fkey"
+		}).onDelete("cascade"),
+	primaryKey({ columns: [table.userId, table.category], name: "email_preferences_pkey"}),
+	check("email_preferences_category_check", sql`category = ANY (ARRAY['application_updates'::text, 'job_invites'::text, 'applicant_digest'::text, 'review_digest'::text])`),
 ]);
 
 export const jobSaves = pgTable("job_saves", {

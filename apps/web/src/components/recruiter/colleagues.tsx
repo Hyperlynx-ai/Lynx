@@ -133,7 +133,7 @@ export function MemberList({ members, isAdmin }: { members: CompanyMember[]; isA
   )
 }
 
-/** Company admins create invite links for colleagues and cancel open ones. */
+/** Company admins invite colleagues (by email once approved, or with the link) and cancel invites. */
 export function InvitePanel({
   invites,
   emailDomain,
@@ -145,7 +145,7 @@ export function InvitePanel({
   const [email, setEmail] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
-  const [link, setLink] = useState<{ email: string; url: string } | null>(null)
+  const [link, setLink] = useState<{ email: string; url: string; emailed: boolean } | null>(null)
   const [copied, setCopied] = useState(false)
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -172,7 +172,7 @@ export function InvitePanel({
     }
     const url = new URL("/recruiter/join", window.location.origin)
     url.searchParams.set("token", result.data.token)
-    setLink({ email: value, url: url.toString() })
+    setLink({ email: value, url: url.toString(), emailed: result.data.emailed })
     setEmail("")
     router.refresh()
   }
@@ -212,16 +212,20 @@ export function InvitePanel({
           />
         </Field>
         <Button type="submit" variant="heroSecondary" disabled={pending} className="md:mt-8">
-          {pending ? "Creating link" : "Create invite link"}
+          {pending ? "Inviting…" : "Invite colleague"}
         </Button>
       </form>
 
       {link ? (
-        <Notice tone="success" title={`Invite link for ${link.email}`}>
+        <Notice
+          tone="success"
+          title={link.emailed ? `We emailed ${link.email}` : `Invite link for ${link.email}`}
+        >
           <span className="flex flex-col gap-gap-sm">
             <span>
-              Send this link yourself; it works once, for that address, for 14 days. We show it only
-              now.
+              {link.emailed
+                ? "The same link is below in case the email doesn't arrive. It works once, for that address, for 14 days. We show it only now."
+                : "Send this link yourself; it works once, for that address, for 14 days. We show it only now."}
             </span>
             <span className="flex flex-col items-start gap-gap-sm md:flex-row md:items-center">
               <code className="w-full min-w-0 bg-neutral-tint px-3 py-2 font-mono text-mono [overflow-wrap:anywhere] text-text-primary md:flex-1">
@@ -261,7 +265,7 @@ function InviteRow({ invite }: { invite: CompanyInvite }) {
     <li className="flex flex-col gap-2 border-b border-border-subtle py-3 last:border-b-0 md:flex-row md:items-center md:justify-between">
       <p className="min-w-0 text-body [overflow-wrap:anywhere] text-text-primary">
         {invite.email}
-        <span className="ml-2 text-small text-text-secondary">
+        <span className="ml-2 text-small whitespace-nowrap text-text-secondary">
           Expires <span className="tabular">{dateFormat.format(new Date(invite.expiresAt))}</span>
         </span>
       </p>

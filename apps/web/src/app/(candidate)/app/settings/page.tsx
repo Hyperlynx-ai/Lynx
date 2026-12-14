@@ -7,6 +7,7 @@ import { Panel } from "@lynx/ui/components/panel"
 
 import { AccountSettings } from "@/components/account-settings"
 import { ConsentsForm } from "@/components/candidate/consents-form"
+import { EmailPanel } from "@/components/emails/email-panel"
 import { getSessionUser } from "@/lib/auth/session"
 import { type CandidateResponse, getCandidate } from "@/lib/candidate/api"
 
@@ -20,10 +21,8 @@ export default async function CandidateSettings() {
       {candidate ? (
         <Panel className="flex flex-col gap-gap-md">
           <div>
-            <h2 className="text-label text-text-primary">Privacy and emails</h2>
-            <p className="mt-1 text-body text-text-secondary">
-              Who can see your profile, and which emails you get.
-            </p>
+            <h2 className="text-label text-text-primary">Privacy</h2>
+            <p className="mt-1 text-body text-text-secondary">Who can see your profile.</p>
           </div>
           <SearchListing search={data?.search ?? null} />
           <ConsentsForm
@@ -37,6 +36,7 @@ export default async function CandidateSettings() {
           />
         </Panel>
       ) : null}
+      <EmailPanel />
     </AccountSettings>
   )
 }

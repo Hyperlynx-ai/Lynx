@@ -25,9 +25,13 @@ export async function saveProfile(input: CandidateProfileInput): Promise<SaveRes
   return put("/me/candidate/profile", input)
 }
 
-/** Save consent choices; `completeOnboarding` on the last onboarding step. */
+/**
+ * Save consent choices; `completeOnboarding` on the last onboarding step.
+ * Email choices left out stay as they are.
+ */
 export async function saveConsents(
-  input: CandidateConsentsInput & { completeOnboarding?: boolean }
+  input: Omit<CandidateConsentsInput, "jobAlerts" | "newsletter"> &
+    Partial<CandidateConsentsInput> & { completeOnboarding?: boolean }
 ): Promise<SaveResult> {
   return put("/me/candidate/consents", input)
 }

@@ -45,4 +45,6 @@ upsert("apps/api/.env.local", {
   SUPABASE_URL: status.API_URL,
   SUPABASE_SECRET_KEY: status.SECRET_KEY,
   SUPABASE_PUBLISHABLE_KEY: status.PUBLISHABLE_KEY,
+  // Not a secret here: it signs the turn-off links of emails nobody gets.
+  EMAIL_LINK_SECRET: "local-email-links-only-for-development",
 })

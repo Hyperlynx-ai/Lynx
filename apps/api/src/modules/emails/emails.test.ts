@@ -1,0 +1,152 @@
+import { describe, expect, it, vi } from "vitest"
+
+import { readEnv } from "../../env.js"
+import { memoryEmails } from "../../testing/emails.js"
+import { readEmailLink, signEmailLink } from "./links.js"
+import type { Message, SendResult } from "./resend.js"
+import {
+  blockedAddress,
+  createEmailer,
+  emailConfig,
+  type EmailConfig,
+  indiaDay,
+} from "./service.js"
+import type { ClaimedEmail } from "./store.js"
+
+const SECRET = "s".repeat(32)
+const USER = "11111111-1111-1111-1111-111111111111"
+const log = { info: () => undefined, error: () => undefined }
+
+const queued = (over: Partial<ClaimedEmail> = {}): ClaimedEmail => ({
+  id: "e1",
+  kind: "job_invite",
+  data: { title: "Acme invites you to apply for Analyst", href: "/app/opportunities/1" },
+  attempts: 1,
+  user_id: USER,
+  email: "owner@hyperlynx.ai",
+  confirmed: true,
+  full_name: "Nia Candidate",
+  turned_off: [],
+  ...over,
+})
+
+function setup(config: Partial<EmailConfig> = {}, result: SendResult = { ok: true, id: "r1" }) {
+  const emails = memoryEmails()
+  const send = vi.fn(async (_message: Message) => result)
+  const emailer = createEmailer({
+    store: emails.store,
+    send,
+    config: {
+      from: "Hyperlynx <no-reply@mail.hyperlynx.ai>",
+      webUrl: "https://web.hyperlynx.ai",
+      linkSecret: SECRET,
+      postalAddress: null,
+      dailyLimit: 90,
+      onlyTo: null,
+      ...config,
+    },
+  })
+  return { ...emails, send, emailer }
+}
+
+describe("sending emails", () => {
+  it("sends a queued email with a working turn-off link", async () => {
+    const { queue, send, emailer, log: sent } = setup()
+    queue.push(queued())
+    expect(await emailer.deliver(log)).toEqual({ sent: 1, skipped: 0, failed: 0, waiting: 0 })
+    const message = send.mock.calls[0]![0]
+    expect(message).toMatchObject({ to: "owner@hyperlynx.ai", idempotencyKey: "e1" })
+    expect(message.headers!["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click")
+    const token = new URL(message.headers!["List-Unsubscribe"]!.slice(1, -1)).searchParams.get(
+      "token"
+    )!
+    expect(readEmailLink(SECRET, token)).toEqual({ userId: USER, category: "job_invites" })
+    expect(sent.get("e1")).toMatchObject({ status: "sent", provider_id: "r1" })
+  })
+
+  it.each([
+    ["turned_off", { turned_off: ["job_invites"] }, {}],
+    ["unconfirmed", { confirmed: false }, {}],
+    ["no_account", { email: null }, {}],
+    ["test_address", { email: "e2e-nia@example.test" }, {}],
+    ["not_allowed", { email: "someone@company.ai" }, { onlyTo: ["owner@hyperlynx.ai"] }],
+  ])("never sends: %s", async (reason, row, config) => {
+    const { queue, send, emailer, log: sent } = setup(config)
+    queue.push(queued(row))
+    expect((await emailer.deliver(log)).skipped).toBe(1)
+    expect(send).not.toHaveBeenCalled()
+    expect(sent.get("e1")).toMatchObject({ status: "skipped", reason })
+  })
+
+  it("keeps the rest for tomorrow when Resend's day is full", async () => {
+    const {
+      queue,
+      send,
+      emailer,
+      log: sent,
+    } = setup(
+      {},
+      {
+        ok: false,
+        retry: "tomorrow",
+        reason: "daily_quota_exceeded",
+      }
+    )
+    queue.push(queued(), queued({ id: "e2" }))
+    expect((await emailer.deliver(log)).waiting).toBe(2)
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(sent.get("e2")).toMatchObject({ status: "queued", reason: "daily_limit" })
+  })
+
+  it("emails invites only for approved companies", async () => {
+    const { send, emailer } = setup()
+    const invite = (status: string) =>
+      emailer.sendInvite(
+        {
+          id: status,
+          email: "colleague@hyperlynx.ai",
+          token: "t",
+          company: { id: "c1", name: "Acme", status },
+          inviterName: "Rita",
+        },
+        log
+      )
+    expect(await invite("pending")).toBe(false)
+    expect(send).not.toHaveBeenCalled()
+    expect(await invite("approved")).toBe(true)
+  })
+})
+
+it("refuses links we didn't sign", () => {
+  const token = signEmailLink(SECRET, USER, "job_alerts")
+  expect(readEmailLink(SECRET, token)).toEqual({ userId: USER, category: "job_alerts" })
+  expect(readEmailLink(SECRET, token.replace("job_alerts", "newsletter"))).toBeNull()
+  expect(readEmailLink("x".repeat(32), token)).toBeNull()
+  expect(readEmailLink(SECRET, "nonsense")).toBeNull()
+})
+
+it("sends to nobody until addresses are listed, in production too", () => {
+  const onlyTo = (value?: string) =>
+    emailConfig(
+      readEnv({
+        NODE_ENV: "test",
+        VERCEL_ENV: "production",
+        RESEND_API_KEY: "re_test",
+        EMAIL_LINK_SECRET: SECRET,
+        ...(value === undefined ? {} : { EMAIL_ONLY_TO: value }),
+      })
+    )!.onlyTo
+  expect(onlyTo()).toEqual([])
+  expect(onlyTo("Owner@hyperlynx.ai, b@hyperlynx.ai")).toEqual([
+    "owner@hyperlynx.ai",
+    "b@hyperlynx.ai",
+  ])
+  expect(onlyTo("*")).toBeNull()
+})
+
+it("knows reserved test domains and the morning in India", () => {
+  expect(blockedAddress("a@sub.example.com", null)).toBe("test_address")
+  expect(blockedAddress("a@contest.com", null)).toBeNull()
+  expect(indiaDay(new Date("2026-12-13T03:29:00Z"))).toEqual({ day: "2026-12-13", due: false })
+  expect(indiaDay(new Date("2026-12-13T03:30:00Z"))).toEqual({ day: "2026-12-13", due: true })
+})

@@ -1,15 +1,15 @@
 import { relations } from "drizzle-orm/relations";
-import { usersInAuth, lynxChats, lynxMessages, profiles, aiCalls, cvs, cvVersions, consents, lynxFacts, candidates, jobs, jobSources, jobRuns, candidateMatchState, companies, companyMembers, companyInvites, jobPostings, candidateProfileViews, applicationEvents, applications, shortlists, candidateInvites, notifications, interviews, interviewProctoringEvents, candidateSearches, candidateSearch, jobSaves, shortlistCandidates, candidateSearchResults, jobMatches } from "./schema";
+import { usersInAuth, emails, lynxChats, lynxMessages, profiles, aiCalls, cvs, cvVersions, consents, lynxFacts, candidates, jobs, jobSources, jobRuns, candidateMatchState, companies, companyMembers, companyInvites, jobPostings, candidateProfileViews, applicationEvents, applications, shortlists, candidateInvites, interviews, notifications, interviewProctoringEvents, candidateSearches, candidateSearch, emailPreferences, jobSaves, shortlistCandidates, candidateSearchResults, jobMatches } from "./schema";
 
-export const lynxChatsRelations = relations(lynxChats, ({one, many}) => ({
+export const emailsRelations = relations(emails, ({one}) => ({
 	usersInAuth: one(usersInAuth, {
-		fields: [lynxChats.userId],
+		fields: [emails.userId],
 		references: [usersInAuth.id]
 	}),
-	lynxMessages: many(lynxMessages),
 }));
 
 export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
+	emails: many(emails),
 	lynxChats: many(lynxChats),
 	profiles: many(profiles),
 	aiCalls: many(aiCalls),
@@ -47,7 +47,6 @@ export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
 	candidateInvites_recruiterId: many(candidateInvites, {
 		relationName: "candidateInvites_recruiterId_usersInAuth_id"
 	}),
-	notifications: many(notifications),
 	interviews_candidateId: many(interviews, {
 		relationName: "interviews_candidateId_usersInAuth_id"
 	}),
@@ -55,7 +54,9 @@ export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
 		relationName: "interviews_integrityReviewedBy_usersInAuth_id"
 	}),
 	applications: many(applications),
+	notifications: many(notifications),
 	candidateSearches: many(candidateSearches),
+	emailPreferences: many(emailPreferences),
 	jobSaves: many(jobSaves),
 	shortlistCandidates_addedBy: many(shortlistCandidates, {
 		relationName: "shortlistCandidates_addedBy_usersInAuth_id"
@@ -65,6 +66,14 @@ export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
 	}),
 	candidateSearchResults: many(candidateSearchResults),
 	jobMatches: many(jobMatches),
+}));
+
+export const lynxChatsRelations = relations(lynxChats, ({one, many}) => ({
+	usersInAuth: one(usersInAuth, {
+		fields: [lynxChats.userId],
+		references: [usersInAuth.id]
+	}),
+	lynxMessages: many(lynxMessages),
 }));
 
 export const lynxMessagesRelations = relations(lynxMessages, ({one}) => ({
@@ -326,13 +335,6 @@ export const candidateInvitesRelations = relations(candidateInvites, ({one}) => 
 	}),
 }));
 
-export const notificationsRelations = relations(notifications, ({one}) => ({
-	usersInAuth: one(usersInAuth, {
-		fields: [notifications.userId],
-		references: [usersInAuth.id]
-	}),
-}));
-
 export const interviewsRelations = relations(interviews, ({one, many}) => ({
 	usersInAuth_candidateId: one(usersInAuth, {
 		fields: [interviews.candidateId],
@@ -354,6 +356,13 @@ export const interviewsRelations = relations(interviews, ({one, many}) => ({
 	}),
 	applications: many(applications),
 	interviewProctoringEvents: many(interviewProctoringEvents),
+}));
+
+export const notificationsRelations = relations(notifications, ({one}) => ({
+	usersInAuth: one(usersInAuth, {
+		fields: [notifications.userId],
+		references: [usersInAuth.id]
+	}),
 }));
 
 export const interviewProctoringEventsRelations = relations(interviewProctoringEvents, ({one}) => ({
@@ -383,6 +392,13 @@ export const candidateSearchRelations = relations(candidateSearch, ({one}) => ({
 	candidate: one(candidates, {
 		fields: [candidateSearch.userId],
 		references: [candidates.userId]
+	}),
+}));
+
+export const emailPreferencesRelations = relations(emailPreferences, ({one}) => ({
+	usersInAuth: one(usersInAuth, {
+		fields: [emailPreferences.userId],
+		references: [usersInAuth.id]
 	}),
 }));
 

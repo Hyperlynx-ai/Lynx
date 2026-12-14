@@ -43,7 +43,11 @@ DNS), so new DNS records (e.g. for email sending) are added there.
 | `lynx-api` | `SUPABASE_SECRET_KEY` | production, preview (per project) | server-only; bypasses row-level security |
 | `lynx-api` | `SUPABASE_PUBLISHABLE_KEY` | production, preview (per project) | for queries made as the signed-in user (CVs and other candidate data) |
 | `lynx-api` | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | production, preview (same LiveKit project) | interviews (Phase 5): dispatching the agent and candidate tokens; without them starting an interview answers 503 |
-| `lynx-api` | `CRON_SECRET` | production | at least 16 random characters; Vercel sends it to the daily Cron job (`apps/api/vercel.json`, `GET /cron/recordings`) that deletes interview recordings after 30 days (5.5). Without it the job answers 503 and nothing is deleted. Vercel runs Cron jobs on production only |
+| `lynx-api` | `CRON_SECRET` | production | at least 16 random characters; Vercel sends it to the daily Cron job (`apps/api/vercel.json`, `GET /cron/recordings`) that deletes interview recordings after 30 days (5.5). Without it the job answers 503 and nothing is deleted. Vercel runs Cron jobs on production only. GitHub sends the same value to `POST /cron/emails` every hour (8.1), so it is also a repository secret |
+| `lynx-api` | `RESEND_API_KEY` | production (and preview, to test there) | sends emails (8.1); without it nothing is sent |
+| `lynx-api` | `EMAIL_LINK_SECRET` | production, preview (different values) | at least 32 random characters; signs the turn-off links. Changing it breaks the links in emails already sent |
+| `lynx-api` | `EMAIL_ONLY_TO` | production, preview | comma-separated addresses that may get emails; without it nobody does. `*` (production, only once sign-ups confirm their address): everyone with a confirmed one |
+| `lynx-api` | `EMAIL_POSTAL_ADDRESS` | production, preview | the footer's postal address; job alerts and the newsletter need it (8.2, 8.3) |
 
 `S=sujaan-bhattacharyyas-projects`, then:
 - list: `vercel env ls --scope $S --project <project>`
@@ -91,6 +95,51 @@ expires (GitHub emails a reminder).
 Locally: `pnpm db:start`, then in `services/ai`: `uv run python -m
 lynx_ai.jobs check` or `run --source <id>` (uses `DATABASE_URL` from
 `.env.local`).
+
+### Emails (Resend, ADR 0016)
+
+`apps/api` sends every email through Resend's API: right after the request
+that caused it, and once an hour when `.github/workflows/emails.yml` calls
+`POST /cron/emails` (the morning's summaries, retries). Supabase Auth sends
+the login emails itself. `/admin/emails` shows whether sending is on, what
+each email looks like, a "Send it to me" button and the log.
+
+Switching it on (owner, once):
+
+1. Create a free account at resend.com and add the domain
+   `mail.hyperlynx.ai` (region: Tokyo is the closest to India).
+2. In Cloudflare → `hyperlynx.ai` → DNS, add the records Resend shows, each
+   with the proxy off ("DNS only"). They all sit under `mail.hyperlynx.ai`;
+   leave the root's records (Google mail, DMARC) alone. Wait until Resend
+   says "Verified".
+3. Create an API key with "Sending access" for that domain only.
+4. Set the secrets. Each command asks for the value; type it there and
+   nowhere else. `CRON_SECRET` must be the same in both places, so make a new
+   one (32+ random characters) and replace the old one in Vercel.
+
+   ```powershell
+   vercel env add RESEND_API_KEY --environment production --scope sujaan-bhattacharyyas-projects --project lynx-api --sensitive
+   ```
+
+   Repeat it for `EMAIL_LINK_SECRET`, `EMAIL_ONLY_TO` (your own address for
+   now), `EMAIL_POSTAL_ADDRESS` and `CRON_SECRET` (first remove the old one: the same command with `rm`
+   instead of `add`, without `--sensitive`), then:
+
+   ```powershell
+   gh secret set CRON_SECRET --repo Hyperlynx-ai/Lynx
+   ```
+
+5. Redeploy `lynx-api` (Vercel → Deployments → Redeploy), open
+   `/admin/emails` and press "Send it to me". Then Actions → Emails → Run
+   workflow: it prints `"configured":true`.
+6. Say so: a small PR then gives Supabase the same sender (SMTP
+   `smtp.resend.com`, port 465, user `resend`, the API key as the password in
+   the repository secret `RESEND_API_KEY`) and our templates
+   (`supabase/templates/`), and turns on email confirmation. It is separate
+   because `supabase config push` fails without that secret, which would also
+   stop production migrations.
+7. Once a new sign-up has to confirm its address, set `EMAIL_ONLY_TO` to `*` and
+   redeploy: from then on everyone gets their emails.
 
 ### Vercel quirks (keep these or deployments break)
 
@@ -167,4 +216,3 @@ must exist first (sign up on the site).
 ## Coming later
 
 - Inngest (background jobs), Phase 3.
-- Resend (email), Phases 1 and 8.

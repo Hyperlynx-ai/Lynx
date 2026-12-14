@@ -6,7 +6,7 @@ import { useState, useTransition } from "react"
 import { Button } from "@lynx/ui/components/button"
 
 import { removeCompany, setCompanyEnabled } from "@/app/admin/companies/actions"
-import { Switch } from "@/components/admin/switch"
+import { Switch } from "@/components/switch"
 
 /** On/off switch and a two-step "Remove" for one company board. */
 export function CompanyControls(props: { id: string; name: string; enabled: boolean }) {

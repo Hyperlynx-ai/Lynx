@@ -603,6 +603,7 @@ export const applicationRoutes: FastifyPluginAsyncZod<ApplicationRoutesOptions> 
     "/recruiter/applications/:id/stage",
     {
       preHandler: recruiterOnly,
+      config: { sendsEmail: true },
       schema: {
         ...recruiterDoc,
         summary: "Move an applicant to another stage (the candidate is notified)",

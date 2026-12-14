@@ -11,10 +11,12 @@ import { Notice } from "@lynx/ui/components/notice"
 
 import { isFreeEmailDomain } from "@lynx/shared/free-email-domains"
 
+import { confirmUrl } from "@/lib/auth/redirect"
 import { createClient } from "@/lib/supabase/client"
 
 import { GoogleButton, OrDivider } from "./google-button"
 import { authErrorMessage, PASSWORD_HINT, WORK_EMAIL_MESSAGE } from "./messages"
+import { ResendConfirmation } from "./resend-confirmation"
 
 type SignupFormProps = {
   role: "candidate" | "recruiter"
@@ -29,7 +31,8 @@ export function SignupForm({ role, loginHref, next }: SignupFormProps) {
   const [error, setError] = useState<string | null>(null)
   /** Which field the error is about (gets a red border). */
   const [invalid, setInvalid] = useState<"email" | "password" | null>(null)
-  const [checkEmail, setCheckEmail] = useState(false)
+  /** The address we sent a confirmation link to. */
+  const [checkEmail, setCheckEmail] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -53,16 +56,13 @@ export function SignupForm({ role, loginHref, next }: SignupFormProps) {
     }
 
     setPending(true)
-    const callback = new URL("/auth/callback", window.location.origin)
-    callback.searchParams.set("expect", role)
-    if (next) callback.searchParams.set("next", next)
     const { data, error: signUpError } = await createClient().auth.signUp({
       email,
       password,
       options: {
         // The database trigger reads `role` and `full_name` (see supabase/migrations).
         data: { full_name: fullName, role },
-        emailRedirectTo: callback.toString(),
+        emailRedirectTo: confirmUrl(window.location.origin, { expect: role, next }),
       },
     })
     if (signUpError) {
@@ -73,7 +73,7 @@ export function SignupForm({ role, loginHref, next }: SignupFormProps) {
     if (!data.session) {
       // Email confirmation is on: the user must click the link first.
       setPending(false)
-      setCheckEmail(true)
+      setCheckEmail(email)
       return
     }
     const target = new URLSearchParams({ expect: role })
@@ -84,9 +84,21 @@ export function SignupForm({ role, loginHref, next }: SignupFormProps) {
 
   if (checkEmail) {
     return (
-      <Notice tone="success" title="Check your email">
-        We sent you a link to confirm your address. Open it to finish creating your account.
-      </Notice>
+      <div className="flex flex-col gap-gap-md">
+        <Notice tone="success" title="Check your email">
+          <p>
+            We sent a link to {checkEmail}. Open it to finish creating your account. Nothing there?
+            Look in your spam folder.
+          </p>
+        </Notice>
+        <ResendConfirmation email={checkEmail} role={role} next={next} />
+        <p className="text-body text-text-secondary">
+          Already have an account?{" "}
+          <Link href={loginHref} className="text-text-primary hover:text-text-secondary">
+            Log in
+          </Link>
+        </p>
+      </div>
     )
   }
 

@@ -24,7 +24,7 @@ const HEADLINES = {
   },
   3: {
     title: "Choose who sees your profile",
-    lede: "Everything here is off until you turn it on, and you can change it any time.",
+    lede: "These choices are off until you turn them on, and you can change them any time.",
   },
 } as const
 

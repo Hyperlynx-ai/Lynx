@@ -20,7 +20,7 @@ Read this when building or changing a component. Tokens live in
 - Lynx chat (Phase 7: the Ask Lynx panel, Lynx's page)
 - Interview room (Phase 5)
 - Marketing blocks (five-up strip, logo strip, paired panel, feature grid, CTA band, footer)
-- Email (Phase 8)
+- Email
 - Radius reference
 
 ---
@@ -305,7 +305,7 @@ stripes). One per card at most.
 | Invalid | border `error` (`aria-invalid="true"`), message under the field in `error` with a mono `!` prefix |
 | Label | above the control, label style; a hint under it in grey (`text-small` or body) |
 | Checkbox, radio | native controls, 16px, mint accent colour (global) |
-| Switch | 44 x 24 pill track, 1px border; on = mint border and mint knob |
+| Switch | 44 x 24 pill track, 1px border; on = mint border and mint knob. Saves at once, so no Save button beside it; a ruled row holds the label and one line of explanation on the left, the switch on the right, "Saved." under the list (Your emails, admin controls) |
 | Error notice | `Notice tone="error"`: square, 1px `error` border, mono `!`, white title, grey body |
 | Info notice | `Notice`: square, hairline border, white title, grey body |
 | Success notice | `Notice tone="success"`: hairline border, mint mono marker |
@@ -647,7 +647,7 @@ consent, device check, room, end screen.
 - **Footer:** black; brand and link columns; copyright. No status claims
   unless they come from a real status page.
 
-## Email (Phase 8)
+## Email
 
 - Table-based layout, 600px max width, system font stack
   (`-apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif`); Inter
@@ -656,10 +656,18 @@ consent, device check, room, end screen.
   hairlines `#E3E5E8`, one mint (`#34D59A`) accent line or button border;
   buttons are bulletproof (table cell links), black fill with white text,
   0 radius.
+- Built in `packages/emails`: `Layout` (a 3px mint line, the wordmark, a 26px
+  title, the footer), `Paragraph`, `ButtonLink`, `ItemList`, `SmallPrint`.
+  Use these; add a template, not a new style. `/admin/emails` previews all.
+- The subject and the title say what happened ("Harbour Data invites you to
+  apply for Data Analyst"), never "Update" or "Notification". One button, or
+  one link per row; never both.
+- Only what the reader needs to decide to open Hyperlynx: no other person's
+  name in a recruiter's summary, no notes, no scores.
 - Each job in an alert is a block: title, company and place, the Lynx reason,
-  one "See the job" link; at most 10 jobs per email.
-- Footer: why they got it, one-click unsubscribe, the postal address the law
-  requires.
+  one "See the job" link; at most 5 jobs per email.
+- Footer in `SmallPrint`: why they got it, "Turn off these emails" (not for
+  emails an account can't do without), the postal address the law requires.
 
 ## Radius reference
 

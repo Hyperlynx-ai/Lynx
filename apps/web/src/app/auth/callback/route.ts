@@ -4,7 +4,8 @@ import { continuePath } from "@/lib/auth/redirect"
 import { createClient } from "@/lib/supabase/server"
 
 /**
- * Landing point for Google sign-in and email links (password reset). Exchanges
+ * Landing point for Google sign-in, and for email links while Supabase's own
+ * templates send them (/auth/confirm passes their code on). Exchanges
  * the one-time code for a session, then hands over to /auth/continue, which
  * decides where the user goes.
  */

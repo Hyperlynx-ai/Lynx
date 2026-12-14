@@ -317,6 +317,7 @@ export const candidateProfileRoutes: FastifyPluginAsyncZod<CandidateProfileRoute
     "/recruiter/candidates/:id/invites",
     {
       preHandler,
+      config: { sendsEmail: true },
       schema: {
         ...doc,
         summary:

@@ -29,6 +29,7 @@ import {
   verificationHold,
   verifiedUntil,
 } from "../../shared/interviews.js"
+import { cronAllowed } from "../../lib/cron.js"
 import { type AiClient, AiError } from "../ai/client.js"
 import { jobBrief } from "./jobs.js"
 import type { LiveKitGateway } from "./livekit.js"
@@ -716,9 +717,7 @@ export const interviewRoutes: FastifyPluginAsyncZod<InterviewRoutesOptions> = as
       if (!cronSecret || !store || !files) {
         return reply.code(503).send({ error: "cron_not_configured" })
       }
-      const given = Buffer.from(request.headers.authorization ?? "")
-      const expected = Buffer.from(`Bearer ${cronSecret}`)
-      if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
+      if (!cronAllowed(request, cronSecret)) {
         return reply.code(401).send({ error: "unauthorized" })
       }
       const deleted = await expireRecordings(store, files)

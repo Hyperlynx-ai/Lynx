@@ -14,6 +14,7 @@ import {
   normalizeWebsite,
   websiteDomain,
 } from "../../shared/recruiter.js"
+import type { Emailer } from "../emails/service.js"
 import {
   CompanyError,
   type CompanyFields,
@@ -118,12 +119,14 @@ type RecruiterRoutesOptions = {
   requireUser: preHandlerHookHandler
   requireRecruiter: preHandlerHookHandler
   recruiterStore: RecruiterStore | undefined
+  /** Emails invite links; null until emails are set up. */
+  emailer: Emailer | null
 }
 
 /** Recruiter onboarding: company, colleagues and invite links (chunk 4.1). */
 export const recruiterRoutes: FastifyPluginAsyncZod<RecruiterRoutesOptions> = async (
   app,
-  { requireUser, requireRecruiter, recruiterStore: store }
+  { requireUser, requireRecruiter, recruiterStore: store, emailer }
 ) => {
   const preHandler = [requireUser, requireRecruiter]
   const doc = { tags: ["recruiter"], security: [{ bearer: [] }] }
@@ -311,10 +314,16 @@ export const recruiterRoutes: FastifyPluginAsyncZod<RecruiterRoutesOptions> = as
       preHandler,
       schema: {
         ...doc,
-        summary: "Create an invite link for a colleague (company admins). The token is shown once.",
+        summary:
+          "Create an invite link for a colleague (company admins) and email it to them if the company is approved. The token is shown once.",
         body: InviteInput,
         response: {
-          201: z.object({ invite: Invite, token: z.string() }),
+          201: z.object({
+            invite: Invite,
+            token: z.string(),
+            /** False: the admin sends the link themselves. */
+            emailed: z.boolean(),
+          }),
           403: ErrorResponse,
           404: ErrorResponse,
           409: ErrorResponse,
@@ -339,7 +348,26 @@ export const recruiterRoutes: FastifyPluginAsyncZod<RecruiterRoutesOptions> = as
       }
       const token = randomBytes(24).toString("base64url")
       const invite = await s.createInvite(company.id, email, hashToken(token), request.user!.id)
-      return reply.code(201).send({ invite: toInvite(invite), token })
+      const emailed = emailer
+        ? await emailer
+            .sendInvite(
+              {
+                id: invite.id,
+                email,
+                token,
+                company,
+                inviterName:
+                  members.find((m) => m.user_id === request.user!.id)?.full_name?.trim() || null,
+              },
+              request.log
+            )
+            // The link works either way; the admin can still send it.
+            .catch((error: unknown) => {
+              request.log.error({ err: error }, "invite not emailed")
+              return false
+            })
+        : false
+      return reply.code(201).send({ invite: toInvite(invite), token, emailed })
     }
   )
 

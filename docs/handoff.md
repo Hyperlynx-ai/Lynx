@@ -264,7 +264,8 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   for a role as one exact phrase. Limitations KL-71 to KL-88. A signed-in
   chat on production hasn't been tried by an agent: that is the owner's
   check.
-- **Next: Phase 8, emails.** See "Starting Phase 8" below.
+- **Phase 8, emails: 8.1 in review, 8.2 and 8.3 to build.** See "Phase 8, in
+  progress" below.
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
   (the owner tested the flow on production).
 - **Phase 4 — recruiter onboarding, jobs and applications**
@@ -288,42 +289,39 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   Phase 8's emails (in-app only for now: recommended); and pipeline view
   (stage columns with a table/list toggle).
 
-### Starting Phase 8
+### Phase 8, in progress
 
-Roadmap: 8.1 `feat/p8-email-infra` (Resend, React Email templates in
-`packages/emails`, unsubscribe links and a preferences page, a send log,
-Supabase's auth emails through Resend once the domain is verified), 8.2
-`feat/p8-job-alerts` (every 2 days: new top matches since the last alert,
-skipped when there is nothing new), 8.3 `feat/p8-newsletter` (weekly, written
-by AI for each candidate; an admin page with samples and the send log;
-evals). Done when alerts and newsletters go out on schedule.
+The owner's answers and the design are in
+[ADR 0016](decisions/0016-emails.md).
 
-**First, ask the owner the Phase 8 questions** (options with a
-recommendation, the recommended one first), then record the answers in a new
-ADR 0016 and the roadmap. Suggested questions (recommendation first):
+**8.1, email infrastructure: built, in review** (`feat/p8-email-infra`).
 
-1. The sending domain: a subdomain only for email, for example
-   `mail.hyperlynx.ai` (its DNS records are added at the third-party
-   provider, and the old site isn't touched, KL-14) / a new domain / no
-   domain yet: build and test with Resend's test address, which only
-   delivers to the owner's own inbox.
-2. The provider and its limits: Resend's free plan (100 emails a day, 3,000
-   a month, checked 2026-12-12) with a daily cap in our code and the rest
-   sent the next day / Resend Pro ($20 a month for 50,000, no daily limit).
-3. What sends on schedule: GitHub Actions, like the jobs engine (ADR 0011) /
-   Vercel Cron, like the recording clean-up (one run a day on Hobby) /
-   Inngest, as the roadmap's 8.2 still says.
-4. Which events get an email right away: an application's new stage, an
-   invitation to apply, a company approved, an interview ready to review
-   (KL-33, KL-54, KL-68) / only job alerts and the newsletter for now.
-5. Job alerts: at 08:00 India time every second day, at most 5 jobs, only
-   for candidates who ticked the box / another time or number.
-6. The newsletter: which day, what is in it, and whether the owner approves
-   a sample before each send or only the first ones.
-7. Email confirmation at sign-up: turn it on as soon as the domain works
-   (KL-04, KL-29) / later.
-8. The postal address for the footer (the law asks for one in commercial
-   email), and the sender's name and reply-to address.
+- **Database:** `20261212180000_emails.sql`: `emails` (queue and log, filled
+  by a trigger on `notifications`), `email_preferences`, the functions that
+  claim, start and queue the daily summaries.
+- **Templates:** `packages/emails`, compiled on install; `renderEmail(kind,
+  data, context)`. Kinds, switches and reasons: `packages/shared/src/emails.ts`.
+- **API:** `apps/api/src/modules/emails/`. Routes with
+  `config: { sendsEmail: true }` send after answering (`lib/background.ts`);
+  `.github/workflows/emails.yml` calls `POST /cron/emails` every hour.
+- **Web:** switches in Settings ("Your emails"), `/unsubscribe` and
+  `/email-preferences` (signed links, no sign-in), `/admin/emails`
+  (previews, test, log), `/auth/confirm` (one button, for login emails).
+- **Nothing is sent** until the owner has done `infra/README.md`, "Emails".
+  To try sending without Resend, start the API with a `fetch` that answers for
+  `api.resend.com`, and list made-up addresses in `EMAIL_ONLY_TO`.
+
+**After the owner's setup, a small PR:** in `supabase/config.toml`, SMTP
+(`[auth.email.smtp]`, password `env(RESEND_API_KEY)`), the two templates
+(`[auth.email.template.confirmation]` "Confirm your email",
+`[auth.email.template.recovery]` "Choose a new password"), a higher
+`email_sent`, and `enable_confirmations = true` under the two remotes only (the
+browser tests sign up without confirming); and that secret in
+`db-migrate.yml`. Both templates were tested locally with Mailpit.
+Then `EMAIL_ONLY_TO=*` in production opens emails to everyone (KL-29).
+
+**Next: 8.2 job alerts, then 8.3 the newsletter** (a new kind each in
+`EMAIL_KINDS` and the table's check, priority 2 and 3, the switches exist).
 
 **What already exists to build on:**
 

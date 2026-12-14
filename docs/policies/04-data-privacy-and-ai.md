@@ -15,7 +15,7 @@ people. We design to a GDPR-level baseline and to India's DPDP Act.
 *Why:* logs are widely accessible and kept a long time.
 *Enforced by:* code review
 
-**PRIV-03: MUST record consent** before: showing a profile and contact details to recruiters, recording an interview, sharing interview results, running proctoring, and sending emails. Consent is stored in `consents` with a timestamp and can be withdrawn.
+**PRIV-03: MUST record consent** before: showing a profile and contact details to recruiters, recording an interview, sharing interview results, running proctoring, and sending emails. Consent is stored in `consents` with a timestamp and can be withdrawn. Emails about something the person did on Hyperlynx (an application, an invitation, their company) are on until they turn them off: each has a turn-off link, Settings has a switch for each kind, and every change is stored in `consents` (owner, 2026-12-12).
 *Why:* required by DPDP and GDPR, and the right thing to do.
 *Enforced by:* code review
 

@@ -13,6 +13,7 @@ import {
 } from "fastify-type-provider-zod"
 
 import { readEnv, type Env } from "./env.js"
+import { inBackground } from "./lib/background.js"
 import { createSupabaseAdmin } from "./lib/supabase-admin.js"
 import { createSupabaseForUser } from "./lib/supabase-user.js"
 import { createAiClient, type AiClient } from "./modules/ai/client.js"
@@ -22,6 +23,10 @@ import { makeRequireRole } from "./modules/auth/require-role.js"
 import { createTokenVerifier, type VerifyToken } from "./modules/auth/verify-token.js"
 import { candidateRoutes } from "./modules/candidates/routes.js"
 import { createSupabaseCandidateStore, type CandidateStore } from "./modules/candidates/store.js"
+import { emailRoutes } from "./modules/emails/routes.js"
+import { createResendSender, type SendEmail } from "./modules/emails/resend.js"
+import { createEmailer, emailConfig, webUrl } from "./modules/emails/service.js"
+import { createSupabaseEmailStore, type EmailStore } from "./modules/emails/store.js"
 import { cvEditRoutes } from "./modules/cvs/edit-routes.js"
 import { cvRoutes } from "./modules/cvs/routes.js"
 import { factRoutes } from "./modules/facts/routes.js"
@@ -130,6 +135,10 @@ export type AppDeps = {
   profileStore?: CandidateProfileStore
   /** Chats with Lynx (admin client; routes pass the signed-in user). */
   lynxStore?: LynxStore
+  /** The email queue and people's choices (admin client; routes check the caller). */
+  emailStore?: EmailStore
+  /** Sends one email (Resend). */
+  sendEmail?: SendEmail
 }
 
 function defaultDeps(env: Env): AppDeps {
@@ -156,6 +165,8 @@ function defaultDeps(env: Env): AppDeps {
     searchStore: supabaseAdmin ? createSupabaseSearchStore(supabaseAdmin) : undefined,
     profileStore: supabaseAdmin ? createSupabaseCandidateProfileStore(supabaseAdmin) : undefined,
     lynxStore: supabaseAdmin ? createSupabaseLynxStore(supabaseAdmin) : undefined,
+    emailStore: supabaseAdmin ? createSupabaseEmailStore(supabaseAdmin) : undefined,
+    sendEmail: env.RESEND_API_KEY ? createResendSender(env.RESEND_API_KEY) : undefined,
     liveKit:
       env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET
         ? createLiveKitGateway(env.LIVEKIT_URL, env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET)
@@ -221,6 +232,8 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     searchStore,
     profileStore,
     lynxStore,
+    emailStore,
+    sendEmail,
   } = deps ?? defaultDeps(env)
 
   app.setValidatorCompiler(validatorCompiler)
@@ -241,6 +254,23 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
   const requireAdmin = makeRequireRole(supabaseAdmin)("admin")
   const requireCandidate = makeRequireRole(supabaseAdmin)("candidate")
   const requireRecruiter = makeRequireRole(supabaseAdmin)("recruiter")
+
+  const sending = emailConfig(env)
+  const emailer =
+    sending && emailStore && sendEmail
+      ? createEmailer({ store: emailStore, send: sendEmail, config: sending })
+      : null
+  // Routes that cause an event marked `config: { sendsEmail: true }` send what
+  // the database just queued, after the answer (ADR 0016). The hourly job
+  // sends whatever this misses.
+  app.addHook("onSend", async (request, reply) => {
+    if (!emailer || !request.routeOptions.config.sendsEmail || reply.statusCode >= 300) return
+    inBackground(
+      emailer
+        .deliver(request.log, { max: 20 })
+        .catch((error) => request.log.error({ err: error }, "emails not delivered"))
+    )
+  })
 
   await app.register(healthRoutes)
   await app.register(meRoutes, { requireUser, supabaseAdmin })
@@ -279,6 +309,16 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     candidateStoreFor,
     factStoreFor,
     lynxStore,
+    emailStore,
+  })
+  await app.register(emailRoutes, {
+    requireUser,
+    requireAdmin,
+    emailStore,
+    emailer,
+    linkSecret: env.EMAIL_LINK_SECRET,
+    cronSecret: env.CRON_SECRET,
+    webUrl: webUrl(env),
   })
   await app.register(lynxRoutes, {
     requireUser,
@@ -315,7 +355,7 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     postingStore,
     recruiterStore,
   })
-  await app.register(recruiterRoutes, { requireUser, requireRecruiter, recruiterStore })
+  await app.register(recruiterRoutes, { requireUser, requireRecruiter, recruiterStore, emailer })
   await app.register(adminRecruiterRoutes, { requireUser, requireAdmin, recruiterStore })
   await app.register(applicationRoutes, {
     requireUser,
@@ -384,5 +424,9 @@ export async function buildApp(env: Env = readEnv(), deps?: AppDeps) {
 declare module "fastify" {
   interface FastifyInstance {
     env: Env
+  }
+  interface FastifyContextConfig {
+    /** The route causes an event that is also emailed (ADR 0016). */
+    sendsEmail?: boolean
   }
 }

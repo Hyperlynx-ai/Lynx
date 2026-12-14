@@ -6,6 +6,9 @@ import { z } from "zod"
 import { toCandidate } from "../candidates/routes.js"
 import type { CandidateStore } from "../candidates/store.js"
 import type { CvStore } from "../cvs/store.js"
+import { toLogEntry } from "../emails/routes.js"
+import { emailChoices } from "../emails/service.js"
+import type { EmailStore } from "../emails/store.js"
 import { toFact } from "../facts/routes.js"
 import type { FactStore } from "../facts/store.js"
 import type { LynxStore } from "../lynx/store.js"
@@ -26,6 +29,8 @@ const ExportResponse = z.object({
   cvs: z.array(z.unknown()),
   facts: z.array(z.unknown()),
   lynxChats: z.array(z.unknown()),
+  /** Which emails they get, and which we sent in the last 180 days. */
+  emails: z.object({ choices: z.array(z.unknown()), sent: z.array(z.unknown()) }),
 })
 
 type ExportOptions = {
@@ -36,6 +41,7 @@ type ExportOptions = {
   candidateStoreFor: (request: FastifyRequest) => CandidateStore | undefined
   factStoreFor: (request: FastifyRequest) => FactStore | undefined
   lynxStore: LynxStore | undefined
+  emailStore: EmailStore | undefined
 }
 
 /**
@@ -58,22 +64,26 @@ export const exportRoutes: FastifyPluginAsyncZod<ExportOptions> = async (app, op
       const cvs = options.cvStoreFor(request)
       const candidates = options.candidateStoreFor(request)
       const facts = options.factStoreFor(request)
-      if (!cvs || !candidates || !facts || !options.supabaseAdmin || !options.lynxStore) {
+      const { lynxStore, emailStore } = options
+      if (!cvs || !candidates || !facts || !options.supabaseAdmin || !lynxStore || !emailStore) {
         return reply.code(503).send({ error: "database_not_configured" })
       }
       const user = request.user!
-      const [profile, candidate, consents, files, factRows, chats] = await Promise.all([
-        options.supabaseAdmin
-          .from("profiles")
-          .select("role, full_name")
-          .eq("id", user.id)
-          .maybeSingle(),
-        candidates.get(),
-        candidates.listConsents(),
-        cvs.listCvs(),
-        facts.list(),
-        options.lynxStore.exportChats(user.id),
-      ])
+      const [profile, candidate, consents, files, factRows, chats, settings, sent] =
+        await Promise.all([
+          options.supabaseAdmin
+            .from("profiles")
+            .select("role, full_name")
+            .eq("id", user.id)
+            .maybeSingle(),
+          candidates.get(),
+          candidates.listConsents(),
+          cvs.listCvs(),
+          facts.list(),
+          lynxStore.exportChats(user.id),
+          emailStore.settings(user.id),
+          emailStore.sentTo(user.id),
+        ])
       if (profile.error) throw profile.error
 
       const cvExport = await Promise.all(
@@ -131,6 +141,15 @@ export const exportRoutes: FastifyPluginAsyncZod<ExportOptions> = async (app, op
             at: m.created_at,
           })),
         })),
+        emails: {
+          choices: settings ? emailChoices(settings) : [],
+          sent: sent.map(toLogEntry).map(({ kind, status, createdAt, sentAt }) => ({
+            kind,
+            status,
+            createdAt,
+            sentAt,
+          })),
+        },
       }
     }
   )

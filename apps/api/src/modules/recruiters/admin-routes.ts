@@ -76,6 +76,7 @@ export const adminRecruiterRoutes: FastifyPluginAsyncZod<AdminRecruiterRoutesOpt
     "/admin/recruiters/:companyId/review",
     {
       preHandler,
+      config: { sendsEmail: true },
       schema: {
         ...doc,
         summary: "Approve a company (it becomes affiliated) or reject it with a note",

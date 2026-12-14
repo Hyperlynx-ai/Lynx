@@ -121,7 +121,7 @@ export const CandidateConsentsInput = z.object({
 export type CandidateConsentsInput = z.infer<typeof CandidateConsentsInput>
 
 /** Wording version recorded with each consent (bump when the texts change). */
-export const CONSENT_TEXT_VERSION = "2026-11-23"
+export const CONSENT_TEXT_VERSION = "2026-12-13"
 
 /** The education level a CV's degrees suggest, or null. */
 export function educationLevelFromDegrees(degrees: (string | null)[]): EducationLevelKey | null {

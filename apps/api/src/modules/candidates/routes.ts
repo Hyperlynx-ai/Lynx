@@ -199,6 +199,9 @@ export const candidateRoutes: FastifyPluginAsyncZod<CandidateRoutesOptions> = as
         body: CandidateConsentsInput.extend({
           /** Set by the last onboarding step: marks onboarding as done. */
           completeOnboarding: z.boolean().default(false),
+          /** Left out by Settings, where emails have their own switches (8.1). */
+          jobAlerts: z.boolean().optional(),
+          newsletter: z.boolean().optional(),
         }),
         response: { 200: Candidate, 403: ErrorResponse, 409: ErrorResponse, 503: ErrorResponse },
       },
@@ -214,8 +217,8 @@ export const candidateRoutes: FastifyPluginAsyncZod<CandidateRoutesOptions> = as
       const next: Record<ConsentKind, boolean> = {
         recruiter_visibility: body.visibleToRecruiters,
         recruiter_contact: body.visibleToRecruiters && body.showContactToRecruiters,
-        job_alerts: body.jobAlerts,
-        newsletter: body.newsletter,
+        job_alerts: body.jobAlerts ?? current.job_alerts,
+        newsletter: body.newsletter ?? current.newsletter,
       }
       const previous: Record<ConsentKind, boolean> = {
         recruiter_visibility: current.visible_to_recruiters,
