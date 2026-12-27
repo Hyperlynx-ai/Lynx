@@ -4,7 +4,7 @@ Read this first if you are an agent (or a teammate) picking up the work. It
 summarises the state of the project, what comes next, how we work, and the
 traps we already fell into. Everything else lives in the repository:
 `AGENTS.md` (rules for every agent), `docs/roadmap.md` (all phases and
-chunks), `docs/known-limitations.md` (KL-01…KL-88), `docs/decisions/`
+chunks), `docs/known-limitations.md` (KL-01…KL-92), `docs/decisions/`
 (ADRs 0001–0015), `docs/policies/`, `infra/README.md` (accounts, projects,
 environment variables, workflows, Vercel quirks).
 
