@@ -106,12 +106,15 @@ each email looks like, a "Send it to me" button and the log.
 
 Switching it on (owner, once):
 
-1. Create a free account at resend.com and add the domain
-   `mail.hyperlynx.ai` (region: Tokyo is the closest to India).
-2. In Cloudflare → `hyperlynx.ai` → DNS, add the records Resend shows, each
-   with the proxy off ("DNS only"). They all sit under `mail.hyperlynx.ai`;
-   leave the root's records (Google mail, DMARC) alone. Wait until Resend
-   says "Verified".
+1. Create a free account at resend.com and add the domain `hyperlynx.ai`
+   (region: Tokyo is the closest to India). If Resend says another account
+   has it, choose to claim it.
+2. In Cloudflare → `hyperlynx.ai` → DNS, add the records Resend shows for
+   sending, each with the proxy off ("DNS only"): they are named `send` and
+   `resend._domainkey`. Replace the old `send` TXT record if it differs. Leave
+   the Google records (MX, SPF, `google._domainkey`) and `_dmarc` alone, and
+   don't switch on Resend's "receiving": it would take over the team's
+   mailboxes. Wait until Resend says "Verified".
 3. Create an API key with "Sending access" for that domain only.
 4. Set the secrets. Each command asks for the value; type it there and
    nowhere else. `CRON_SECRET` must be the same in both places, so make a new
