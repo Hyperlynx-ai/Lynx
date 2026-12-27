@@ -268,6 +268,21 @@ class Matcher:
             )
             return [str(r[0]) for r in rows]
 
+    def cv(self, user_id: str) -> dict[str, Any] | None:
+        """The CV chosen for matching, else the latest general version."""
+        with self.engine.connect() as conn:
+            cv = conn.execute(
+                text(
+                    "select v.data from public.cv_versions v"
+                    " join public.candidates c using (user_id) where v.user_id = :id"
+                    " and (v.id = c.matching_cv_version_id or v.source <> 'tailored')"
+                    " order by (v.id = c.matching_cv_version_id) desc nulls last,"
+                    " v.created_at desc limit 1"
+                ),
+                {"id": user_id},
+            ).scalar()
+        return cv if isinstance(cv, dict) else (json.loads(cv) if cv else None)
+
     def profile(self, user_id: str) -> tuple[Profile, dict[str, Any]]:
         with self.engine.connect() as conn:
             candidate = dict(
@@ -277,15 +292,6 @@ class Matcher:
                 .mappings()
                 .one()
             )
-            cv = conn.execute(
-                text(
-                    # The CV chosen for matching, else the latest general version.
-                    "select v.data from public.cv_versions v where v.user_id = :id"
-                    " and (v.id = :chosen or v.source <> 'tailored')"
-                    " order by (v.id = :chosen) desc nulls last, v.created_at desc limit 1"
-                ),
-                {"id": user_id, "chosen": candidate.get("matching_cv_version_id")},
-            ).scalar()
             facts = [
                 r[0]
                 for r in conn.execute(
@@ -308,8 +314,7 @@ class Matcher:
                 .mappings()
                 .first()
             )
-        data = cv if isinstance(cv, dict) else (json.loads(cv) if cv else None)
-        return profile_from_rows(candidate, data, facts), dict(state or {})
+        return profile_from_rows(candidate, self.cv(user_id), facts), dict(state or {})
 
     def nearest_jobs(self, profile: Profile, vector: str) -> list[dict[str, Any]]:
         countries = profile.countries

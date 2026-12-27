@@ -12,6 +12,7 @@ from typing import Any
 from fastapi import HTTPException, status
 from pydantic import BaseModel
 from pydantic_ai import Agent
+from pydantic_ai.models.openai import OpenAIChatModelSettings
 
 from .prompts import load_prompt
 from .registry import get_registry
@@ -51,16 +52,25 @@ class Usage(BaseModel):
     cost_usd: float | None
 
 
-def make_agent[T](task: str, output_type: type[T], prompt: str | None = None) -> Agent[None, T]:
+def make_agent[T](
+    task: str, output_type: type[T], prompt: str | None = None, think_briefly: bool = False
+) -> Agent[None, T]:
     """An agent for `task` with its model from models.yaml and its prompt file.
 
-    `prompt` names another file, for a second way of doing the same task."""
+    `prompt` names another file, for a second way of doing the same task.
+    `think_briefly` keeps the thinking of GLM and MiniMax, which they can't skip,
+    to a few sentences (Gemini ignores it)."""
     timeout = get_registry().resolve(task).timeout_s
+    settings: OpenAIChatModelSettings = {}
+    if timeout:
+        settings["timeout"] = timeout
+    if think_briefly:
+        settings["openai_reasoning_effort"] = "low"
     return Agent(
         get_registry().build(task),
         output_type=output_type,
         instructions=load_prompt(prompt or task),
-        model_settings={"timeout": timeout} if timeout else None,
+        model_settings=settings or None,
     )
 
 
