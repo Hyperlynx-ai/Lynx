@@ -9,6 +9,7 @@ import { Notice } from "@lynx/ui/components/notice"
 import { EmptyState } from "@lynx/ui/components/states"
 import { cn } from "@lynx/ui/lib/utils"
 
+import { NewsletterNote } from "@/components/admin/newsletter-note"
 import { TestEmail } from "@/components/admin/test-email"
 import { EmailPanel } from "@/components/emails/email-panel"
 import { apiFetchAsUser } from "@/lib/api/server"
@@ -39,6 +40,13 @@ const when = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
   timeZone: "Asia/Kolkata",
+})
+
+const issueDay = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
 })
 
 /** "no_answer" → our words; other codes are Resend's own. */
@@ -123,6 +131,26 @@ export default async function AdminEmailsPage({ searchParams }: Props) {
               <Notice tone="error">The preview didn&apos;t load. Try again in a moment.</Notice>
             )}
           </div>
+        </section>
+      ) : null}
+
+      {data ? (
+        <section className="flex max-w-3xl flex-col gap-gap-md" aria-labelledby="note-heading">
+          <div>
+            <h2 id="note-heading" className="text-heading text-text-primary">
+              Note in the next newsletter
+            </h2>
+            <p className="mt-1 text-body text-text-secondary">
+              Lynx writes each candidate&apos;s issue on Monday night. Your note goes at the end of
+              every one, on {issueDay.format(new Date(data.newsletter.issue))}. You can change it
+              until 09:00 in India that day.
+            </p>
+          </div>
+          <NewsletterNote
+            key={data.newsletter.issue}
+            issue={data.newsletter.issue}
+            note={data.newsletter.note ?? ""}
+          />
         </section>
       ) : null}
 
