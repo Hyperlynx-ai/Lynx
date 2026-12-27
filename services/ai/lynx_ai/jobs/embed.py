@@ -10,7 +10,6 @@ Needs NVIDIA_API_KEY. The free tier allows about 40 requests a minute, so
 requests are spaced out and 429s are retried.
 """
 
-import contextlib
 import os
 import time
 from collections.abc import Sequence
@@ -27,10 +26,17 @@ BATCH = 50
 REQUEST_GAP = 1.6
 #: Characters of description that go into a job's embedding.
 DESCRIPTION_CHARS = 1500
+#: Tries per request; a timeout already took a minute, so it gets fewer.
+ATTEMPTS = 4
+TIMEOUT_ATTEMPTS = 2
 
 
 class EmbeddingError(RuntimeError):
     pass
+
+
+class EmbeddingUnavailable(EmbeddingError):
+    """The service is down or busy, whatever the text: trying other texts won't help."""
 
 
 def embed(
@@ -39,33 +45,48 @@ def embed(
     http: httpx.Client | None = None,
     api_key: str | None = None,
 ) -> list[list[float]]:
-    """Embeddings for `texts`, in order. Raises EmbeddingError (without the key)."""
+    """Embeddings for `texts`, in order. Raises EmbeddingError (without the key),
+    or EmbeddingUnavailable when the service itself is down."""
     key = api_key or os.environ.get("NVIDIA_API_KEY")
     if not key:
         raise EmbeddingError("NVIDIA_API_KEY is not set")
     client = http or httpx.Client(timeout=60)
+    unreachable = 0
     try:
-        for attempt in range(4):
-            response = client.post(
-                URL,
-                headers={"Authorization": f"Bearer {key}"},
-                json={
-                    "model": MODEL,
-                    "input": list(texts),
-                    "input_type": input_type,
-                    "dimensions": DIMENSIONS,
-                    "encoding_format": "float",
-                    "truncate": "END",
-                },
-            )
+        for attempt in range(ATTEMPTS):
+            try:
+                response = client.post(
+                    URL,
+                    headers={"Authorization": f"Bearer {key}"},
+                    json={
+                        "model": MODEL,
+                        "input": list(texts),
+                        "input_type": input_type,
+                        "dimensions": DIMENSIONS,
+                        "encoding_format": "float",
+                        "truncate": "END",
+                    },
+                )
+            except httpx.TransportError as error:  # timeouts, dropped connections
+                unreachable += 1
+                if unreachable >= TIMEOUT_ATTEMPTS:
+                    raise EmbeddingUnavailable(
+                        f"embedding service unreachable ({type(error).__name__})"
+                    ) from None
+                time.sleep(10)
+                continue
             if response.status_code == 429 or response.status_code >= 500:
                 time.sleep(10 * (attempt + 1))
                 continue
+            # NVIDIA answers 400 "DEGRADED function cannot be invoked" while a
+            # model is down on their side: nothing is wrong with the request.
+            if response.status_code == 400 and "DEGRADED" in response.text:
+                raise EmbeddingUnavailable("the embedding model is down at the provider (DEGRADED)")
             if response.status_code != 200:
                 raise EmbeddingError(f"embedding request failed: HTTP {response.status_code}")
             data = sorted(response.json()["data"], key=lambda d: d["index"])
             return [d["embedding"] for d in data]
-        raise EmbeddingError("embedding service busy (retries used up)")
+        raise EmbeddingUnavailable("embedding service busy (retries used up)")
     finally:
         if http is None:
             client.close()
@@ -88,7 +109,8 @@ def job_text(row: dict) -> str:
 
 
 def embed_jobs(engine: Engine, budget_s: float = 1200, limit: int = 20_000) -> int:
-    """Embeds visible jobs that have no embedding yet, newest first. Returns how many."""
+    """Embeds visible jobs that have no embedding yet, newest first. Returns how many.
+    Stops at once when the service is down; finished batches are already saved."""
     with engine.connect() as conn:
         rows = [
             dict(r)
@@ -132,16 +154,25 @@ def embed_jobs(engine: Engine, budget_s: float = 1200, limit: int = 20_000) -> i
 
 def _embed_batch(batch: list[dict], http: httpx.Client) -> list[tuple[dict, list[float]]]:
     """Embeds a batch; if the service rejects it, retries once, then job by job
-    (a job it still rejects is skipped and tried again next run)."""
+    (a job it still rejects is skipped and tried again next run). An outage isn't
+    a rejection: EmbeddingUnavailable goes to the caller."""
     texts = [job_text(r) for r in batch]
     for _ in range(2):
         try:
             return list(zip(batch, embed(texts, "passage", http), strict=True))
+        except EmbeddingUnavailable:
+            raise
         except EmbeddingError:
             time.sleep(REQUEST_GAP * 3)
     pairs = []
     for row, text_ in zip(batch, texts, strict=True):
-        with contextlib.suppress(EmbeddingError):
+        try:
             pairs.append((row, embed([text_], "passage", http)[0]))
+        except EmbeddingUnavailable:
+            if not pairs:
+                raise
+            break  # keep what worked; the next batch reports the outage
+        except EmbeddingError:
+            pass
         time.sleep(REQUEST_GAP)
     return pairs
