@@ -69,6 +69,19 @@ describe("emails", () => {
     expect(admin.text).not.toContain("Interviews to review")
   })
 
+  it("lists the jobs of an alert with who, where and why", async () => {
+    const alert = await renderEmail("job_alert", SAMPLES.job_alert, context)
+    expect(alert.subject).toBe("Staff Nurse, ICU and 2 more new jobs for you")
+    expect(alert.text).toContain(
+      "Gulf Care Hospital · Dubai, United Arab Emirates · Affiliated with Hyperlynx"
+    )
+    expect(alert.text).toContain("Medline Sample · Remote")
+    expect(alert.html.match(/>See the job</g)).toHaveLength(3)
+    const bare = await renderEmail("job_alert", { jobs: [{ id: "j1", title: "Cook" }] }, context)
+    expect(bare.subject).toBe("A new job for you: Cook")
+    expect(bare.text).not.toMatch(/undefined|·/)
+  })
+
   it("greets nobody when the name is missing", async () => {
     const { text } = await renderEmail("test", {}, { webUrl: context.webUrl, firstName: "  " })
     expect(text).not.toContain("Hi ")

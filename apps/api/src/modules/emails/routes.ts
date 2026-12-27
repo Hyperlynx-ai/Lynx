@@ -166,29 +166,29 @@ export const emailRoutes: FastifyPluginAsyncZod<EmailRoutesOptions> = async (
     }
   )
 
-  app.post(
-    "/cron/emails",
-    {
-      schema: {
-        tags: ["jobs"],
-        summary:
-          "Hourly (GitHub Actions): queues the morning's summaries, sends what is queued, deletes old log entries",
-        response: {
-          200: z.object({
-            /** False until Resend is set up: nothing was sent. */
-            configured: z.boolean(),
-            queued: z.number(),
-            sent: z.number(),
-            skipped: z.number(),
-            failed: z.number(),
-            waiting: z.number(),
-          }),
-          401: ErrorResponse,
-          503: ErrorResponse,
-        },
+  // Vercel's cron can only GET, and is the one that comes on time (KL-91).
+  app.route({
+    method: ["GET", "POST"],
+    url: "/cron/emails",
+    schema: {
+      tags: ["jobs"],
+      summary:
+        "Every morning (Vercel Cron) and through the day (GitHub Actions): queues the day's summaries and job alerts, sends what is queued, deletes old log entries",
+      response: {
+        200: z.object({
+          /** False until Resend is set up: nothing was sent. */
+          configured: z.boolean(),
+          queued: z.number(),
+          sent: z.number(),
+          skipped: z.number(),
+          failed: z.number(),
+          waiting: z.number(),
+        }),
+        401: ErrorResponse,
+        503: ErrorResponse,
       },
     },
-    async (request, reply) => {
+    handler: async (request, reply) => {
       if (!cronSecret || !store) return reply.code(503).send({ error: "cron_not_configured" })
       if (!cronAllowed(request, cronSecret)) {
         return reply.code(401).send({ error: "unauthorized" })
@@ -197,8 +197,8 @@ export const emailRoutes: FastifyPluginAsyncZod<EmailRoutesOptions> = async (
         return { configured: false, queued: 0, sent: 0, skipped: 0, failed: 0, waiting: 0 }
       }
       return { configured: true, ...(await emailer.hourly(request.log)) }
-    }
-  )
+    },
+  })
 
   const admin = [requireUser, requireAdmin]
   const doc = { tags: ["admin"], security: [{ bearer: [] }] }
