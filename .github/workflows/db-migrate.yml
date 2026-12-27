@@ -3,7 +3,8 @@
 # databases). PROTECTED AREA.
 #
 # Repository secrets: SUPABASE_ACCESS_TOKEN, SUPABASE_STAGING_DB_PASSWORD,
-#   SUPABASE_PROD_DB_PASSWORD, GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET
+#   SUPABASE_PROD_DB_PASSWORD, GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET,
+#   RESEND_API_KEY (production's login emails)
 # Repository variables: SUPABASE_STAGING_PROJECT_REF, SUPABASE_PROD_PROJECT_REF
 name: Database migrations
 
@@ -62,5 +63,18 @@ jobs:
         # --remote: Supabase CLI 3 targets the local database unless told otherwise.
         run: pnpm supabase db push --remote --yes
 
+      # Without the key, sign-ups would wait for an email that can't be sent.
+      - name: Check the key for login emails
+        if: matrix.target == 'production'
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: |
+          if [ -z "$RESEND_API_KEY" ]; then
+            echo "::error::The repository secret RESEND_API_KEY is missing, so the auth config wasn't applied. Migrations were. See infra/README.md, Emails."
+            exit 1
+          fi
+
       - name: Apply auth and API config
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
         run: pnpm supabase config push --yes

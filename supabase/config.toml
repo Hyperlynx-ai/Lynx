@@ -253,6 +253,16 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# Our own words and design (packages/emails, src/auth.tsx). Never edit the files:
+# `pnpm --filter @lynx/emails auth` writes them.
+[auth.email.template.confirmation]
+subject = "Confirm your email"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Choose a new password"
+content_path = "./supabase/templates/recovery.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"
@@ -462,3 +472,23 @@ project_id = "xwtgskwnoasqxcrqrkdt"
 [remotes.production.auth]
 site_url = "https://lynx-web-pi.vercel.app"
 additional_redirect_urls = ["https://lynx-web-pi.vercel.app/**"]
+
+# Login emails go out through Resend, from the address of our other account
+# emails (ADR 0016). Production only: the accounts on staging and in the tests
+# are made up, and their addresses could never be confirmed.
+[remotes.production.auth.rate_limit]
+email_sent = 30
+
+[remotes.production.auth.email]
+enable_confirmations = true
+max_frequency = "60s"
+
+[remotes.production.auth.email.smtp]
+enabled = true
+host = "smtp.resend.com"
+port = 465
+user = "resend"
+# From the repository secret of that name (db-migrate.yml). Never commit it.
+pass = "env(RESEND_API_KEY)"
+admin_email = "support@hyperlynx.ai"
+sender_name = "Hyperlynx"
