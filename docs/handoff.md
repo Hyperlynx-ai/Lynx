@@ -327,6 +327,13 @@ Then `EMAIL_ONLY_TO=*` in production opens emails to everyone (KL-29).
 daily cron (04:00 UTC, `apps/api/vercel.json`) starts the morning's emails.
 They need `EMAIL_POSTAL_ADDRESS`.
 
+**8.3, the newsletter: built, in review** (`feat/p8-newsletter`).
+`services/ai/lynx_ai/newsletter.py` writes the issues overnight
+(`.github/workflows/newsletter.yml`; prompt `newsletter.md`, eval
+`evals.newsletter`) and queues them with `newsletter_add`; the API adds the
+team's note when it sends. Locally: `uv run python -m lynx_ai.newsletter
+--issue <a Tuesday> --tests` writes for the made-up accounts too.
+
 **What already exists to build on:**
 
 - Consent: candidates choose "job alerts" and "newsletter" at onboarding and
@@ -413,8 +420,8 @@ admin). Local data: about 12,000 company-board jobs with embeddings.
   Python strings passed through bash get mangled (`\b`): put the script in
   a file. `rm -rf "$VAR/…"` is refused by a safety check: use
   `"${VAR:?}/…"`.
-- **AI free tiers:** keep AI calls sequential, keep the fallback chain, set
-  `timeout_s` per task. NIM embeddings occasionally return 422 for a batch:
+- **AI free tiers:** keep AI calls sequential (the newsletter writes three at
+  once), keep the fallback chain, set `timeout_s` per task. NIM embeddings occasionally return 422 for a batch:
   `embed.py` retries, then embeds job by job.
 - **GitHub schedules** start late on a new workflow and can be delayed;
   "Run now" without `GITHUB_DISPATCH_TOKEN` waits for the hourly run.

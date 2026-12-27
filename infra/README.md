@@ -102,8 +102,16 @@ lynx_ai.jobs check` or `run --source <id>` (uses `DATABASE_URL` from
 that caused it, every morning when Vercel's cron calls `GET /cron/emails`
 (`apps/api/vercel.json`, 04:00 UTC: the day's summaries and job alerts), and
 every few hours when `.github/workflows/emails.yml` calls it too (retries).
-Supabase Auth sends the login emails itself. `/admin/emails` shows whether sending is on, what
-each email looks like, a "Send it to me" button and the log.
+Supabase Auth sends the login emails itself. `/admin/emails` shows whether
+sending is on, what each email looks like, a "Send it to me" button, the note in
+the next newsletter and the log.
+
+The weekly newsletter is written before it is sent:
+`.github/workflows/newsletter.yml` runs `python -m lynx_ai.newsletter` in
+`services/ai` five times between Monday evening and Tuesday morning in India,
+with the same repository secrets as the jobs ingestion. To try it, run the
+workflow by hand on a Monday or Tuesday (it uses staging unless you choose
+production).
 
 Switching it on (owner, once):
 
