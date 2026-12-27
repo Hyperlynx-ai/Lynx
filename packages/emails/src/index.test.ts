@@ -82,6 +82,24 @@ describe("emails", () => {
     expect(bare.text).not.toMatch(/undefined|·/)
   })
 
+  it("puts jobs, one tip and the team's note in a newsletter", async () => {
+    const note = "We are at the Kochi job fair on Friday.\n\nCome and say hello."
+    const issue = await renderEmail("newsletter", { ...SAMPLES.newsletter, note }, context)
+    expect(issue.subject).toBe("2 new jobs and a CV tip for you")
+    expect(issue.html).toContain('href="https://hyperlynx.test/app/cv"')
+    expect(issue.html.match(/>See the job</g)).toHaveLength(2)
+    expect(issue.text).toContain("Come and say hello.")
+
+    const quiet = await renderEmail(
+      "newsletter",
+      { ...SAMPLES.newsletter, jobs: [], tip: { about: "interview", title: "T", text: "x" } },
+      context
+    )
+    expect(quiet.subject).toBe("An interview tip for you")
+    expect(quiet.text).not.toMatch(/New jobs for you|From the Hyperlynx team/i)
+    expect(quiet.html).toContain('href="https://hyperlynx.test/app/interviews"')
+  })
+
   it("greets nobody when the name is missing", async () => {
     const { text } = await renderEmail("test", {}, { webUrl: context.webUrl, firstName: "  " })
     expect(text).not.toContain("Hi ")

@@ -10,9 +10,10 @@ import {
   EmailChoice,
   EmailKind,
   EmailStatus,
+  NEWSLETTER_NOTE_MAX,
 } from "../../shared/emails.js"
 import { readEmailLink } from "./links.js"
-import { emailChoices, type Emailer, render } from "./service.js"
+import { emailChoices, type Emailer, nextIssue, render } from "./service.js"
 import type { EmailRow, EmailStore } from "./store.js"
 
 const ErrorResponse = z.object({ error: z.string() })
@@ -225,6 +226,8 @@ export const emailRoutes: FastifyPluginAsyncZod<EmailRoutesOptions> = async (
               })
               .nullable(),
             templates: z.array(EmailKind),
+            /** The next newsletter: its Tuesday, and the team's note in it. */
+            newsletter: z.object({ issue: z.string(), note: z.string().nullable() }),
             log: z.array(LogEntry),
           }),
           403: ErrorResponse,
@@ -234,7 +237,12 @@ export const emailRoutes: FastifyPluginAsyncZod<EmailRoutesOptions> = async (
     },
     async (_request, reply) => {
       if (!store) return reply.code(503).send(unavailable)
-      const [usedToday, rows] = await Promise.all([store.usedToday(), store.recent(100)])
+      const issue = nextIssue(new Date())
+      const [usedToday, rows, note] = await Promise.all([
+        store.usedToday(),
+        store.recent(100),
+        store.newsletterNote(issue),
+      ])
       return {
         sending: emailer
           ? {
@@ -246,14 +254,47 @@ export const emailRoutes: FastifyPluginAsyncZod<EmailRoutesOptions> = async (
             }
           : null,
         templates: EmailKind.options,
+        newsletter: { issue, note },
         log: rows.map(toLogEntry),
       }
     }
   )
 
-  const sampleOf = async (kind: EmailKind) => {
+  app.put(
+    "/admin/emails/newsletter-note",
+    {
+      preHandler: admin,
+      schema: {
+        ...doc,
+        summary: "The team's note in the next newsletter; empty removes it",
+        body: z.object({
+          /** The Tuesday the page showed: by the time they save, it may have gone out. */
+          issue: z.iso.date(),
+          note: z.string().trim().max(NEWSLETTER_NOTE_MAX),
+        }),
+        response: {
+          200: z.object({ issue: z.string(), note: z.string().nullable() }),
+          403: ErrorResponse,
+          409: ErrorResponse,
+          503: ErrorResponse,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!store) return reply.code(503).send(unavailable)
+      const { issue, note } = request.body
+      if (issue !== nextIssue(new Date())) return reply.code(409).send({ error: "issue_sent" })
+      await store.setNewsletterNote(issue, note || null, request.user!.id)
+      return { issue, note: note || null }
+    }
+  )
+
+  /** Made-up data for one email; the newsletter with the note written for the next issue. */
+  const sampleOf = async (kind: EmailKind): Promise<Record<string, unknown>> => {
     const { SAMPLES } = await import("@lynx/emails")
-    return SAMPLES[kind] as Record<string, unknown>
+    if (kind !== "newsletter") return SAMPLES[kind] as Record<string, unknown>
+    const issue = nextIssue(new Date())
+    return { ...SAMPLES.newsletter, issue, note: (await store?.newsletterNote(issue)) ?? null }
   }
 
   app.get(

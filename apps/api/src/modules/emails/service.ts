@@ -100,6 +100,16 @@ export function indiaDay(now: Date): { day: string; due: boolean; morning: boole
   }
 }
 
+/** The Tuesday whose newsletter is still being prepared: its emails go out from 09:00 in India. */
+export function nextIssue(now: Date): string {
+  const { day, due } = indiaDay(now)
+  const date = new Date(`${day}T00:00:00Z`)
+  // Sunday is 0, so Tuesday is 2.
+  let ahead = (2 - date.getUTCDay() + 7) % 7
+  if (ahead === 0 && due) ahead = 7
+  return new Date(date.getTime() + ahead * DAY_MS).toISOString().slice(0, 10)
+}
+
 /** When Resend's daily count starts again, with ten minutes to spare. */
 const tomorrow = (now: number) =>
   new Date((Math.floor(now / DAY_MS) + 1) * DAY_MS + 10 * 60_000).toISOString()
@@ -192,6 +202,7 @@ export function createEmailer({ store, send, config, now = Date.now }: EmailerDe
     if (!row.confirmed) return "unconfirmed"
     const category = EMAIL_KINDS[row.kind]
     if (category && row.turned_off.includes(category)) return "turned_off"
+    if (emailSender(category) === "updates" && !config.postalAddress) return "no_postal_address"
     return blockedAddress(row.email, config.onlyTo)
   }
 
@@ -203,6 +214,7 @@ export function createEmailer({ store, send, config, now = Date.now }: EmailerDe
       const outcome: Outcome = { sent: 0, skipped: 0, failed: 0, waiting: 0 }
       const until = now() + forMs
       let taken = 0
+      const notes = new Map<string, string | null>()
       while (taken < max && now() < until) {
         const rows = await store.claim(Math.min(20, max - taken), config.dailyLimit)
         if (!rows.length) break
@@ -224,11 +236,18 @@ export function createEmailer({ store, send, config, now = Date.now }: EmailerDe
             outcome.skipped++
             continue
           }
+          let data = row.data
+          if (row.kind === "newsletter" && typeof data.issue === "string") {
+            // Read now and not when Lynx wrote the issue, so it can be edited until Tuesday.
+            const issue = data.issue
+            if (!notes.has(issue)) notes.set(issue, await store.newsletterNote(issue))
+            data = { ...data, note: notes.get(issue) }
+          }
           const result = await write(
             {
               id: row.id,
               kind: row.kind,
-              data: row.data,
+              data,
               userId: row.user_id,
               to: row.email!,
               fullName: row.full_name,

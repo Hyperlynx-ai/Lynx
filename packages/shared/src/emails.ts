@@ -68,6 +68,7 @@ export const EMAIL_KINDS = {
   applicant_digest: "applicant_digest",
   review_digest: "review_digest",
   job_alert: "job_alerts",
+  newsletter: "newsletter",
   company_approved: null,
   company_rejected: null,
   colleague_invite: null,
@@ -97,11 +98,15 @@ export const EMAIL_KIND_LABELS: Record<EmailKind, string> = {
   applicant_digest: "New applicants",
   review_digest: "Reviews waiting",
   job_alert: "Job alert",
+  newsletter: "Newsletter",
   company_approved: "Company approved",
   company_rejected: "Company not approved",
   colleague_invite: "Colleague invite",
   test: "Test",
 }
+
+/** The longest note the team can put in a newsletter (8.3). */
+export const NEWSLETTER_NOTE_MAX = 1000
 
 export const EmailStatus = z.enum(["queued", "sending", "sent", "skipped", "failed"])
 export type EmailStatus = z.infer<typeof EmailStatus>
@@ -113,6 +118,7 @@ export const EMAIL_REASONS: Record<string, string> = {
   test_address: "A test address",
   not_allowed: "Not on the list of allowed addresses",
   no_account: "The account is gone",
+  no_postal_address: "Our postal address is missing, and the law asks for it here",
   too_old: "Waited more than 3 days",
   interrupted: "Stopped half-way",
   daily_limit: "Today's limit is used up; sent tomorrow",

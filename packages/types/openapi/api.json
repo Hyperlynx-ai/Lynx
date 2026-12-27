@@ -6649,11 +6649,21 @@
                         "sent": {
                           "type": "array",
                           "items": {}
+                        },
+                        "jobs": {
+                          "type": "array",
+                          "items": {}
+                        },
+                        "tips": {
+                          "type": "array",
+                          "items": {}
                         }
                       },
                       "required": [
                         "choices",
-                        "sent"
+                        "sent",
+                        "jobs",
+                        "tips"
                       ],
                       "additionalProperties": false
                     }
@@ -7429,12 +7439,30 @@
                           "applicant_digest",
                           "review_digest",
                           "job_alert",
+                          "newsletter",
                           "company_approved",
                           "company_rejected",
                           "colleague_invite",
                           "test"
                         ]
                       }
+                    },
+                    "newsletter": {
+                      "type": "object",
+                      "properties": {
+                        "issue": {
+                          "type": "string"
+                        },
+                        "note": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "issue",
+                        "note"
+                      ],
+                      "additionalProperties": false
                     },
                     "log": {
                       "type": "array",
@@ -7453,6 +7481,7 @@
                               "applicant_digest",
                               "review_digest",
                               "job_alert",
+                              "newsletter",
                               "company_approved",
                               "company_rejected",
                               "colleague_invite",
@@ -7500,6 +7529,7 @@
                   "required": [
                     "sending",
                     "templates",
+                    "newsletter",
                     "log"
                   ],
                   "additionalProperties": false
@@ -7508,6 +7538,127 @@
             }
           },
           "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/emails/newsletter-note": {
+      "put": {
+        "summary": "The team's note in the next newsletter; empty removes it",
+        "tags": [
+          "admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "issue": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "issue",
+                  "note"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "issue": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "issue",
+                    "note"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -7565,6 +7716,7 @@
                 "applicant_digest",
                 "review_digest",
                 "job_alert",
+                "newsletter",
                 "company_approved",
                 "company_rejected",
                 "colleague_invite",
@@ -7653,6 +7805,7 @@
                       "applicant_digest",
                       "review_digest",
                       "job_alert",
+                      "newsletter",
                       "company_approved",
                       "company_rejected",
                       "colleague_invite",

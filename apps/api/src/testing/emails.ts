@@ -19,6 +19,7 @@ export function memoryEmails(roles: Record<string, AppRole> = {}) {
   const settings = new Map<string, EmailSettingsRow>()
   const digestDays: string[] = []
   const alertDays: string[] = []
+  const notes = new Map<string, string>()
   let n = 0
 
   const add = (id: string, kind: EmailRow["kind"], status: EmailRow["status"], key?: string) =>
@@ -66,6 +67,13 @@ export function memoryEmails(roles: Record<string, AppRole> = {}) {
       alertDays.push(day)
       return 0
     },
+    async newsletterNote(issue) {
+      return notes.get(issue) ?? null
+    },
+    async setNewsletterNote(issue, note) {
+      if (note) notes.set(issue, note)
+      else notes.delete(issue)
+    },
     async recent(limit) {
       return [...log.values()].reverse().slice(0, limit)
     },
@@ -86,6 +94,9 @@ export function memoryEmails(roles: Record<string, AppRole> = {}) {
     async sentTo() {
       return []
     },
+    async emailedContent() {
+      return { jobs: [], tips: [] }
+    },
   }
-  return { store, queue, log, settings, digestDays, alertDays }
+  return { store, queue, log, settings, digestDays, alertDays, notes }
 }
