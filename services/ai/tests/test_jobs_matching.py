@@ -1,5 +1,6 @@
 """Matching: profile building, scoring signals, labels, re-rank input (no network)."""
 
+import json
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -123,3 +124,71 @@ def test_embeddings_request_and_retry(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(embed.EmbeddingError, match="NVIDIA_API_KEY"):
         monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
         embed.embed(["a"], "passage", http, api_key=None)
+
+
+def outage(kind: str, calls: list[int]) -> httpx.Client:
+    """A client whose every request meets the same outage."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        if kind == "timeout":
+            raise httpx.ReadTimeout("The read operation timed out", request=request)
+        if kind == "degraded":
+            detail = "Function id 'x': DEGRADED function cannot be invoked"
+            return httpx.Response(400, json={"status": 400, "detail": detail})
+        return httpx.Response(503)
+
+    return httpx.Client(transport=httpx.MockTransport(handler))
+
+
+@pytest.mark.parametrize(("kind", "tries"), [("timeout", 2), ("degraded", 1), ("busy", 4)])
+def test_an_outage_is_reported_as_one(
+    monkeypatch: pytest.MonkeyPatch, kind: str, tries: int
+) -> None:
+    monkeypatch.setattr(embed.time, "sleep", lambda s: None)
+    calls: list[int] = []
+    with pytest.raises(embed.EmbeddingUnavailable) as caught:
+        embed.embed(["a"], "query", outage(kind, calls), api_key="secret-test-key")
+    assert len(calls) == tries
+    assert "secret-test-key" not in str(caught.value)
+
+
+def test_one_timeout_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(embed.time, "sleep", lambda s: None)
+    calls: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        if len(calls) == 1:
+            raise httpx.ReadTimeout("slow", request=request)
+        return httpx.Response(200, json={"data": [{"index": 0, "embedding": [0.1]}]})
+
+    http = httpx.Client(transport=httpx.MockTransport(handler))
+    assert embed.embed(["a"], "query", http, api_key="test") == [[0.1]]
+
+
+def test_an_outage_stops_the_batch_instead_of_going_job_by_job(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(embed.time, "sleep", lambda s: None)
+    monkeypatch.setenv("NVIDIA_API_KEY", "test")
+    calls: list[int] = []
+    with pytest.raises(embed.EmbeddingUnavailable):
+        embed._embed_batch([job(id=str(i)) for i in range(50)], outage("degraded", calls))
+    assert len(calls) == 1
+
+
+def test_a_rejected_job_is_skipped_and_the_others_kept(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(embed.time, "sleep", lambda s: None)
+    monkeypatch.setenv("NVIDIA_API_KEY", "test")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        texts = json.loads(request.read())["input"]
+        if any("Unreadable" in t for t in texts):
+            return httpx.Response(400, json={"detail": "bad input"})
+        data = [{"index": i, "embedding": [0.1]} for i in range(len(texts))]
+        return httpx.Response(200, json={"data": data})
+
+    http = httpx.Client(transport=httpx.MockTransport(handler))
+    batch = [job(id="a"), job(id="b", title="Unreadable"), job(id="c")]
+    assert [row["id"] for row, _ in embed._embed_batch(batch, http)] == ["a", "c"]
