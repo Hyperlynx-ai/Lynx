@@ -100,8 +100,10 @@ jobs:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
         run: uv run python -m lynx_ai.jobs embed --minutes 25
 
+      # Runs even if embedding failed: jobs and profiles embedded earlier can still
+      # be matched, and expired jobs leave people's lists.
       - name: Match candidates
-        if: github.event_name != 'pull_request'
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         working-directory: services/ai
         env:
           SCHEDULE: ${{ github.event.schedule }}
