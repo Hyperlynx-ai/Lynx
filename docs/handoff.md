@@ -294,7 +294,8 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
 The owner's answers and the design are in
 [ADR 0016](decisions/0016-emails.md).
 
-**8.1, email infrastructure: built, in review** (`feat/p8-email-infra`).
+**8.1, email infrastructure: done** (#115). Senders since 2026-12-27:
+`support@hyperlynx.ai` and `updates@hyperlynx.ai` (`emailSender`).
 
 - **Database:** `20261212180000_emails.sql`: `emails` (queue and log, filled
   by a trigger on `notifications`), `email_preferences`, the functions that
@@ -303,7 +304,7 @@ The owner's answers and the design are in
   data, context)`. Kinds, switches and reasons: `packages/shared/src/emails.ts`.
 - **API:** `apps/api/src/modules/emails/`. Routes with
   `config: { sendsEmail: true }` send after answering (`lib/background.ts`);
-  `.github/workflows/emails.yml` calls `POST /cron/emails` every hour.
+  `.github/workflows/emails.yml` calls `POST /cron/emails` every few hours.
 - **Web:** switches in Settings ("Your emails"), `/unsubscribe` and
   `/email-preferences` (signed links, no sign-in), `/admin/emails`
   (previews, test, log), `/auth/confirm` (one button, for login emails).
@@ -320,8 +321,11 @@ browser tests sign up without confirming); and that secret in
 `db-migrate.yml`. Both templates were tested locally with Mailpit.
 Then `EMAIL_ONLY_TO=*` in production opens emails to everyone (KL-29).
 
-**Next: 8.2 job alerts, then 8.3 the newsletter** (a new kind each in
-`EMAIL_KINDS` and the table's check, priority 2 and 3, the switches exist).
+**8.2, job alerts: built, in review** (`feat/p8-job-alerts`).
+`emails_queue_job_alerts(day)` picks up to 5 jobs per candidate
+(`jobs_to_email`), `emailed_jobs` remembers what was really sent, and Vercel's
+daily cron (04:00 UTC, `apps/api/vercel.json`) starts the morning's emails.
+They need `EMAIL_POSTAL_ADDRESS`.
 
 **What already exists to build on:**
 

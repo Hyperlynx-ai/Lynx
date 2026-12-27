@@ -100,7 +100,7 @@ the state and the time, never the address, and empties the content once sent.
 Rows are deleted after 180 days.
 
 **GitHub Actions runs the hourly job,** like the jobs engine (ADR 0011):
-Vercel's Hobby plan runs a Cron job once a day. It calls `POST /cron/emails`
+Vercel's Hobby plan runs a Cron job once a day. It calls `/cron/emails`
 with `CRON_SECRET`. The daily summaries are due from 09:00 India time and are
 created by the first run after that, so a late run only delays them.
 
@@ -132,6 +132,33 @@ and are written to `supabase/templates/` by a script. Their links open a page wi
 one button instead of signing in at once, so scanners of company mailboxes
 don't use up the link, and they work on another device. They are switched on
 with the domain, in a small PR of their own.
+
+### Decided while building 8.2 (2026-12-27)
+
+**The morning run comes from Vercel's daily cron.** In its first two weeks,
+GitHub's "hourly" job ran every 3 to 7 hours, and the first run after 09:00 came
+anywhere between 09:09 and 20:20. Vercel starts a daily job within the hour it
+is set for, so one at 04:00 UTC reaches people between 09:30 and 10:30 India
+time. GitHub's job stays for retries. Alerts are queued only between 09:00 and
+13:00: a late job doesn't send them at night.
+
+**What counts as a new match.** Strong and good matches among the candidate's
+20 best that we never emailed them about, and that they haven't saved, hidden or
+applied for; the best 5 of those. "Never emailed" and not "found since the last
+alert", because `job_matches` is rebuilt at every match and keeps no history. So
+the first alerts work through the 20 best, and later ones bring what enters
+them.
+
+**A job counts as shown only once its email is sent.** `emailed_jobs` is filled
+by a trigger at that moment. While `EMAIL_ONLY_TO` holds emails back, nobody
+loses their best matches to alerts they never got.
+
+**Half of the candidates on even days, half on odd ones,** so the daily limit
+reaches twice as many people. Everyone still gets at most one alert every two
+days.
+
+**No AI call.** The alert shows the reason Lynx already wrote when it ranked the
+job (3.7).
 
 ## Consequences
 
