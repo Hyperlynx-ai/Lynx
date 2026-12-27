@@ -46,8 +46,12 @@ const EnvSchema = z.object({
    * EMAIL_LINK_SECRET are set; everything else works without them.
    */
   RESEND_API_KEY: z.string().min(1).optional(),
-  /** The sender, on the domain verified at Resend. */
-  EMAIL_FROM: z.string().min(3).default("Hyperlynx <no-reply@mail.hyperlynx.ai>"),
+  /**
+   * The senders, on the domain verified at Resend: account and event emails,
+   * and job alerts and the newsletter (see `emailSender`).
+   */
+  EMAIL_FROM_SUPPORT: z.string().min(3).default("Hyperlynx <support@hyperlynx.ai>"),
+  EMAIL_FROM_UPDATES: z.string().min(3).default("Hyperlynx <updates@hyperlynx.ai>"),
   /** Signs the turn-off links in emails. Changing it breaks the links already sent. */
   EMAIL_LINK_SECRET: z.string().min(32).optional(),
   /**

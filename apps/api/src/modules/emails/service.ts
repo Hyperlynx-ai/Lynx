@@ -4,6 +4,8 @@ import {
   type EmailCategory,
   type EmailChoice,
   type EmailKind,
+  emailSender,
+  type EmailSender,
 } from "../../shared/emails.js"
 import type { Env } from "../../env.js"
 import { signEmailLink } from "./links.js"
@@ -20,7 +22,7 @@ export const LOG_KEEP_DAYS = 180
 const DAY_MS = 86_400_000
 
 export type EmailConfig = {
-  from: string
+  from: Record<EmailSender, string>
   webUrl: string
   linkSecret: string
   postalAddress: string | null
@@ -49,7 +51,7 @@ export function emailConfig(env: Env): EmailConfig | null {
     .map((address) => address.trim().toLowerCase())
     .filter(Boolean)
   return {
-    from: env.EMAIL_FROM,
+    from: { support: env.EMAIL_FROM_SUPPORT, updates: env.EMAIL_FROM_UPDATES },
     webUrl: webUrl(env),
     linkSecret: env.EMAIL_LINK_SECRET,
     postalAddress: env.EMAIL_POSTAL_ADDRESS ?? null,
@@ -159,7 +161,7 @@ export function createEmailer({ store, send, config, now = Date.now }: EmailerDe
       return { ok: false, retry: "never", reason: "render_failed" }
     }
     return send({
-      from: config.from,
+      from: config.from[emailSender(category)],
       to: email.to,
       ...message,
       // "Unsubscribe" in the mail app itself (RFC 8058).

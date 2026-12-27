@@ -7295,7 +7295,20 @@
                       "type": "object",
                       "properties": {
                         "from": {
-                          "type": "string"
+                          "type": "object",
+                          "properties": {
+                            "support": {
+                              "type": "string"
+                            },
+                            "updates": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "support",
+                            "updates"
+                          ],
+                          "additionalProperties": false
                         },
                         "dailyLimit": {
                           "type": "number"

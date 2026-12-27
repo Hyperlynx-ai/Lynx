@@ -156,7 +156,8 @@ export default async function AdminEmailsPage({ searchParams }: Props) {
 
 function SendingFacts({ sending }: { sending: NonNullable<EmailsResponse["sending"]> }) {
   const facts = [
-    { label: "From", value: sending.from },
+    { label: "Login and event emails come from", value: sending.from.support },
+    { label: "Job alerts and the newsletter come from", value: sending.from.updates },
     {
       label: "Today",
       value: `${sending.usedToday} of ${sending.dailyLimit}`,

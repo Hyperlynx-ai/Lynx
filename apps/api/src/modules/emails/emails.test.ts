@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 
 import { readEnv } from "../../env.js"
+import { emailSender } from "../../shared/emails.js"
 import { memoryEmails } from "../../testing/emails.js"
 import { readEmailLink, signEmailLink } from "./links.js"
 import type { Message, SendResult } from "./resend.js"
@@ -37,7 +38,7 @@ function setup(config: Partial<EmailConfig> = {}, result: SendResult = { ok: tru
     store: emails.store,
     send,
     config: {
-      from: "Hyperlynx <no-reply@mail.hyperlynx.ai>",
+      from: { support: "support@hyperlynx.ai", updates: "updates@hyperlynx.ai" },
       webUrl: "https://web.hyperlynx.ai",
       linkSecret: SECRET,
       postalAddress: null,
@@ -55,7 +56,11 @@ describe("sending emails", () => {
     queue.push(queued())
     expect(await emailer.deliver(log)).toEqual({ sent: 1, skipped: 0, failed: 0, waiting: 0 })
     const message = send.mock.calls[0]![0]
-    expect(message).toMatchObject({ to: "owner@hyperlynx.ai", idempotencyKey: "e1" })
+    expect(message).toMatchObject({
+      from: "support@hyperlynx.ai",
+      to: "owner@hyperlynx.ai",
+      idempotencyKey: "e1",
+    })
     expect(message.headers!["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click")
     const token = new URL(message.headers!["List-Unsubscribe"]!.slice(1, -1)).searchParams.get(
       "token"
@@ -115,6 +120,13 @@ describe("sending emails", () => {
     expect(send).not.toHaveBeenCalled()
     expect(await invite("approved")).toBe(true)
   })
+})
+
+it("keeps what people sign up for apart from what they need", () => {
+  expect(emailSender("newsletter")).toBe("updates")
+  expect(emailSender("job_alerts")).toBe("updates")
+  expect(emailSender("application_updates")).toBe("support")
+  expect(emailSender(null)).toBe("support")
 })
 
 it("refuses links we didn't sign", () => {

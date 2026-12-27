@@ -79,6 +79,18 @@ export const EMAIL_KINDS = {
 export type EmailKind = keyof typeof EMAIL_KINDS
 export const EmailKind = z.enum(Object.keys(EMAIL_KINDS) as [EmailKind, ...EmailKind[]])
 
+/** Our two sending addresses (owner, 2026-12-27, ADR 0016). */
+export type EmailSender = "support" | "updates"
+
+/**
+ * Who an email comes from, by what it belongs to (EMAIL_KINDS): job alerts and
+ * the newsletter from updates@, all others from support@. Someone who blocks
+ * the newsletter still hears about their applications, and still gets a
+ * password reset.
+ */
+export const emailSender = (category: EmailCategory | null): EmailSender =>
+  category === "job_alerts" || category === "newsletter" ? "updates" : "support"
+
 /** Names for the admin's send log. */
 export const EMAIL_KIND_LABELS: Record<EmailKind, string> = {
   application_status: "Application update",
