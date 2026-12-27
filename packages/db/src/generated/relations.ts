@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { usersInAuth, emails, lynxChats, lynxMessages, profiles, aiCalls, cvs, cvVersions, consents, lynxFacts, candidates, jobs, jobSources, jobRuns, candidateMatchState, companies, companyMembers, companyInvites, jobPostings, candidateProfileViews, applicationEvents, applications, shortlists, candidateInvites, interviews, notifications, interviewProctoringEvents, candidateSearches, candidateSearch, emailedJobs, emailPreferences, jobSaves, shortlistCandidates, candidateSearchResults, jobMatches } from "./schema";
+import { usersInAuth, emails, lynxChats, lynxMessages, profiles, aiCalls, cvs, cvVersions, consents, lynxFacts, candidates, jobs, jobSources, jobRuns, candidateMatchState, companies, companyMembers, companyInvites, jobPostings, candidateProfileViews, applicationEvents, applications, shortlists, candidateInvites, interviews, notifications, interviewProctoringEvents, candidateSearches, candidateSearch, newsletterNotes, emailedJobs, emailPreferences, jobSaves, shortlistCandidates, newsletterTips, candidateSearchResults, jobMatches } from "./schema";
 
 export const emailsRelations = relations(emails, ({one}) => ({
 	usersInAuth: one(usersInAuth, {
@@ -56,6 +56,7 @@ export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
 	applications: many(applications),
 	notifications: many(notifications),
 	candidateSearches: many(candidateSearches),
+	newsletterNotes: many(newsletterNotes),
 	emailedJobs: many(emailedJobs),
 	emailPreferences: many(emailPreferences),
 	jobSaves: many(jobSaves),
@@ -65,6 +66,7 @@ export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
 	shortlistCandidates_candidateId: many(shortlistCandidates, {
 		relationName: "shortlistCandidates_candidateId_usersInAuth_id"
 	}),
+	newsletterTips: many(newsletterTips),
 	candidateSearchResults: many(candidateSearchResults),
 	jobMatches: many(jobMatches),
 }));
@@ -397,6 +399,13 @@ export const candidateSearchRelations = relations(candidateSearch, ({one}) => ({
 	}),
 }));
 
+export const newsletterNotesRelations = relations(newsletterNotes, ({one}) => ({
+	usersInAuth: one(usersInAuth, {
+		fields: [newsletterNotes.updatedBy],
+		references: [usersInAuth.id]
+	}),
+}));
+
 export const emailedJobsRelations = relations(emailedJobs, ({one}) => ({
 	job: one(jobs, {
 		fields: [emailedJobs.jobId],
@@ -440,6 +449,13 @@ export const shortlistCandidatesRelations = relations(shortlistCandidates, ({one
 	shortlist: one(shortlists, {
 		fields: [shortlistCandidates.shortlistId],
 		references: [shortlists.id]
+	}),
+}));
+
+export const newsletterTipsRelations = relations(newsletterTips, ({one}) => ({
+	usersInAuth: one(usersInAuth, {
+		fields: [newsletterTips.userId],
+		references: [usersInAuth.id]
 	}),
 }));
 
