@@ -123,8 +123,9 @@ select is((select confirmed from claimed where user_id = 'd1000000-0000-0000-000
 select is((select count(*)::int from public.emails_claim(100, 100)), 0, 'nothing is claimed twice');
 
 -- The daily limit counts what is being sent and what was sent today.
-insert into public.emails (user_id, kind, dedupe_key)
-select 'd1000000-0000-0000-0000-000000000001', 'test', 'mailtest:' || n from generate_series(1, 5) n;
+insert into public.emails (user_id, kind, dedupe_key, created_at)
+select 'd1000000-0000-0000-0000-000000000001', 'test', 'mailtest:' || n, now() + n * interval '1 second'
+from generate_series(1, 5) n;
 select is(
   (select count(*)::int from public.emails_claim(100, public.emails_used_today() + 2)), 2,
   'the daily limit holds the rest back');

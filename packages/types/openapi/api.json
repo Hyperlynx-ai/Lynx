@@ -7185,8 +7185,93 @@
       }
     },
     "/cron/emails": {
+      "get": {
+        "summary": "Every morning (Vercel Cron) and through the day (GitHub Actions): queues the day's summaries and job alerts, sends what is queued, deletes old log entries",
+        "tags": [
+          "jobs"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "configured": {
+                      "type": "boolean"
+                    },
+                    "queued": {
+                      "type": "number"
+                    },
+                    "sent": {
+                      "type": "number"
+                    },
+                    "skipped": {
+                      "type": "number"
+                    },
+                    "failed": {
+                      "type": "number"
+                    },
+                    "waiting": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "configured",
+                    "queued",
+                    "sent",
+                    "skipped",
+                    "failed",
+                    "waiting"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
-        "summary": "Hourly (GitHub Actions): queues the morning's summaries, sends what is queued, deletes old log entries",
+        "summary": "Every morning (Vercel Cron) and through the day (GitHub Actions): queues the day's summaries and job alerts, sends what is queued, deletes old log entries",
         "tags": [
           "jobs"
         ],
@@ -7343,6 +7428,7 @@
                           "job_invite",
                           "applicant_digest",
                           "review_digest",
+                          "job_alert",
                           "company_approved",
                           "company_rejected",
                           "colleague_invite",
@@ -7366,6 +7452,7 @@
                               "job_invite",
                               "applicant_digest",
                               "review_digest",
+                              "job_alert",
                               "company_approved",
                               "company_rejected",
                               "colleague_invite",
@@ -7477,6 +7564,7 @@
                 "job_invite",
                 "applicant_digest",
                 "review_digest",
+                "job_alert",
                 "company_approved",
                 "company_rejected",
                 "colleague_invite",
@@ -7564,6 +7652,7 @@
                       "job_invite",
                       "applicant_digest",
                       "review_digest",
+                      "job_alert",
                       "company_approved",
                       "company_rejected",
                       "colleague_invite",

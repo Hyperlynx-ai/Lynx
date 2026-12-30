@@ -10,6 +10,22 @@ import { ButtonLink, ItemList, Paragraph } from "./ui.js"
 /** What an in-app notification says (public.notifications). */
 export type NotificationData = { title: string; body?: string; href: string }
 
+/** A job as the queue stores it (public.jobs_to_email). */
+export type EmailedJob = {
+  id: string
+  title: string
+  company?: string
+  city?: string
+  /** ISO country code. */
+  country?: string
+  location?: string
+  remote?: boolean
+  /** Posted on Hyperlynx by an approved company. */
+  affiliated?: boolean
+  /** Why it fits, in Lynx's words. */
+  reason?: string
+}
+
 export type EmailData = {
   application_status: NotificationData
   interview_reviewed: NotificationData
@@ -19,6 +35,7 @@ export type EmailData = {
   colleague_invite: { companyName: string; inviterName: string | null; url: string }
   applicant_digest: { jobs: { id: string; title: string; count: number }[] }
   review_digest: { companies: number; interviews: number }
+  job_alert: { jobs: EmailedJob[] }
   test: Record<string, never>
 }
 
@@ -53,6 +70,31 @@ const fromNotification =
     ),
     reason,
   })
+
+const countryNames = new Intl.DisplayNames(["en"], { type: "region" })
+
+/** Company and place on one line, as on the job's card: "Acme · Dubai, United Arab Emirates". */
+function whoAndWhere(job: EmailedJob): string {
+  const country = job.country ? countryNames.of(job.country) : null
+  const where = [job.city, country].filter(Boolean).join(", ") || job.location
+  return [
+    job.company,
+    job.remote ? "Remote" : null,
+    where,
+    job.affiliated ? "Affiliated with Hyperlynx" : null,
+  ]
+    .filter(Boolean)
+    .join(" · ")
+}
+
+const jobRows = (jobs: EmailedJob[], { to }: Links) =>
+  jobs.map((job) => ({
+    title: job.title,
+    detail: whoAndWhere(job),
+    note: job.reason,
+    href: to(`/app/opportunities/${job.id}`),
+    action: "See the job",
+  }))
 
 type Templates = { [K in TemplateName]: (data: EmailData[K], links: Links) => Content }
 
@@ -168,6 +210,21 @@ export const TEMPLATES: Templates = {
     }
   },
 
+  job_alert: ({ jobs }, links) => {
+    const [best] = jobs
+    const others = jobs.length - 1
+    return {
+      subject: others
+        ? `${best!.title} and ${plural(others, "more new job", "more new jobs")} for you`
+        : `A new job for you: ${best!.title}`,
+      heading: plural(jobs.length, "new job fits your profile", "new jobs fit your profile"),
+      preview: whoAndWhere(best!) || "Ranked for you by Lynx.",
+      body: <ItemList items={jobRows(jobs, links)} />,
+      reason:
+        "You get this because you asked for job alerts: at most every 2 days, and only when something new fits.",
+    }
+  },
+
   test: (_data, { to }) => ({
     subject: "Test email from Hyperlynx",
     heading: "Sending works",
@@ -223,6 +280,34 @@ export const SAMPLES: { [K in TemplateName]: EmailData[K] } = {
     ],
   },
   review_digest: { companies: 2, interviews: 1 },
+  job_alert: {
+    jobs: [
+      {
+        id: "00000000-0000-4000-8000-000000000011",
+        title: "Staff Nurse, ICU",
+        company: "Gulf Care Hospital",
+        city: "Dubai",
+        country: "AE",
+        affiliated: true,
+        reason: "Your two years in intensive care match what they ask for.",
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000012",
+        title: "Registered Nurse, emergency department",
+        company: "Rhein Klinik",
+        city: "Cologne",
+        country: "DE",
+        reason: "They train nurses from abroad and ask for the B1 German you're working on.",
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000013",
+        title: "Clinical support specialist",
+        company: "Medline Sample",
+        remote: true,
+        reason: "Uses your ward experience, and it's open to applicants in India.",
+      },
+    ],
+  },
   test: {},
 }
 

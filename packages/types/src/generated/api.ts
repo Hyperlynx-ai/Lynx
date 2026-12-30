@@ -3173,9 +3173,58 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Every morning (Vercel Cron) and through the day (GitHub Actions): queues the day's summaries and job alerts, sends what is queued, deletes old log entries */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            configured: boolean;
+                            queued: number;
+                            sent: number;
+                            skipped: number;
+                            failed: number;
+                            waiting: number;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
         put?: never;
-        /** Hourly (GitHub Actions): queues the morning's summaries, sends what is queued, deletes old log entries */
+        /** Every morning (Vercel Cron) and through the day (GitHub Actions): queues the day's summaries and job alerts, sends what is queued, deletes old log entries */
         post: {
             parameters: {
                 query?: never;
@@ -3265,11 +3314,11 @@ export interface paths {
                                 onlyTo: number | null;
                                 postalAddress: boolean;
                             } | null;
-                            templates: ("application_status" | "interview_reviewed" | "job_invite" | "applicant_digest" | "review_digest" | "company_approved" | "company_rejected" | "colleague_invite" | "test")[];
+                            templates: ("application_status" | "interview_reviewed" | "job_invite" | "applicant_digest" | "review_digest" | "job_alert" | "company_approved" | "company_rejected" | "colleague_invite" | "test")[];
                             log: {
                                 id: string;
                                 /** @enum {string} */
-                                kind: "application_status" | "interview_reviewed" | "job_invite" | "applicant_digest" | "review_digest" | "company_approved" | "company_rejected" | "colleague_invite" | "test";
+                                kind: "application_status" | "interview_reviewed" | "job_invite" | "applicant_digest" | "review_digest" | "job_alert" | "company_approved" | "company_rejected" | "colleague_invite" | "test";
                                 /** @enum {string} */
                                 status: "queued" | "sending" | "sent" | "skipped" | "failed";
                                 reason: string | null;
@@ -3325,7 +3374,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    kind: "application_status" | "interview_reviewed" | "job_invite" | "applicant_digest" | "review_digest" | "company_approved" | "company_rejected" | "colleague_invite" | "test";
+                    kind: "application_status" | "interview_reviewed" | "job_invite" | "applicant_digest" | "review_digest" | "job_alert" | "company_approved" | "company_rejected" | "colleague_invite" | "test";
                 };
                 cookie?: never;
             };
@@ -3386,7 +3435,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        kind: "application_status" | "interview_reviewed" | "job_invite" | "applicant_digest" | "review_digest" | "company_approved" | "company_rejected" | "colleague_invite" | "test";
+                        kind: "application_status" | "interview_reviewed" | "job_invite" | "applicant_digest" | "review_digest" | "job_alert" | "company_approved" | "company_rejected" | "colleague_invite" | "test";
                     };
                 };
             };

@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { usersInAuth, emails, lynxChats, lynxMessages, profiles, aiCalls, cvs, cvVersions, consents, lynxFacts, candidates, jobs, jobSources, jobRuns, candidateMatchState, companies, companyMembers, companyInvites, jobPostings, candidateProfileViews, applicationEvents, applications, shortlists, candidateInvites, interviews, notifications, interviewProctoringEvents, candidateSearches, candidateSearch, emailPreferences, jobSaves, shortlistCandidates, candidateSearchResults, jobMatches } from "./schema";
+import { usersInAuth, emails, lynxChats, lynxMessages, profiles, aiCalls, cvs, cvVersions, consents, lynxFacts, candidates, jobs, jobSources, jobRuns, candidateMatchState, companies, companyMembers, companyInvites, jobPostings, candidateProfileViews, applicationEvents, applications, shortlists, candidateInvites, interviews, notifications, interviewProctoringEvents, candidateSearches, candidateSearch, emailedJobs, emailPreferences, jobSaves, shortlistCandidates, candidateSearchResults, jobMatches } from "./schema";
 
 export const emailsRelations = relations(emails, ({one}) => ({
 	usersInAuth: one(usersInAuth, {
@@ -56,6 +56,7 @@ export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
 	applications: many(applications),
 	notifications: many(notifications),
 	candidateSearches: many(candidateSearches),
+	emailedJobs: many(emailedJobs),
 	emailPreferences: many(emailPreferences),
 	jobSaves: many(jobSaves),
 	shortlistCandidates_addedBy: many(shortlistCandidates, {
@@ -163,6 +164,7 @@ export const jobsRelations = relations(jobs, ({one, many}) => ({
 		references: [jobSources.id]
 	}),
 	interviews: many(interviews),
+	emailedJobs: many(emailedJobs),
 	jobSaves: many(jobSaves),
 	jobMatches: many(jobMatches),
 }));
@@ -392,6 +394,17 @@ export const candidateSearchRelations = relations(candidateSearch, ({one}) => ({
 	candidate: one(candidates, {
 		fields: [candidateSearch.userId],
 		references: [candidates.userId]
+	}),
+}));
+
+export const emailedJobsRelations = relations(emailedJobs, ({one}) => ({
+	job: one(jobs, {
+		fields: [emailedJobs.jobId],
+		references: [jobs.id]
+	}),
+	usersInAuth: one(usersInAuth, {
+		fields: [emailedJobs.userId],
+		references: [usersInAuth.id]
 	}),
 }));
 

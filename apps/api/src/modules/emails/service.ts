@@ -85,10 +85,19 @@ export function emailChoices(settings: EmailSettingsRow): EmailChoice[] {
   })
 }
 
-/** Today in India, and whether the morning's summaries are due (from 09:00). */
-export function indiaDay(now: Date): { day: string; due: boolean } {
+/**
+ * Today in India, and what is due: the summaries from 09:00 on, and the emails
+ * people read over breakfast (job alerts) only until 13:00, so a late job
+ * doesn't send them at night.
+ */
+export function indiaDay(now: Date): { day: string; due: boolean; morning: boolean } {
   const local = new Date(now.getTime() + 5.5 * 3_600_000)
-  return { day: local.toISOString().slice(0, 10), due: local.getUTCHours() >= 9 }
+  const hour = local.getUTCHours()
+  return {
+    day: local.toISOString().slice(0, 10),
+    due: hour >= 9,
+    morning: hour >= 9 && hour < 13,
+  }
 }
 
 /** When Resend's daily count starts again, with ten minutes to spare. */
@@ -337,10 +346,12 @@ export function createEmailer({ store, send, config, now = Date.now }: EmailerDe
       return reason === null
     },
 
-    /** The hourly job: the morning's summaries when they are due, then the queue. */
+    /** The scheduled job: the day's summaries and alerts when they are due, then the queue. */
     async hourly(log: Log) {
-      const { day, due } = indiaDay(new Date(now()))
-      const queued = due ? await store.queueDigests(day) : 0
+      const { day, due, morning } = indiaDay(new Date(now()))
+      let queued = due ? await store.queueDigests(day) : 0
+      // The law asks for a postal address in emails like these.
+      if (morning && config.postalAddress) queued += await store.queueJobAlerts(day)
       const outcome = await this.deliver(log, { forMs: 50_000 })
       await store.removeBefore(new Date(now() - LOG_KEEP_DAYS * DAY_MS).toISOString())
       return { queued, ...outcome }

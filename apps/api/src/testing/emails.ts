@@ -18,6 +18,7 @@ export function memoryEmails(roles: Record<string, AppRole> = {}) {
   const log = new Map<string, EmailRow & EmailPatch & { dedupe_key?: string }>()
   const settings = new Map<string, EmailSettingsRow>()
   const digestDays: string[] = []
+  const alertDays: string[] = []
   let n = 0
 
   const add = (id: string, kind: EmailRow["kind"], status: EmailRow["status"], key?: string) =>
@@ -61,6 +62,10 @@ export function memoryEmails(roles: Record<string, AppRole> = {}) {
       digestDays.push(day)
       return 0
     },
+    async queueJobAlerts(day) {
+      alertDays.push(day)
+      return 0
+    },
     async recent(limit) {
       return [...log.values()].reverse().slice(0, limit)
     },
@@ -82,5 +87,5 @@ export function memoryEmails(roles: Record<string, AppRole> = {}) {
       return []
     },
   }
-  return { store, queue, log, settings, digestDays }
+  return { store, queue, log, settings, digestDays, alertDays }
 }

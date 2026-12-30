@@ -38,7 +38,7 @@ export const emails = pgTable("emails", {
 	unique("emails_dedupe_key_key").on(table.dedupeKey),
 	check("emails_data_check", sql`jsonb_typeof(data) = 'object'::text`),
 	check("emails_dedupe_key_check", sql`(char_length(dedupe_key) >= 1) AND (char_length(dedupe_key) <= 200)`),
-	check("emails_kind_check", sql`kind = ANY (ARRAY['application_status'::text, 'job_invite'::text, 'interview_reviewed'::text, 'company_approved'::text, 'company_rejected'::text, 'colleague_invite'::text, 'applicant_digest'::text, 'review_digest'::text, 'test'::text])`),
+	check("emails_kind_check", sql`kind = ANY (ARRAY['application_status'::text, 'job_invite'::text, 'interview_reviewed'::text, 'company_approved'::text, 'company_rejected'::text, 'colleague_invite'::text, 'applicant_digest'::text, 'review_digest'::text, 'job_alert'::text, 'test'::text])`),
 	check("emails_priority_check", sql`(priority >= 0) AND (priority <= 9)`),
 	check("emails_provider_id_check", sql`char_length(provider_id) <= 100`),
 	check("emails_reason_check", sql`reason ~ '^[a-z0-9_]{1,80}$'::text`),
@@ -986,6 +986,25 @@ export const candidateSearch = pgTable("candidate_search", {
 	check("candidate_search_listed_needs_embedding", sql`(NOT listed) OR ((embedding IS NOT NULL) AND (cv_version_id IS NOT NULL))`),
 	check("candidate_search_skills_check", sql`cardinality(skills) <= 60`),
 	check("candidate_search_years_experience_check", sql`(years_experience >= (0)::numeric) AND (years_experience <= (60)::numeric)`),
+]);
+
+export const emailedJobs = pgTable("emailed_jobs", {
+	userId: uuid("user_id").notNull(),
+	jobId: uuid("job_id").notNull(),
+	sentAt: timestamp("sent_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("emailed_jobs_job").using("btree", table.jobId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.jobId],
+			foreignColumns: [jobs.id],
+			name: "emailed_jobs_job_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [users.id],
+			name: "emailed_jobs_user_id_fkey"
+		}).onDelete("cascade"),
+	primaryKey({ columns: [table.userId, table.jobId], name: "emailed_jobs_pkey"}),
 ]);
 
 export const emailPreferences = pgTable("email_preferences", {

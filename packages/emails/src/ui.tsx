@@ -206,7 +206,14 @@ export function ButtonLink({ href, children }: { href: string; children: ReactNo
   )
 }
 
-export type ListItem = { title: string; detail: string; href: string; action: string }
+export type ListItem = {
+  title: string
+  detail: string
+  /** A sentence under the detail, e.g. why a job fits. */
+  note?: string
+  href: string
+  action: string
+}
 
 /** Ruled rows: a title, a line of detail and one link each. */
 export function ItemList({ items }: { items: ListItem[] }) {
@@ -226,16 +233,31 @@ export function ItemList({ items }: { items: ListItem[] }) {
             >
               {item.title}
             </p>
-            <p
-              style={{
-                margin: "2px 0 8px",
-                fontSize: 14,
-                lineHeight: "20px",
-                color: COLOURS.secondary,
-              }}
-            >
-              {item.detail}
-            </p>
+            {item.detail ? (
+              <p
+                style={{
+                  margin: "2px 0 8px",
+                  fontSize: 14,
+                  lineHeight: "20px",
+                  color: COLOURS.secondary,
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {item.detail}
+              </p>
+            ) : null}
+            {item.note ? (
+              <p
+                style={{
+                  margin: "0 0 8px",
+                  fontSize: 14,
+                  lineHeight: "20px",
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {item.note}
+              </p>
+            ) : null}
             <p style={{ margin: 0, fontSize: 14, lineHeight: "20px" }}>
               <a href={item.href} style={{ color: COLOURS.text, textDecoration: "underline" }}>
                 {item.action}

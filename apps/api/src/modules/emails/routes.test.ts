@@ -106,6 +106,11 @@ describe("the hourly job", () => {
       configured: true,
       sent: 0,
     })
+    // Vercel's cron can only GET.
+    expect((await on.app.inject({ url: "/cron/emails" })).statusCode).toBe(401)
+    expect((await on.app.inject({ url: "/cron/emails", headers })).json()).toMatchObject({
+      configured: true,
+    })
   })
 })
 

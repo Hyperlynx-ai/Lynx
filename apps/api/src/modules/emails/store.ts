@@ -63,6 +63,8 @@ export interface EmailStore {
   /** Invites emailed for a company since `since`. */
   invitesSince(companyId: string, since: string): Promise<number>
   queueDigests(day: string): Promise<number>
+  /** Today's job alerts (8.2); returns how many. */
+  queueJobAlerts(day: string): Promise<number>
   recent(limit: number): Promise<EmailRow[]>
   removeBefore(before: string): Promise<void>
   settings(userId: string): Promise<EmailSettingsRow | null>
@@ -129,6 +131,11 @@ export function createSupabaseEmailStore(db: SupabaseClient): EmailStore {
     },
     async queueDigests(day) {
       const { data, error } = await db.rpc("emails_queue_digests", { p_day: day })
+      if (error) throw error
+      return Number(data ?? 0)
+    },
+    async queueJobAlerts(day) {
+      const { data, error } = await db.rpc("emails_queue_job_alerts", { p_day: day })
       if (error) throw error
       return Number(data ?? 0)
     },

@@ -103,6 +103,40 @@ describe("sending emails", () => {
     expect(sent.get("e2")).toMatchObject({ status: "queued", reason: "daily_limit" })
   })
 
+  it("sends job alerts from updates@, with every job's link", async () => {
+    const { queue, send, emailer } = setup({ postalAddress: "1 Sample Street" })
+    const jobs = [
+      { id: "j1", title: "Staff Nurse", company: "Gulf Care", country: "AE", reason: "Fits you." },
+      { id: "j2", title: "Ward Nurse", remote: true },
+    ]
+    queue.push(queued({ kind: "job_alert", data: { jobs } }))
+    await emailer.deliver(log)
+    const message = send.mock.calls[0]![0]
+    expect(message.from).toBe("updates@hyperlynx.ai")
+    expect(message.subject).toBe("Staff Nurse and 1 more new job for you")
+    expect(message.html).toContain("https://web.hyperlynx.ai/app/opportunities/j2")
+    expect(message.text).toContain("Gulf Care · United Arab Emirates")
+    expect(message.text).toContain("1 Sample Street")
+    expect(message.headers!["List-Unsubscribe"]).toContain("job_alerts")
+  })
+
+  it.each([
+    ["in the morning", "2026-12-13T04:10:00Z", "1 Sample Street", ["2026-12-13"]],
+    ["not at night", "2026-12-13T16:00:00Z", "1 Sample Street", []],
+    ["not without a postal address", "2026-12-13T04:10:00Z", null, []],
+  ])("queues job alerts %s", async (_when, time, postalAddress, days) => {
+    const { store, alertDays, digestDays } = memoryEmails()
+    const emailer = createEmailer({
+      store,
+      send: vi.fn(),
+      config: { ...setup().emailer.config, postalAddress },
+      now: () => Date.parse(time),
+    })
+    await emailer.hourly(log)
+    expect(alertDays).toEqual(days)
+    expect(digestDays).toEqual(["2026-12-13"])
+  })
+
   it("emails invites only for approved companies", async () => {
     const { send, emailer } = setup()
     const invite = (status: string) =>
@@ -159,6 +193,15 @@ it("sends to nobody until addresses are listed, in production too", () => {
 it("knows reserved test domains and the morning in India", () => {
   expect(blockedAddress("a@sub.example.com", null)).toBe("test_address")
   expect(blockedAddress("a@contest.com", null)).toBeNull()
-  expect(indiaDay(new Date("2026-12-13T03:29:00Z"))).toEqual({ day: "2026-12-13", due: false })
-  expect(indiaDay(new Date("2026-12-13T03:30:00Z"))).toEqual({ day: "2026-12-13", due: true })
+  expect(indiaDay(new Date("2026-12-13T03:29:00Z"))).toEqual({
+    day: "2026-12-13",
+    due: false,
+    morning: false,
+  })
+  expect(indiaDay(new Date("2026-12-13T03:30:00Z"))).toEqual({
+    day: "2026-12-13",
+    due: true,
+    morning: true,
+  })
+  expect(indiaDay(new Date("2026-12-13T07:30:00Z"))).toMatchObject({ due: true, morning: false })
 })

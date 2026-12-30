@@ -43,7 +43,7 @@ DNS), so new DNS records (e.g. for email sending) are added there.
 | `lynx-api` | `SUPABASE_SECRET_KEY` | production, preview (per project) | server-only; bypasses row-level security |
 | `lynx-api` | `SUPABASE_PUBLISHABLE_KEY` | production, preview (per project) | for queries made as the signed-in user (CVs and other candidate data) |
 | `lynx-api` | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | production, preview (same LiveKit project) | interviews (Phase 5): dispatching the agent and candidate tokens; without them starting an interview answers 503 |
-| `lynx-api` | `CRON_SECRET` | production | at least 16 random characters; Vercel sends it to the daily Cron job (`apps/api/vercel.json`, `GET /cron/recordings`) that deletes interview recordings after 30 days (5.5). Without it the job answers 503 and nothing is deleted. Vercel runs Cron jobs on production only. GitHub sends the same value to `POST /cron/emails` every hour (8.1), so it is also a repository secret |
+| `lynx-api` | `CRON_SECRET` | production | at least 16 random characters; Vercel sends it to the daily Cron job (`apps/api/vercel.json`, `GET /cron/recordings`) that deletes interview recordings after 30 days (5.5). Without it the job answers 503 and nothing is deleted. Vercel runs Cron jobs on production only. The same goes for `GET /cron/emails` every morning (8.2). GitHub sends the same value to `POST /cron/emails` as the retry (8.1), so it is also a repository secret |
 | `lynx-api` | `RESEND_API_KEY` | production (and preview, to test there) | sends emails (8.1); without it nothing is sent |
 | `lynx-api` | `EMAIL_LINK_SECRET` | production, preview (different values) | at least 32 random characters; signs the turn-off links. Changing it breaks the links in emails already sent |
 | `lynx-api` | `EMAIL_ONLY_TO` | production, preview | comma-separated addresses that may get emails; without it nobody does. `*` (production, only once sign-ups confirm their address): everyone with a confirmed one |
@@ -99,9 +99,10 @@ lynx_ai.jobs check` or `run --source <id>` (uses `DATABASE_URL` from
 ### Emails (Resend, ADR 0016)
 
 `apps/api` sends every email through Resend's API: right after the request
-that caused it, and once an hour when `.github/workflows/emails.yml` calls
-`POST /cron/emails` (the morning's summaries, retries). Supabase Auth sends
-the login emails itself. `/admin/emails` shows whether sending is on, what
+that caused it, every morning when Vercel's cron calls `GET /cron/emails`
+(`apps/api/vercel.json`, 04:00 UTC: the day's summaries and job alerts), and
+every few hours when `.github/workflows/emails.yml` calls it too (retries).
+Supabase Auth sends the login emails itself. `/admin/emails` shows whether sending is on, what
 each email looks like, a "Send it to me" button and the log.
 
 Switching it on (owner, once):
