@@ -1,0 +1,62 @@
+# Writes the weekly newsletter overnight (ADR 0016, chunk 8.3): each run writes
+# the issues that are still missing and puts them in the email queue; the API
+# sends them on Tuesday at 09:00 in India. PROTECTED AREA. Logs are public: the
+# job prints counts only.
+#
+# GitHub starts scheduled jobs late, or skips them, when it is busy (KL-91), so
+# there are several runs. One that has nothing left to write ends at once.
+#
+# Repository secrets: SUPABASE_ACCESS_TOKEN, SUPABASE_PROD_DB_PASSWORD,
+#   SUPABASE_STAGING_DB_PASSWORD, NVIDIA_API_KEY and GOOGLE_API_KEY (fallback
+#   models). Variables: SUPABASE_PROD_PROJECT_REF, SUPABASE_STAGING_PROJECT_REF.
+name: Newsletter
+
+on:
+  schedule:
+    # Monday 19:53 and 22:53, Tuesday 01:53, 04:53 and 07:23 in India.
+    - cron: "23 14,17,20,23 * * 1"
+    - cron: "53 1 * * 2"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Database
+        type: choice
+        options: [production, staging]
+        default: staging
+
+concurrency:
+  group: newsletter-${{ inputs.target || 'production' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  write:
+    name: Write
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TARGET: ${{ inputs.target || 'production' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0 # this action publishes no floating major tag
+
+      - name: Install the AI service
+        working-directory: services/ai
+        run: uv sync --frozen --no-dev
+
+      - name: Connect to the ${{ env.TARGET }} database
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          DB_PASSWORD: ${{ env.TARGET == 'production' && secrets.SUPABASE_PROD_DB_PASSWORD || secrets.SUPABASE_STAGING_DB_PASSWORD }}
+          REF: ${{ env.TARGET == 'production' && vars.SUPABASE_PROD_PROJECT_REF || vars.SUPABASE_STAGING_PROJECT_REF }}
+        run: python3 scripts/ci/supabase-db-url.py "$REF"
+
+      # Candidate data goes to the AI provider.
+      - name: Write this week's issues
+        working-directory: services/ai
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: uv run --no-dev python -m lynx_ai.newsletter --minutes 25

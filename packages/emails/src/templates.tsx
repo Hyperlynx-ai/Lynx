@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from "react"
 
-import { ButtonLink, ItemList, Paragraph } from "./ui.js"
+import { ButtonLink, ItemList, Paragraph, SectionTitle } from "./ui.js"
 
 /** What an in-app notification says (public.notifications). */
 export type NotificationData = { title: string; body?: string; href: string }
@@ -26,6 +26,17 @@ export type EmailedJob = {
   reason?: string
 }
 
+/** One candidate's issue: the words are Lynx's (services/ai, newsletter.py). */
+export type Newsletter = {
+  /** The Tuesday it is for, YYYY-MM-DD. */
+  issue: string
+  intro: string
+  jobs: EmailedJob[]
+  tip: { about: "cv" | "interview"; title: string; text: string }
+  /** The team's words, added when it is sent. */
+  note?: string | null
+}
+
 export type EmailData = {
   application_status: NotificationData
   interview_reviewed: NotificationData
@@ -36,6 +47,7 @@ export type EmailData = {
   applicant_digest: { jobs: { id: string; title: string; count: number }[] }
   review_digest: { companies: number; interviews: number }
   job_alert: { jobs: EmailedJob[] }
+  newsletter: Newsletter
   test: Record<string, never>
 }
 
@@ -95,6 +107,8 @@ const jobRows = (jobs: EmailedJob[], { to }: Links) =>
     href: to(`/app/opportunities/${job.id}`),
     action: "See the job",
   }))
+
+const tipRow = (tip: Newsletter["tip"]) => ({ title: tip.title, detail: "", note: tip.text })
 
 type Templates = { [K in TemplateName]: (data: EmailData[K], links: Links) => Content }
 
@@ -225,6 +239,57 @@ export const TEMPLATES: Templates = {
     }
   },
 
+  newsletter: ({ intro, jobs, tip, note }, links) => {
+    const aTip = tip.about === "cv" ? "a CV tip" : "an interview tip"
+    const title = jobs.length
+      ? `${plural(jobs.length, "new job", "new jobs")} and ${aTip} for you`
+      : `${aTip[0]!.toUpperCase()}${aTip.slice(1)} for you`
+    const [best] = jobs
+    return {
+      subject: title,
+      heading: title,
+      preview: best ? [best.title, whoAndWhere(best)].filter(Boolean).join(" · ") : tip.title,
+      body: (
+        <>
+          <Paragraph>{intro}</Paragraph>
+          {jobs.length ? (
+            <>
+              <SectionTitle>New jobs for you</SectionTitle>
+              <ItemList items={jobRows(jobs, links)} />
+            </>
+          ) : null}
+          <SectionTitle>
+            {tip.about === "cv" ? "One tip for your CV" : "One tip for your interviews"}
+          </SectionTitle>
+          <ItemList
+            items={[
+              tip.about === "cv"
+                ? { ...tipRow(tip), href: links.to("/app/cv"), action: "Open your CV" }
+                : {
+                    ...tipRow(tip),
+                    href: links.to("/app/interviews"),
+                    action: "Practise with Lynx",
+                  },
+            ]}
+          />
+          {note?.trim() ? (
+            <>
+              <SectionTitle>From the Hyperlynx team</SectionTitle>
+              {note
+                .trim()
+                .split(/\n\s*\n/)
+                .map((paragraph) => (
+                  <Paragraph key={paragraph}>{paragraph}</Paragraph>
+                ))}
+            </>
+          ) : null}
+        </>
+      ),
+      reason:
+        "You get this on Tuesdays because you asked for the newsletter. Lynx, our AI, picked the jobs and wrote the tip from your profile, CV and interviews.",
+    }
+  },
+
   test: (_data, { to }) => ({
     subject: "Test email from Hyperlynx",
     heading: "Sending works",
@@ -307,6 +372,35 @@ export const SAMPLES: { [K in TemplateName]: EmailData[K] } = {
         reason: "Uses your ward experience, and it's open to applicants in India.",
       },
     ],
+  },
+  newsletter: {
+    issue: "2027-01-05",
+    intro:
+      "Both new roles ask for ward experience like yours. Start with the day shift in Abu Dhabi: you said you prefer days.",
+    jobs: [
+      {
+        id: "00000000-0000-4000-8000-000000000021",
+        title: "Registered Nurse, Day Shift",
+        company: "Sample Care Clinics",
+        city: "Abu Dhabi",
+        country: "AE",
+        affiliated: true,
+        reason: "Day shifts, as you prefer, and your IELTS 7.5 fits.",
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000022",
+        title: "Staff Nurse, ICU",
+        company: "Gulf Care Hospital",
+        city: "Dubai",
+        country: "AE",
+        reason: "Your years as a staff nurse match what they ask for.",
+      },
+    ],
+    tip: {
+      about: "cv",
+      title: "Show your ACLS certificate if you have it",
+      text: "Both jobs this week ask for ACLS, and your CV lists only BLS. If you have ACLS, add it under Certificates with the date it is valid until, so a recruiter sees it before they read on.",
+    },
   },
   test: {},
 }

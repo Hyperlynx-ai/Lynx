@@ -115,6 +115,29 @@ describe("the hourly job", () => {
 })
 
 describe("the admin's page", () => {
+  it("keeps the team's note for the next newsletter, and shows it in the preview", async () => {
+    const { app, emails } = await setup()
+    const headers = await auth.bearer(STAFF)
+    const page = async () => (await app.inject({ url: "/admin/emails", headers })).json().newsletter
+    const { issue, note } = await page()
+    expect(note).toBeNull()
+    const put = (payload: object, as = headers) =>
+      app.inject({ method: "PUT", url: "/admin/emails/newsletter-note", headers: as, payload })
+    expect((await put({ issue, note: "  Come to the job fair.  " })).json()).toEqual({
+      issue,
+      note: "Come to the job fair.",
+    })
+    expect(await page()).toEqual({ issue, note: "Come to the job fair." })
+    const preview = await app.inject({ url: "/admin/emails/preview/newsletter", headers })
+    expect(preview.json().text).toContain("Come to the job fair.")
+
+    expect((await put({ issue: "2026-01-06", note: "Late" })).statusCode).toBe(409)
+    expect((await put({ issue, note: "x".repeat(1001) })).statusCode).toBe(400)
+    expect((await put({ issue, note: "x" }, await auth.bearer(CANDIDATE))).statusCode).toBe(403)
+    await put({ issue, note: " " })
+    expect(emails.notes.size).toBe(0)
+  })
+
   it("shows the setup, a preview, and sends a test to the admin only", async () => {
     const { app, post, send, emails } = await setup()
     const headers = await auth.bearer(STAFF, { email: "sam@hyperlynx.ai" })

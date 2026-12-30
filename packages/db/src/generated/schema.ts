@@ -38,7 +38,7 @@ export const emails = pgTable("emails", {
 	unique("emails_dedupe_key_key").on(table.dedupeKey),
 	check("emails_data_check", sql`jsonb_typeof(data) = 'object'::text`),
 	check("emails_dedupe_key_check", sql`(char_length(dedupe_key) >= 1) AND (char_length(dedupe_key) <= 200)`),
-	check("emails_kind_check", sql`kind = ANY (ARRAY['application_status'::text, 'job_invite'::text, 'interview_reviewed'::text, 'company_approved'::text, 'company_rejected'::text, 'colleague_invite'::text, 'applicant_digest'::text, 'review_digest'::text, 'job_alert'::text, 'test'::text])`),
+	check("emails_kind_check", sql`kind = ANY (ARRAY['application_status'::text, 'job_invite'::text, 'interview_reviewed'::text, 'company_approved'::text, 'company_rejected'::text, 'colleague_invite'::text, 'applicant_digest'::text, 'review_digest'::text, 'job_alert'::text, 'newsletter'::text, 'test'::text])`),
 	check("emails_priority_check", sql`(priority >= 0) AND (priority <= 9)`),
 	check("emails_provider_id_check", sql`char_length(provider_id) <= 100`),
 	check("emails_reason_check", sql`reason ~ '^[a-z0-9_]{1,80}$'::text`),
@@ -988,6 +988,21 @@ export const candidateSearch = pgTable("candidate_search", {
 	check("candidate_search_years_experience_check", sql`(years_experience >= (0)::numeric) AND (years_experience <= (60)::numeric)`),
 ]);
 
+export const newsletterNotes = pgTable("newsletter_notes", {
+	issueDate: date("issue_date").primaryKey().notNull(),
+	body: text().notNull(),
+	updatedBy: uuid("updated_by"),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.updatedBy],
+			foreignColumns: [users.id],
+			name: "newsletter_notes_updated_by_fkey"
+		}).onDelete("set null"),
+	check("newsletter_notes_body_check", sql`(char_length(btrim(body)) >= 1) AND (char_length(btrim(body)) <= 1000)`),
+	check("newsletter_notes_issue_date_check", sql`EXTRACT(isodow FROM issue_date) = (2)::numeric`),
+]);
+
 export const emailedJobs = pgTable("emailed_jobs", {
 	userId: uuid("user_id").notNull(),
 	jobId: uuid("job_id").notNull(),
@@ -1070,6 +1085,23 @@ export const shortlistCandidates = pgTable("shortlist_candidates", {
 			name: "shortlist_candidates_shortlist_id_fkey"
 		}).onDelete("cascade"),
 	primaryKey({ columns: [table.shortlistId, table.candidateId], name: "shortlist_candidates_pkey"}),
+]);
+
+export const newsletterTips = pgTable("newsletter_tips", {
+	userId: uuid("user_id").notNull(),
+	issueDate: date("issue_date").notNull(),
+	about: text().notNull(),
+	title: text().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [users.id],
+			name: "newsletter_tips_user_id_fkey"
+		}).onDelete("cascade"),
+	primaryKey({ columns: [table.userId, table.issueDate], name: "newsletter_tips_pkey"}),
+	check("newsletter_tips_about_check", sql`about = ANY (ARRAY['cv'::text, 'interview'::text])`),
+	check("newsletter_tips_title_check", sql`(char_length(title) >= 1) AND (char_length(title) <= 120)`),
 ]);
 
 export const candidateSearchResults = pgTable("candidate_search_results", {

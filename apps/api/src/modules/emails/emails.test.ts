@@ -11,6 +11,7 @@ import {
   emailConfig,
   type EmailConfig,
   indiaDay,
+  nextIssue,
 } from "./service.js"
 import type { ClaimedEmail } from "./store.js"
 
@@ -135,6 +136,44 @@ describe("sending emails", () => {
     await emailer.hourly(log)
     expect(alertDays).toEqual(days)
     expect(digestDays).toEqual(["2026-12-13"])
+  })
+
+  it("sends the newsletter with the team's note for that Tuesday", async () => {
+    const { queue, notes, send, emailer } = setup({ postalAddress: "1 Sample Street" })
+    const data = {
+      issue: "2026-12-29",
+      intro: "Two new roles ask for your ward experience.",
+      jobs: [],
+      tip: { about: "interview", title: "Finish with the result", text: "Say what changed." },
+    }
+    notes.set("2026-12-29", "We are at the Kochi job fair.\n\nCome and say hello.")
+    notes.set("2027-01-05", "Next week's note.")
+    queue.push(queued({ kind: "newsletter", data }))
+    await emailer.deliver(log)
+    const message = send.mock.calls[0]![0]
+    expect(message.from).toBe("updates@hyperlynx.ai")
+    expect(message.text).toContain("Come and say hello.")
+    expect(message.text).not.toContain("Next week's note.")
+    expect(message.html).toContain("https://web.hyperlynx.ai/app/interviews")
+    expect(message.headers!["List-Unsubscribe"]).toContain("newsletter")
+  })
+
+  it("sends no newsletter or job alert without a postal address", async () => {
+    const { queue, send, emailer, log: sent } = setup()
+    queue.push(queued({ kind: "newsletter", data: {} }), queued({ id: "e2", kind: "job_alert" }))
+    expect((await emailer.deliver(log)).skipped).toBe(2)
+    expect(sent.get("e1")).toMatchObject({ status: "skipped", reason: "no_postal_address" })
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["on a Sunday", "2026-12-27T12:00:00Z", "2026-12-29"],
+    ["on Monday night in India", "2026-12-28T18:00:00Z", "2026-12-29"],
+    ["on Tuesday before 09:00 in India", "2026-12-29T03:00:00Z", "2026-12-29"],
+    ["on Tuesday once it goes out", "2026-12-29T03:30:00Z", "2027-01-05"],
+    ["on a Wednesday", "2026-12-30T12:00:00Z", "2027-01-05"],
+  ])("knows the next newsletter's Tuesday %s", (_when, time, issue) => {
+    expect(nextIssue(new Date(time))).toBe(issue)
   })
 
   it("emails invites only for approved companies", async () => {

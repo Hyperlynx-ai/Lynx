@@ -30,7 +30,13 @@ const ExportResponse = z.object({
   facts: z.array(z.unknown()),
   lynxChats: z.array(z.unknown()),
   /** Which emails they get, and which we sent in the last 180 days. */
-  emails: z.object({ choices: z.array(z.unknown()), sent: z.array(z.unknown()) }),
+  emails: z.object({
+    choices: z.array(z.unknown()),
+    sent: z.array(z.unknown()),
+    /** The jobs in them, and the tip in each newsletter. */
+    jobs: z.array(z.unknown()),
+    tips: z.array(z.unknown()),
+  }),
 })
 
 type ExportOptions = {
@@ -69,7 +75,7 @@ export const exportRoutes: FastifyPluginAsyncZod<ExportOptions> = async (app, op
         return reply.code(503).send({ error: "database_not_configured" })
       }
       const user = request.user!
-      const [profile, candidate, consents, files, factRows, chats, settings, sent] =
+      const [profile, candidate, consents, files, factRows, chats, settings, sent, content] =
         await Promise.all([
           options.supabaseAdmin
             .from("profiles")
@@ -83,6 +89,7 @@ export const exportRoutes: FastifyPluginAsyncZod<ExportOptions> = async (app, op
           lynxStore.exportChats(user.id),
           emailStore.settings(user.id),
           emailStore.sentTo(user.id),
+          emailStore.emailedContent(user.id),
         ])
       if (profile.error) throw profile.error
 
@@ -149,6 +156,8 @@ export const exportRoutes: FastifyPluginAsyncZod<ExportOptions> = async (app, op
             createdAt,
             sentAt,
           })),
+          jobs: content.jobs.map((j) => ({ jobId: j.job_id, sentAt: j.sent_at })),
+          tips: content.tips.map((t) => ({ issue: t.issue_date, about: t.about, tip: t.title })),
         },
       }
     }

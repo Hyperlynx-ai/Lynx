@@ -65,6 +65,10 @@ export interface EmailStore {
   queueDigests(day: string): Promise<number>
   /** Today's job alerts (8.2); returns how many. */
   queueJobAlerts(day: string): Promise<number>
+  /** The team's note in the newsletter of that Tuesday (8.3), or null. */
+  newsletterNote(issue: string): Promise<string | null>
+  /** Saves the note; null removes it. */
+  setNewsletterNote(issue: string, note: string | null, adminId: string): Promise<void>
   recent(limit: number): Promise<EmailRow[]>
   removeBefore(before: string): Promise<void>
   settings(userId: string): Promise<EmailSettingsRow | null>
@@ -76,6 +80,13 @@ export interface EmailStore {
   ): Promise<void>
   /** For "Download my data". */
   sentTo(userId: string): Promise<EmailRow[]>
+  /** For "Download my data": the jobs we emailed them and the newsletters' tips. */
+  emailedContent(userId: string): Promise<EmailedContent>
+}
+
+export type EmailedContent = {
+  jobs: { job_id: string; sent_at: string }[]
+  tips: { issue_date: string; about: string; title: string }[]
 }
 
 const LOG_COLUMNS = "id, kind, status, reason, attempts, created_at, sent_at"
@@ -139,6 +150,27 @@ export function createSupabaseEmailStore(db: SupabaseClient): EmailStore {
       if (error) throw error
       return Number(data ?? 0)
     },
+    async newsletterNote(issue) {
+      const { data, error } = await db
+        .from("newsletter_notes")
+        .select("body")
+        .eq("issue_date", issue)
+        .maybeSingle()
+      if (error) throw error
+      return (data?.body as string | undefined) ?? null
+    },
+    async setNewsletterNote(issue, note, adminId) {
+      const notes = db.from("newsletter_notes")
+      const { error } = note
+        ? await notes.upsert({
+            issue_date: issue,
+            body: note,
+            updated_by: adminId,
+            updated_at: new Date().toISOString(),
+          })
+        : await notes.delete().eq("issue_date", issue)
+      if (error) throw error
+    },
     async recent(limit) {
       const { data, error } = await db
         .from("emails")
@@ -184,6 +216,26 @@ export function createSupabaseEmailStore(db: SupabaseClient): EmailStore {
         .limit(1000)
       if (error) throw error
       return (data ?? []) as EmailRow[]
+    },
+    async emailedContent(userId) {
+      const [jobs, tips] = await Promise.all([
+        db
+          .from("emailed_jobs")
+          .select("job_id, sent_at")
+          .eq("user_id", userId)
+          .order("sent_at", { ascending: false })
+          .limit(1000),
+        db
+          .from("newsletter_tips")
+          .select("issue_date, about, title")
+          .eq("user_id", userId)
+          .order("issue_date", { ascending: false }),
+      ])
+      for (const { error } of [jobs, tips]) if (error) throw error
+      return {
+        jobs: (jobs.data ?? []) as EmailedContent["jobs"],
+        tips: (tips.data ?? []) as EmailedContent["tips"],
+      }
     },
   }
 }

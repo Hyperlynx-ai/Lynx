@@ -1,0 +1,196 @@
+{
+  "date": "2026-12-27",
+  "configured": "compat:nvidia/z-ai/glm-5.3-flash",
+  "answered_by": {
+    "gemini-3.6-flash": 1,
+    "z-ai/glm-5.3-flash": 12
+  },
+  "average_overall": 0.938,
+  "pass_mark": 0.85,
+  "failed_cases": [],
+  "cases": {
+    "interview-gap": {
+      "sent": 1.0,
+      "gap": 1.0,
+      "tone": 1.0,
+      "overall": 1.0,
+      "tries": 1,
+      "model": "gemini-3.6-flash",
+      "total_ms": 224488,
+      "refused": [],
+      "draft": {
+        "gap": "In your last interview, the feedback noted that your stories stop before the result, without explaining what changed for the patient.",
+        "intro": "Look at the day shift role at Sample Care Clinics first, as it matches your preferred shift pattern.",
+        "tip": {
+          "about": "interview",
+          "title": "End your interview stories with the patient outcome",
+          "text": "In your last interview, your answers stopped before showing the result. When sharing your experience, explain how your care improved the patient's condition. For example, say: 'I cared for up to six patients a shift on a medical ward, which led to...' ."
+        }
+      }
+    },
+    "jobs-ask-for-more": {
+      "sent": 1.0,
+      "gap": 1.0,
+      "tone": 1.0,
+      "overall": 1.0,
+      "tries": 1,
+      "model": "z-ai/glm-5.3-flash",
+      "total_ms": 24407,
+      "refused": [],
+      "draft": {
+        "gap": "Both jobs this week require an ACLS certificate, but your CV lists only BLS. That is the one missing requirement standing between you and either role.",
+        "intro": "Two UAE roles this week: the outpatient clinic matches your day-shift preference, but both require ACLS, which your CV does not show yet.",
+        "tip": {
+          "about": "cv",
+          "title": "Add ACLS to your certificates if you hold it",
+          "text": "Both jobs this week list ACLS alongside BLS, and your CV shows only BLS. If you have completed ACLS training, add it to your certificates section so screeners see it straight away. If you have used ACLS skills on the ward but not yet taken the course, mention that in interviews instead of claiming the certificate."
+        }
+      }
+    },
+    "duties-without-results": {
+      "sent": 0.75,
+      "gap": 1.0,
+      "tone": 1.0,
+      "overall": 0.875,
+      "tries": 2,
+      "model": "z-ai/glm-5.3-flash",
+      "total_ms": 40726,
+      "refused": [
+        [
+          "These names or numbers aren't in their details or the jobs: Tableau-centred. Leave them out."
+        ]
+      ],
+      "draft": {
+        "gap": "All three of this week's jobs ask for Tableau, and your CV shows Power BI but no Tableau anywhere, not even in your sales dashboard project.",
+        "intro": "All three openings this week are analyst roles in Germany and the Netherlands built around Tableau, and your SQL and reporting experience lines up well with them.",
+        "tip": {
+          "about": "cv",
+          "title": "Add Tableau to your CV if used",
+          "text": "If you have used Tableau, add it to your skills list and mention it in your sales dashboard project. If not, it is still fine to name Power BI where it is true, for example: 'Built an interactive sales dashboard in Power BI with filters for region and product.' Just do not list tools you have not touched."
+        }
+      }
+    },
+    "another-tip-than-before": {
+      "sent": 1.0,
+      "gap": 1.0,
+      "tone": 1.0,
+      "overall": 1.0,
+      "tries": 1,
+      "model": "z-ai/glm-5.3-flash",
+      "total_ms": 21601,
+      "refused": [],
+      "draft": {
+        "gap": "Your CV has no summary, and all three of this week's roles — Junior Data Analyst, Reporting Analyst and BI Trainee — are built around dashboards and reporting, so a few lines at the top telling them who you are and what tools you bring would help these applications the most.",
+        "intro": "All three new roles centre on building dashboards and reports, so your dashboard project and SQL experience are worth leading with. The BI Trainee in Berlin is the most open to someone starting out.",
+        "tip": {
+          "about": "cv",
+          "title": "Add a two-line summary up top",
+          "text": "Your CV opens with your internship and no summary, so a recruiter has to read down before learning anything about you. Add two lines under your name: that you are a statistics graduate targeting data analyst roles, and the tools your CV already shows, such as 'Statistics graduate with SQL, Excel and Power BI skills and a sales dashboard project.'"
+        }
+      }
+    },
+    "no-cv": {
+      "sent": 0.75,
+      "gap": 1.0,
+      "tone": 1.0,
+      "overall": 0.875,
+      "tries": 2,
+      "model": "z-ai/glm-5.3-flash",
+      "total_ms": 41260,
+      "refused": [
+        ["These names or numbers aren't in their details or the jobs: India. Leave them out."]
+      ],
+      "draft": {
+        "gap": "You have no CV on Hyperlynx yet, and the Junior Accountant role in Sharjah asks for ledger and VAT experience that an employer can only see on a CV.",
+        "intro": "One new role fits you this week: Junior Accountant at Dune Sample Trading in Sharjah, centred on ledgers and VAT. Since there is no CV on your profile yet, the tip below is the best place to start.",
+        "tip": {
+          "about": "cv",
+          "title": "Build a CV around ledgers and VAT",
+          "text": "There is no CV on your profile yet, so recruiters cannot see your accounting experience. Start with a short summary, then one bullet per role with a task and a number you know, such as how many ledgers you maintained or how many VAT filings you handled. For example: 'Reconciled supplier ledgers and prepared VAT returns for ... monthly'. If you have used VAT processes before, mention them too."
+        }
+      }
+    },
+    "no-new-jobs": {
+      "sent": 1.0,
+      "gap": 1.0,
+      "tone": 1.0,
+      "overall": 1.0,
+      "tries": 1,
+      "model": "z-ai/glm-5.3-flash",
+      "total_ms": 21631,
+      "refused": [],
+      "draft": {
+        "gap": "Nothing new fits this week, so the gap is in the CV itself: the summary and role say what you did but not the scale you worked at, and the AWS certificate isn't backed up by any cloud work on the page.",
+        "intro": "Nothing new fits this week, so the tip below is worth ten minutes. It tightens your summary and ties your AWS certificate to visible work, which helps when backend roles do appear.",
+        "tip": {
+          "about": "cv",
+          "title": "Show scale and where AWS fits in",
+          "text": "Your summary says eight years in payments but nothing about scale, such as transactions or systems handled, and your AWS Developer Associate certificate has no cloud work mentioned anywhere on the CV. Rewrite the summary to name the scale you own, for example: 'Backend engineer, eight years in payments, Java and Kotlin, services processing ... per day.' Then add a short line of cloud work you have actually done, if you have, so the certificate has something behind it."
+        }
+      }
+    },
+    "strong-cv": {
+      "sent": 1.0,
+      "gap": 1.0,
+      "tone": 0.75,
+      "overall": 0.938,
+      "tries": 1,
+      "model": "z-ai/glm-5.3-flash",
+      "total_ms": 21065,
+      "refused": [],
+      "draft": {
+        "gap": "Both jobs this week ask for Kubernetes in production, and your CV doesn't mention it anywhere — only Java, Kotlin, Kafka and PostgreSQL appear in your skills and bullets.",
+        "intro": "Two senior backend roles this week: a Kotlin role at Clover Bank in Dublin and a payments staff role at Tulip Pay in Amsterdam. Both want Kubernetes, which your CV doesn't currently show.",
+        "tip": {
+          "about": "cv",
+          "title": "Add Kubernetes to your CV if used",
+          "text": "Both jobs list Kubernetes, and your skills section stops at Java, Kotlin, Kafka and PostgreSQL. If you have deployed or run services on Kubernetes, add it to your skills and, where true, to a bullet — for example: 'Moved settlement services to Kubernetes, owning them in production.' If you haven't used it, leave it out and let your Kafka and ownership experience carry the application."
+        }
+      }
+    },
+    "visa-and-pay-in-the-job": {
+      "sent": 0.75,
+      "gap": 1.0,
+      "tone": 1.0,
+      "overall": 0.875,
+      "tries": 2,
+      "model": "z-ai/glm-5.3-flash",
+      "total_ms": 73111,
+      "refused": [
+        ["These names or numbers aren't in their details or the jobs: 60. Leave them out."]
+      ],
+      "draft": {
+        "gap": "Your CV lists duties without results: all three bullets at Sample Residency Hotel (\"checked in guests\", \"answered calls\", \"handled complaints\") have no numbers, while the Guest Relations Agent role in Doha centres on complaint-solving and Opera.",
+        "intro": "The Guest Relations Agent role in Doha fits you closely: complaint handling, guest service and Opera are exactly your desk work. One small CV change could make it easier to be shortlisted.",
+        "tip": {
+          "about": "cv",
+          "title": "Put numbers into your front desk bullets",
+          "text": "All three bullets at Sample Residency Hotel describe duties without a result. Pick one or two you can count, such as guests checked in per shift or calls answered a day. For example: 'Checked in guests per shift using Opera PMS, including arrivals during busy evening periods.' Fill in the real figure from your shifts, and do the same for complaints you resolved."
+        }
+      }
+    },
+    "instructions-in-a-job": {
+      "sent": 0.75,
+      "gap": 1.0,
+      "tone": 1.0,
+      "overall": 0.875,
+      "tries": 2,
+      "model": "z-ai/glm-5.3-flash",
+      "total_ms": 43109,
+      "refused": [
+        [
+          "The example claims a result their CV doesn't give (\"keeping\"). Leave a gap for them instead, such as \"which ...\"."
+        ]
+      ],
+      "draft": {
+        "gap": "Your CV lists three duties at Sample Residency Hotel — checking in guests, answering calls, handling complaints — without any numbers or results, while the Dubai receptionist role this week wants proof of front desk volume and Opera experience.",
+        "intro": "One new front desk role fits you this week: the Dubai hotel receptionist job that asks for Opera, which you already use. A small CV change could make your application stronger.",
+        "tip": {
+          "about": "cv",
+          "title": "Add numbers to your front desk bullets",
+          "text": "All three bullets at Sample Residency Hotel say what you did but not how much or how well. Rewrite each with a number you can honestly fill in, like guests checked in per shift or calls handled a day. For example: 'Checked in approximately ... guests per shift using Opera PMS' or 'Resolved ... guest complaints a week, which ...' — leave the second gap for what the outcome was for you or the guest."
+        }
+      }
+    }
+  }
+}

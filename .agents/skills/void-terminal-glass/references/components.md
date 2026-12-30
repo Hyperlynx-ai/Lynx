@@ -657,7 +657,8 @@ consent, device check, room, end screen.
   buttons are bulletproof (table cell links), black fill with white text,
   0 radius.
 - Built in `packages/emails`: `Layout` (a 3px mint line, the wordmark, a 26px
-  title, the footer), `Paragraph`, `ButtonLink`, `ItemList`, `SmallPrint`.
+  title, the footer), `Paragraph`, `SectionTitle` (18px, between the parts of
+  a longer email), `ButtonLink`, `ItemList`, `SmallPrint`.
   Use these; add a template, not a new style. `/admin/emails` previews all.
 - The subject and the title say what happened ("Harbour Data invites you to
   apply for Data Analyst"), never "Update" or "Notification". One button, or
@@ -666,6 +667,9 @@ consent, device check, room, end screen.
   name in a recruiter's summary, no notes, no scores.
 - Each job in an alert is a block: title, company and place, the Lynx reason,
   one "See the job" link; at most 5 jobs per email.
+- The newsletter: an opening sentence or two, the jobs as in an alert, one tip
+  as a row with one link, then the team's note. Its footer says that Lynx, our
+  AI, wrote it.
 - Footer in `SmallPrint`: why they got it, "Turn off these emails" (not for
   emails an account can't do without), the postal address the law requires.
 

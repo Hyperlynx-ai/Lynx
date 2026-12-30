@@ -78,6 +78,20 @@ test.describe("emails", () => {
         .getByText("Turn off these emails")
     ).toBeVisible()
     await expect(page.getByRole("switch", { name: "Reviews waiting" })).toBeChecked()
+
+    // The team's note goes into the next newsletter, and its preview. Other runs
+    // may have left one: it belongs to the date, not to this account.
+    const words = `Meet us in Kochi (${staff.split("@")[0]}).`
+    await page.getByLabel("Your note").fill(words)
+    await page.getByRole("button", { name: "Save note" }).click()
+    await expect(page.getByText("Note saved.")).toBeVisible()
+    await page.getByRole("link", { name: "Newsletter", exact: true }).click()
+    await expect(
+      page.frameLocator("iframe[title='Preview: Newsletter']").getByText(words)
+    ).toBeVisible()
+    await page.getByLabel("Your note").fill("")
+    await page.getByRole("button", { name: "Save note" }).click()
+    await expect(page.getByText("Note removed.")).toBeVisible()
   })
 
   test("a candidate resets their password from the email", async ({ page }) => {

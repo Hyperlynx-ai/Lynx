@@ -156,6 +156,23 @@ export function Paragraph({ children }: { children: ReactNode }) {
   )
 }
 
+/** A heading between the parts of a longer email. */
+export function SectionTitle({ children }: { children: ReactNode }) {
+  return (
+    <h2
+      style={{
+        margin: "24px 0 8px",
+        fontSize: 18,
+        lineHeight: "26px",
+        fontWeight: 500,
+        color: COLOURS.text,
+      }}
+    >
+      {children}
+    </h2>
+  )
+}
+
 export function SmallPrint({ children }: { children: ReactNode }) {
   return (
     <p style={{ margin: "0 0 8px", fontSize: 13, lineHeight: "20px", color: COLOURS.secondary }}>
@@ -249,7 +266,7 @@ export function ItemList({ items }: { items: ListItem[] }) {
             {item.note ? (
               <p
                 style={{
-                  margin: "0 0 8px",
+                  margin: "4px 0 8px",
                   fontSize: 14,
                   lineHeight: "20px",
                   overflowWrap: "anywhere",

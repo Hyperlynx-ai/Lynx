@@ -160,6 +160,37 @@ days.
 **No AI call.** The alert shows the reason Lynx already wrote when it ranked the
 job (3.7).
 
+### Decided while building 8.3 (2026-12-27)
+
+**Written in GitHub Actions, sent by the queue.** `newsletter.yml` runs five
+times between Monday evening and Tuesday morning in India, because GitHub skips
+or delays scheduled jobs (KL-91). Each run writes the issues that are still
+missing, three at a time, and adds them to `emails` with a send time of Tuesday
+09:00. Sending, the daily limit, the turn-off link and the log are those of 8.1.
+
+**Lynx writes two things only:** the opening and the tip. The jobs, their links
+and the reason for each come from the database, as in a job alert, so Lynx can't
+invent a job or a link there. The tip comes from what the last interview said to
+improve, from what this week's jobs ask for and the CV doesn't show, or from a
+weak spot in the CV. `newsletter_tips` remembers the tips given, so they don't
+repeat.
+
+**The automated checks** refuse a draft that has a link or an address, mentions
+visas, permits or pay, uses a name or a number that isn't in the person's
+details or this week's jobs, or puts a result in a suggested wording that the CV
+doesn't give ("errors dropped"): someone could copy it into an application. Lynx gets one more try and is told what was wrong;
+after that the next run tries again. Whoever has no issue by Tuesday gets none.
+
+**With no new jobs, the issue is the tip and the note.** Unlike an alert, the
+newsletter has something to say without jobs.
+
+**On a Tuesday the newsletter replaces the job alert** for whoever gets both, and
+a job in either is never emailed again.
+
+**The team's note** belongs to one Tuesday and is read when the issue is sent, so
+it can be edited until then on the admin page, and last week's note is never sent
+twice. The admin page previews a made-up issue with it, never a candidate's own.
+
 ## Consequences
 
 - The owner sets up a free Resend account, its DNS records in Cloudflare, and
