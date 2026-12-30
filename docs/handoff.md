@@ -256,7 +256,7 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   6.3 the full profile, the view log, shared shortlists and invitations
   (KL-67 to KL-69). The minimum interview score filter is in the API but
   not yet on the search page.
-- **Phase 7: built** (#108, #109, #110; #111 and 7.4, #112, in review). Decisions:
+- **Phase 7: done** (#108 to #112). Decisions:
   [ADR 0015](decisions/0015-lynx-assistant.md). Lynx's chat for candidates
   (7.1 the chat, 7.2 seven tools with cards and Undo, 7.3 the grounding and
   tone evals) and for recruiters (7.4: jobs, applicants, candidate search,
@@ -264,8 +264,10 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   for a role as one exact phrase. Limitations KL-71 to KL-88. A signed-in
   chat on production hasn't been tried by an agent: that is the owner's
   check.
-- **Phase 8, emails: 8.1 in review, 8.2 and 8.3 to build.** See "Phase 8, in
-  progress" below.
+- **Phase 8, emails: built and merged** (#115, #122, #123, #124); login emails
+  wait in #125. Sending to everyone waits for the email domain. See "Phase 8"
+  below.
+- **Phase 9, the Academy: started** (2026-12-31).
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
   (the owner tested the flow on production).
 - **Phase 4 — recruiter onboarding, jobs and applications**
@@ -289,10 +291,19 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   Phase 8's emails (in-app only for now: recommended); and pipeline view
   (stage columns with a table/list toggle).
 
-### Phase 8, in progress
+### Phase 8: built, waiting for the email domain
 
 The owner's answers and the design are in
 [ADR 0016](decisions/0016-emails.md).
+
+**Where it stands (2026-12-31):** the secrets are set in `lynx-api`, but
+`hyperlynx.ai` isn't verified at Resend yet, so production uses Resend's test
+sender (`EMAIL_FROM_SUPPORT` and `EMAIL_FROM_UPDATES` are
+`onboarding@resend.dev`), which only delivers to the address of the Resend
+account. `EMAIL_ONLY_TO` holds that one address. Once the domain is verified:
+remove the two sender settings (the code's defaults are right), redeploy
+`lynx-api`, set the repository secret `RESEND_API_KEY`, merge #125, sign up once
+to test it, then set `EMAIL_ONLY_TO` to `*`.
 
 **8.1, email infrastructure: done** (#115). Senders since 2026-12-27:
 `support@hyperlynx.ai` and `updates@hyperlynx.ai` (`emailSender`).
@@ -321,13 +332,13 @@ browser tests sign up without confirming); and that secret in
 `db-migrate.yml`. Both templates were tested locally with Mailpit.
 Then `EMAIL_ONLY_TO=*` in production opens emails to everyone (KL-29).
 
-**8.2, job alerts: built, in review** (`feat/p8-job-alerts`).
+**8.2, job alerts: done** (#123).
 `emails_queue_job_alerts(day)` picks up to 5 jobs per candidate
 (`jobs_to_email`), `emailed_jobs` remembers what was really sent, and Vercel's
 daily cron (04:00 UTC, `apps/api/vercel.json`) starts the morning's emails.
 They need `EMAIL_POSTAL_ADDRESS`.
 
-**8.3, the newsletter: built, in review** (`feat/p8-newsletter`).
+**8.3, the newsletter: done** (#124).
 `services/ai/lynx_ai/newsletter.py` writes the issues overnight
 (`.github/workflows/newsletter.yml`; prompt `newsletter.md`, eval
 `evals.newsletter`) and queues them with `newsletter_add`; the API adds the
