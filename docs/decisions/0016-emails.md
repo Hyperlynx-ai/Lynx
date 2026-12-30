@@ -23,9 +23,9 @@ domain in its From address.
 
 ### The owner's answers (2026-12-12)
 
-**Domain:** `mail.hyperlynx.ai`, a subdomain used only for sending. The root
-domain, its mailboxes and the old site aren't touched. The strict DMARC policy
-allows it, as long as the From address is on `mail.hyperlynx.ai` itself.
+**Domain:** `mail.hyperlynx.ai`, a subdomain used only for sending.
+*Replaced on 2026-12-27:* emails come from `hyperlynx.ai` itself, from two
+addresses (see "Two senders" below).
 
 **Events that send an email**, besides job alerts and the newsletter:
 
@@ -45,7 +45,24 @@ person turns them on.
 **Confirming an address at sign-up:** built now, switched on once the domain
 works and the owner has tested it.
 
-**Replies:** none. Emails come from a no-reply address and link to the site.
+**Replies:** none. Every email says that nobody reads replies, and links to the
+site.
+
+**Two senders (2026-12-27).** `support@hyperlynx.ai` sends the login emails and
+everything about something the person did (applications, interviews, their
+company, reviews). `updates@hyperlynx.ai` sends what they signed up for: job
+alerts and the newsletter. Whoever blocks the newsletter still gets a password
+reset. Both are real mailboxes of the team, so a reply doesn't bounce, but it
+isn't answered.
+
+Resend verifies the root domain for this. Its records sit on
+`resend._domainkey` and `send`, next to Google's, and the strict DMARC policy
+accepts the emails because they are signed by `hyperlynx.ai` itself. The price:
+the team's own mail now shares its reputation with these emails, so the opt-in
+rules, the turn-off links and the daily limit matter more (KL-89).
+
+**Links in emails (2026-12-27)** open `lynx-web-pi.vercel.app` until the owner
+connects `hyperlynx.ai` to the new site; then only `WEB_URL` changes.
 
 **Job alerts (8.2):** every second day at 09:00 India time, at most 5 jobs,
 skipped when there is nothing new.

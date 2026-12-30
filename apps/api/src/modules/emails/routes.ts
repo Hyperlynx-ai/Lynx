@@ -215,7 +215,8 @@ export const emailRoutes: FastifyPluginAsyncZod<EmailRoutesOptions> = async (
             /** Null until Resend is set up. */
             sending: z
               .object({
-                from: z.string(),
+                /** Account and event emails; job alerts and the newsletter. */
+                from: z.object({ support: z.string(), updates: z.string() }),
                 dailyLimit: z.number(),
                 usedToday: z.number(),
                 /** How many addresses may get emails; null: everyone with a confirmed one. */

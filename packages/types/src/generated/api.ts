@@ -3256,7 +3256,10 @@ export interface paths {
                     content: {
                         "application/json": {
                             sending: {
-                                from: string;
+                                from: {
+                                    support: string;
+                                    updates: string;
+                                };
                                 dailyLimit: number;
                                 usedToday: number;
                                 onlyTo: number | null;
