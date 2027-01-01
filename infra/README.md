@@ -148,12 +148,15 @@ Switching it on (owner, once):
 5. Redeploy `lynx-api` (Vercel → Deployments → Redeploy), open
    `/admin/emails` and press "Send it to me". Then Actions → Emails → Run
    workflow: it prints `"configured":true`.
-6. Say so: a small PR then gives Supabase the same sender (SMTP
-   `smtp.resend.com`, port 465, user `resend`, the API key as the password in
-   the repository secret `RESEND_API_KEY`) and our templates
-   (`supabase/templates/`), and turns on email confirmation. It is separate
-   because `supabase config push` fails without that secret, which would also
-   stop production migrations.
+6. Give the same key to GitHub, for Supabase's login emails, then merge the pull
+   request "login emails" (`supabase/config.toml`: SMTP, our templates,
+   confirmation on in production). Without this secret the "Database migrations"
+   workflow stops with a message before it changes production's login settings.
+
+   ```powershell
+   gh secret set RESEND_API_KEY --repo Hyperlynx-ai/Lynx
+   ```
+
 7. Once a new sign-up has to confirm its address, set `EMAIL_ONLY_TO` to `*` and
    redeploy: from then on everyone gets their emails.
 

@@ -323,13 +323,14 @@ to test it, then set `EMAIL_ONLY_TO` to `*`.
   To try sending without Resend, start the API with a `fetch` that answers for
   `api.resend.com`, and list made-up addresses in `EMAIL_ONLY_TO`.
 
-**After the owner's setup, a small PR:** in `supabase/config.toml`, SMTP
-(`[auth.email.smtp]`, password `env(RESEND_API_KEY)`), the two templates
-(`[auth.email.template.confirmation]` "Confirm your email",
-`[auth.email.template.recovery]` "Choose a new password"), a higher
-`email_sent`, and `enable_confirmations = true` under the two remotes only (the
-browser tests sign up without confirming); and that secret in
-`db-migrate.yml`. Both templates were tested locally with Mailpit.
+**Login emails: built, in review** (`feat/p8-login-emails`), to merge after the
+owner's setup and the repository secret `RESEND_API_KEY`. In
+`supabase/config.toml` our two templates everywhere, and under
+`[remotes.production…]` Resend's SMTP and confirmation of new addresses. Staging
+and the browser tests sign up without confirming. To test confirmation locally,
+set `enable_confirmations = true` under `[auth.email]` for a moment and restart
+the stack (`pnpm db:stop`, `pnpm db:start`); mails land in Mailpit
+(http://127.0.0.1:54324).
 Then `EMAIL_ONLY_TO=*` in production opens emails to everyone (KL-29).
 
 **8.2, job alerts: done** (#123).
