@@ -115,7 +115,11 @@ production).
 
 Switching it on (owner, once):
 
-1. Create a free account at resend.com and add the domain `hyperlynx.ai`
+1. Create a free account at resend.com with a company address, not a person's
+   (while the domain isn't verified, Resend delivers only to that address, and
+   only from `onboarding@resend.dev`: to test like that, set
+   `EMAIL_FROM_SUPPORT` and `EMAIL_FROM_UPDATES` in `lynx-api` to it, and remove
+   both later). Add the domain `hyperlynx.ai`
    (region: Tokyo is the closest to India). If Resend says another account
    has it, choose to claim it.
 2. In Cloudflare → `hyperlynx.ai` → DNS, add the records Resend shows for
