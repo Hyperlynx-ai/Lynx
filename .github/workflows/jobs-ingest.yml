@@ -55,7 +55,7 @@ jobs:
       TARGET: ${{ github.event_name == 'pull_request' && 'staging' || inputs.target || 'production' }}
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.0 # this action publishes no floating major tag
+      - uses: astral-sh/setup-uv@v10.4.2 # this action publishes no floating major tag
 
       - name: Install the AI service
         working-directory: services/ai
