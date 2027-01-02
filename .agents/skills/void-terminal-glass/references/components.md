@@ -250,6 +250,18 @@ with a `link` "Uphold" that opens a required note for the candidate,
 "Uphold the flags" and "Keep". The transcript sits in a `details` at the
 end.
 
+### Customers (admin, 9.2)
+
+`/admin/customers` with the tabs "Customers", "Partner lists" and "Sources"
+(links). A customer row: name in `text-body`, each contact detail on its own
+`text-small` line, the stage as a badge (`warning` dot "No link yet", neutral
+"Link copied", `accent` "Joined") with its date in mono, then `CopyButton`
+("Copy link", turns into "Copied") and "More", which opens the rarer actions in
+place; each says in one line what it does before it is done. Adding a list is one
+`Panel` that grows step by step under hairlines: where it is, which column holds
+what (with the first value under each select), what adding it does, and a
+checkbox to confirm before the one white pill.
+
 ### Job page (4.2)
 
 `JobView` in `apps/web`: breadcrumb, `Headline` (title; lede "Company ·
