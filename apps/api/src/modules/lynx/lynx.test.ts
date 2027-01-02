@@ -14,6 +14,7 @@ import {
 } from "../../testing/helpers.js"
 import { memoryLynx } from "../../testing/lynx.js"
 import type { LynxStreamEvent } from "../../shared/lynx.js"
+import { memoryCustomers } from "../../testing/customers.js"
 import { memoryEmails } from "../../testing/emails.js"
 import { AiError, type AiClient, type AiStreamEvent } from "../ai/client.js"
 import { HISTORY_MESSAGES } from "./routes.js"
@@ -61,6 +62,7 @@ async function setup(ai = fakeAi()) {
     aiClient: ai.client,
     lynxStore: lynx.store,
     emailStore: memoryEmails().store,
+    customerStore: memoryCustomers().store,
     cvStoreFor: (r) => cvs.storeFor(r.user!.id),
     candidateStoreFor: (r) => candidates.storeFor(r.user!.id),
     factStoreFor: (r) => facts.storeFor(r.user!.id),
