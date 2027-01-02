@@ -18,6 +18,8 @@ const apiUrl = withRelatedProject({
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@lynx/ui", "@lynx/shared"],
+  // A partner's file with thousands of customers (chunk 9.2); the default is 1 MB.
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${apiUrl}/:path*` }]
   },

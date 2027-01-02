@@ -59,7 +59,7 @@ Read this when building or changing a component. Tokens live in
 - App shell (candidate, recruiter, admin): the same bar with the brand, the
   area tag (`candidate`, `admin` in a hairline box, mono), the section nav
   (label style, active item white with a 1px white underline) and the
-  account. On phones the nav moves to its own row and scrolls sideways (no
+  account. Below `xl` the nav moves to its own row and scrolls sideways (no
   visible scrollbar); it never wraps or clips.
 
 ## Page header
@@ -249,6 +249,18 @@ upheld note in the reason box, and holds `heroSecondary` "Clear the flags"
 with a `link` "Uphold" that opens a required note for the candidate,
 "Uphold the flags" and "Keep". The transcript sits in a `details` at the
 end.
+
+### Customers (admin, 9.2)
+
+`/admin/customers` with the tabs "Customers", "Partner lists" and "Sources"
+(links). A customer row: name in `text-body`, each contact detail on its own
+`text-small` line, the stage as a badge (`warning` dot "No link yet", neutral
+"Link copied", `accent` "Joined") with its date in mono, then `CopyButton`
+("Copy link", turns into "Copied") and "More", which opens the rarer actions in
+place; each says in one line what it does before it is done. Adding a list is one
+`Panel` that grows step by step under hairlines: where it is, which column holds
+what (with the first value under each select), what adding it does, and a
+checkbox to confirm before the one white pill.
 
 ### Job page (4.2)
 

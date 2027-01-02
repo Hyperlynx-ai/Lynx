@@ -44,7 +44,8 @@ DNS), so new DNS records (e.g. for email sending) are added there.
 | `lynx-api` | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | production, preview (same LiveKit project) | interviews (Phase 5): dispatching the agent and candidate tokens; without them starting an interview answers 503 |
 | `lynx-api` | `CRON_SECRET` | production | at least 16 random characters; Vercel sends it to the daily Cron job (`apps/api/vercel.json`, `GET /cron/recordings`) that deletes interview recordings after 30 days (5.5). Without it the job answers 503 and nothing is deleted. Vercel runs Cron jobs on production only. The same goes for `GET /cron/emails` every morning (8.2). GitHub sends the same value to `POST /cron/emails` as the retry (8.1), so it is also a repository secret |
 | `lynx-api` | `RESEND_API_KEY` | production (and preview, to test there) | sends emails (8.1); without it nothing is sent |
-| `lynx-api` | `EMAIL_LINK_SECRET` | production, preview (different values) | at least 32 random characters; signs the turn-off links. Changing it breaks the links in emails already sent |
+| `lynx-api` | `EMAIL_LINK_SECRET` | production, preview (different values) | at least 32 random characters; signs the turn-off links in emails and customers' personal links (9.2). Changing it breaks the links already sent |
+| `lynx-api` | `GOOGLE_SHEETS_KEY` | production only | the JSON key file of the service account that reads partners' Google Sheets (see Customer lists below); without it customers come from uploaded files |
 | `lynx-api` | `EMAIL_ONLY_TO` | production, preview | comma-separated addresses that may get emails; without it nobody does. `*` (production, only once sign-ups confirm their address): everyone with a confirmed one |
 | `lynx-api` | `EMAIL_POSTAL_ADDRESS` | production, preview | the footer's postal address; job alerts and the newsletter need it (8.2, 8.3) |
 
@@ -154,6 +155,36 @@ Switching it on (owner, once):
    stop production migrations.
 7. Once a new sign-up has to confirm its address, set `EMAIL_ONLY_TO` to `*` and
    redeploy: from then on everyone gets their emails.
+
+### Customer lists (Google Sheets, chunk 9.2, ADR 0017)
+
+Partner companies send their customers in a list. `/admin/customers/lists` takes
+a Google Sheet, which `.github/workflows/customers.yml` has read by calling
+`POST /cron/customers` (set to every hour; GitHub really runs it every few hours,
+KL-91), or an Excel or CSV file. Nothing about a customer is ever in a log.
+
+To read Google Sheets, the API needs a **service account**: a Google identity
+without a person, which can only read what is shared with it.
+
+1. In [Google Cloud](https://console.cloud.google.com/), in the project of the
+   Gemini key: "APIs & Services" > "Library" > **Google Sheets API** > "Enable".
+2. "IAM & Admin" > "Service accounts" > "Create service account", named
+   `lynx-sheets-reader`. Give it **no** roles.
+3. Open it > "Keys" > "Add key" > "Create new key" > **JSON**. A file is
+   downloaded. If Google says that creating keys is disabled, an organisation
+   policy forbids it (`iam.disableServiceAccountKeyCreation`): an organisation
+   admin can make an exception for this project.
+4. In Vercel, project `lynx-api`: add `GOOGLE_SHEETS_KEY` for **Production**,
+   sensitive, with the whole content of the file. Then delete the file, and
+   redeploy `lynx-api`. Real customers stay out of staging, so Preview has no key.
+5. `/admin/customers/lists` now shows the account's address. The sheet's owner
+   shares the sheet with it as a **viewer**; the sheet itself stays private.
+   (If the owner's organisation blocks sharing outside it, their admin has to
+   allow this address.)
+6. Add the partner under "Sources", then the sheet under "Partner lists".
+
+A personal link (`/join/…`) is signed with `EMAIL_LINK_SECRET`. Until the website
+can email customers, an admin downloads the links and sends them by hand.
 
 ### Vercel quirks (keep these or deployments break)
 

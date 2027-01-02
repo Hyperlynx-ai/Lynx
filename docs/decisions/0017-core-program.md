@@ -87,7 +87,8 @@ customer's personal link, to copy and send by hand.
 
 ## How it is built
 
-- **Tables:** `programmes`, `programme_prices`, `sources`, `customer_lists`,
+- **Tables:** `programmes`, `programme_prices`, `customer_sources` (with
+  `customer_source_visits` and `account_sources`), `customer_lists`,
   `customer_list_rows`, `enrolments`, `intakes`, `intake_questions`,
   `deliverables` (with versions), `deliverable_reviews`, `resources`,
   `payments`, `discount_codes`, `contact_messages`.

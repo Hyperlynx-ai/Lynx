@@ -13,6 +13,7 @@ import {
   testAuth,
   usage,
 } from "../../testing/helpers.js"
+import { memoryCustomers } from "../../testing/customers.js"
 import { memoryEmails } from "../../testing/emails.js"
 import { memoryLynx } from "../../testing/lynx.js"
 import { AiError, type AiClient } from "../ai/client.js"
@@ -51,6 +52,7 @@ async function setup(ai = fakeAi()) {
     candidateStoreFor: (r) => candidates.storeFor(r.user!.id),
     lynxStore: memoryLynx().store,
     emailStore: memoryEmails().store,
+    customerStore: memoryCustomers().store,
   })
   return { app, cvs, facts, ai }
 }
