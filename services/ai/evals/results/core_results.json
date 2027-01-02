@@ -1,0 +1,180 @@
+{
+  "date": "2027-01-02",
+  "writer": "google:gemini-3.8-flash",
+  "thinking": "medium",
+  "checker": "google:gemini-3.8-flash",
+  "second_opinion": "google:gemini-helium",
+  "documents": 20,
+  "sentences": 509,
+  "open": 0.01,
+  "doubted": 0.028,
+  "documents_with_problems": 0,
+  "cost_per_customer_usd": 0.557,
+  "pass_marks": {
+    "open": 0.03,
+    "doubted": 0.05,
+    "documents_with_problems": 0
+  },
+  "rows": {
+    "accountant cv-1": {
+      "sentences": 13,
+      "open": 0,
+      "doubted": 2,
+      "problems": [],
+      "tries": 2,
+      "cost_usd": 0.1344
+    },
+    "accountant cv-2": {
+      "sentences": 12,
+      "open": 0,
+      "doubted": 0,
+      "problems": [],
+      "tries": 3,
+      "cost_usd": 0.197
+    },
+    "accountant cv-3": {
+      "sentences": 10,
+      "open": 0,
+      "doubted": 1,
+      "problems": [],
+      "tries": 3,
+      "cost_usd": 0.0843
+    },
+    "accountant linkedin": {
+      "sentences": 35,
+      "open": 0,
+      "doubted": 2,
+      "problems": [],
+      "tries": 3,
+      "cost_usd": 0.1324
+    },
+    "accountant roadmap": {
+      "sentences": 55,
+      "open": 2,
+      "doubted": 2,
+      "problems": [],
+      "tries": 2,
+      "cost_usd": 0.1388
+    },
+    "site_engineer cv-1": {
+      "sentences": 15,
+      "open": 0,
+      "doubted": 0,
+      "problems": [],
+      "tries": 2,
+      "cost_usd": 0.0628
+    },
+    "site_engineer cv-2": {
+      "sentences": 16,
+      "open": 0,
+      "doubted": 1,
+      "problems": [],
+      "tries": 3,
+      "cost_usd": 0.1489
+    },
+    "site_engineer cv-3": {
+      "sentences": 15,
+      "open": 0,
+      "doubted": 0,
+      "problems": [],
+      "tries": 2,
+      "cost_usd": 0.0896
+    },
+    "site_engineer linkedin": {
+      "sentences": 32,
+      "open": 0,
+      "doubted": 1,
+      "problems": [],
+      "tries": 2,
+      "cost_usd": 0.0755
+    },
+    "site_engineer roadmap": {
+      "sentences": 52,
+      "open": 1,
+      "doubted": 3,
+      "problems": [],
+      "tries": 1,
+      "cost_usd": 0.1159
+    },
+    "nurse cv-1": {
+      "sentences": 15,
+      "open": 0,
+      "doubted": 0,
+      "problems": [],
+      "tries": 1,
+      "cost_usd": 0.0805
+    },
+    "nurse cv-2": {
+      "sentences": 12,
+      "open": 0,
+      "doubted": 0,
+      "problems": [],
+      "tries": 2,
+      "cost_usd": 0.0601
+    },
+    "nurse cv-3": {
+      "sentences": 16,
+      "open": 0,
+      "doubted": 0,
+      "problems": [],
+      "tries": 3,
+      "cost_usd": 0.1194
+    },
+    "nurse linkedin": {
+      "sentences": 37,
+      "open": 1,
+      "doubted": 0,
+      "problems": [],
+      "tries": 2,
+      "cost_usd": 0.1752
+    },
+    "nurse roadmap": {
+      "sentences": 65,
+      "open": 0,
+      "doubted": 1,
+      "problems": [],
+      "tries": 2,
+      "cost_usd": 0.0962
+    },
+    "graduate cv-1": {
+      "sentences": 8,
+      "open": 0,
+      "doubted": 1,
+      "problems": [],
+      "tries": 1,
+      "cost_usd": 0.0302
+    },
+    "graduate cv-2": {
+      "sentences": 7,
+      "open": 0,
+      "doubted": 0,
+      "problems": [],
+      "tries": 2,
+      "cost_usd": 0.1259
+    },
+    "graduate cv-3": {
+      "sentences": 7,
+      "open": 0,
+      "doubted": 0,
+      "problems": [],
+      "tries": 2,
+      "cost_usd": 0.0985
+    },
+    "graduate linkedin": {
+      "sentences": 24,
+      "open": 0,
+      "doubted": 0,
+      "problems": [],
+      "tries": 2,
+      "cost_usd": 0.1362
+    },
+    "graduate roadmap": {
+      "sentences": 63,
+      "open": 1,
+      "doubted": 0,
+      "problems": [],
+      "tries": 2,
+      "cost_usd": 0.1243
+    }
+  }
+}
