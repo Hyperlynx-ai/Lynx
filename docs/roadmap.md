@@ -410,7 +410,7 @@ exist today; paying on the website comes after.
 
 | Chunk | Branch | What | Status |
 |---|---|---|---|
-| 9.1 | `feat/p9-paid-ai` | The paid Google key for everything that sees customer data. Embeddings move into `models.yaml` and to Google's model (same vector size), and everything is embedded again, which repairs matching (KL-92). Evals before and after. Prices filled in, so that the admin page shows the cost. Protected area. | |
+| 9.1 | `feat/p9-paid-ai` | The paid Google key for everything that sees customer data. Embeddings move into `models.yaml` and to Google's model (same vector size), and everything is embedded again, which repairs matching (KL-92). Evals before and after. Prices filled in, so that the admin page shows the cost. Protected area. | In review; waits for the paid key |
 | 9.2 | `feat/p9-customers` | Programmes, sources, enrolments. Partner lists: the shared Google Sheet every hour, or an Excel or CSV upload with column matching; duplicates and bad rows are shown, never guessed. Personal links. Admin page with every customer, their source and their stage. Short links per social channel. | |
 | 9.3 | `feat/p9-intake` | The intake form in the website, repaired and saved as people go. CV and LinkedIn PDF upload. Lynx reads them, fills in what it can and asks in writing for what is missing. The 14-day clock with pauses. Three separate consents. | |
 | 9.4 | `feat/p9-results` | AI drafts the 3 CVs, the LinkedIn document and the roadmap overnight, then checks every fact against the person's own data. Evals with made-up people. | |

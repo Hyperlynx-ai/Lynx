@@ -111,7 +111,7 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   agent is blocked: give the owner `gh secret set NAME --repo
   Hyperlynx-ai/Lynx` commands instead. Repository secrets set today:
   `CURATED_SHEET_ID`, `GOOGLE_API_KEY`, `GOOGLE_OAUTH_CLIENT_ID`,
-  `GOOGLE_OAUTH_CLIENT_SECRET`, `NVIDIA_API_KEY`, `REED_API_KEY`,
+  `GOOGLE_OAUTH_CLIENT_SECRET`, `NVIDIA_API_KEY` (unused since 9.1), `REED_API_KEY`,
   `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROD_DB_PASSWORD`,
   `SUPABASE_STAGING_DB_PASSWORD`.
 - **Vercel** (scope `sujaan-bhattacharyyas-projects`, Hobby plan, region
@@ -127,12 +127,12 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   `db-migrate.yml` workflow when a PR merges to `main`. Local stack in
   Docker (`pnpm db:start`). Free plan: 500 MB database (KL-06); jobs with
   embeddings take about 140 MB.
-- **AI:** primary provider **NVIDIA NIM** (`NVIDIA_API_KEY`), chain MiniMax
-  M3.1 Flash → GLM 5.3 Flash → Gemini (`GOOGLE_API_KEY`). Embeddings: NIM
-  `nvidia/nemotron-3.5-embed-1b`, 768 dimensions. Test/synthetic data only
-  (KL-05, policy AI-02). Free tiers: Gemini 20 requests/day per model
-  (KL-20); NIM retires models (KL-21); NIM embeddings about 40 requests a
-  minute.
+- **AI:** everything on the owner's **paid Google key** since 9.1
+  (`GOOGLE_API_KEY`; where it is set: `infra/README.md`, AI provider). Gemini
+  3.8 Flash writes, Flash-Lite sorts jobs and candidates, `gemini-embedding-2`
+  makes the embeddings (768 dimensions). All of it is chosen in
+  `services/ai/config/models.yaml`, prices too. NVIDIA NIM is no longer used
+  (free: synthetic data only).
 - Secrets: real values only in git-ignored `.env.local` files and in
   Vercel / Supabase / GitHub settings. Never print or commit them.
 - The owner runs an Anaconda `python -m http.server` on port 8000 — never
@@ -270,7 +270,7 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
 - **Phase 9, the Academy: new plan** (2027-01-02), not built yet: the Core
   Program, run on the website from the form to the results. Read
   [ADR 0017](decisions/0017-core-program.md) first, then the chunks in the
-  roadmap. Start with 9.1.
+  roadmap. 9.1 (the paid Google key) is in review.
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
   (the owner tested the flow on production).
 - **Phase 4 — recruiter onboarding, jobs and applications**

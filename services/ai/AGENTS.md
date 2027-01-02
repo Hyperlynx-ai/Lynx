@@ -39,6 +39,7 @@ lynx_ai/
   files.py            download from signed Storage URLs, DOCX/PDF to text
   tasks.py            make_agent / run_task: model + prompt + usage report
   registry.py         task -> model mapping (reads config/models.yaml)
+  embeddings.py       embedding requests for any provider, and the model's similarity scale
   settings.py         settings from the environment (+ .env.local locally)
   security.py         service-token check for every non-health route
   prompts.py          loads prompts from prompts/
