@@ -1,10 +1,10 @@
-# Handoff: where the work stands (2027-01-02)
+# Handoff: where the work stands (2027-01-03)
 
 Read this first if you are an agent (or a teammate) picking up the work. It
 summarises the state of the project, what comes next, how we work, and the
 traps we already fell into. Everything else lives in the repository:
 `AGENTS.md` (rules for every agent), `docs/roadmap.md` (all phases and
-chunks), `docs/known-limitations.md` (KL-01…KL-105), `docs/decisions/`
+chunks), `docs/known-limitations.md` (KL-01…KL-110), `docs/decisions/`
 (ADRs 0001–0017), `docs/policies/`, `infra/README.md` (accounts, projects,
 environment variables, workflows, Vercel quirks).
 
@@ -63,7 +63,7 @@ Inngest (ADR 0011).
   added, what was checked. End with the Claude Code line. Commits end with
   a `Co-Authored-By:` line for the agent.
 - **Log every limitation** you can't resolve now in
-  `docs/known-limitations.md` (next free number: **KL-106**) in the same PR.
+  `docs/known-limitations.md` (next free number: **KL-111**) in the same PR.
 - Update `docs/roadmap.md` chunk status (In review / Done) in each PR.
 - **Never edit a migration that was applied** (even locally merged ones):
   add a new one. `node scripts/check-migrations.mjs origin/main` checks it.
@@ -172,7 +172,8 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
 - `services/ai` — FastAPI + Pydantic AI. Tasks: `ping`, `cv_parse`,
   `facts_extract`, `cv_edit`, `job_rerank`, `job_draft`,
   `candidate_rerank`, `candidate_query`, `interview_plan`,
-  `interview_score`, `intake_read`, `lynx_chat` (both chats, streamed) (models in
+  `interview_score`, `intake_read`, `core_cv`, `core_linkedin`, `core_roadmap`,
+  `fact_check`, `lynx_chat` (both chats, streamed) (models in
   `config/models.yaml`, prompts in `prompts/`, evals in `evals/`).
   The **jobs engine** (`lynx_ai/jobs/`, ADR 0011) runs as a CLI in GitHub
   Actions, not on Vercel: `python -m lynx_ai.jobs run|embed|match|check`.
@@ -282,7 +283,16 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   `services/ai/lynx_ai/intake.py` fills it in from the CV and LinkedIn PDF; the
   14-day clock runs in database triggers (`intakes`, `intake_questions`), so
   never write `due_at` or `paused_at` from code. Customers use `/app/program`,
-  the team `/admin/customers/<id>`. Next is 9.4, the results.
+  the team `/admin/customers/<id>`.
+  9.4 (the drafts) in short: `services/ai/lynx_ai/results/` writes five documents
+  per customer at night (`results.yml`): `facts.py` makes numbered lines of what
+  the customer told us (never their name, contact details, nationality, visa or
+  pay), a model writes from them, code puts in employers, titles and dates, and
+  `check.py` asks a second call which lines are behind each sentence. What is
+  still open after three tries is marked for the team. `public.draft_states()`
+  decides what is due; `packages/shared/src/results.ts` mirrors `documents.py`.
+  The team reads them at `/admin/customers/<id>/results/<item>`; customers see
+  nothing. Next is 9.5, the two approvals and the release.
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
   (the owner tested the flow on production).
 - **Phase 4 — recruiter onboarding, jobs and applications**
@@ -384,7 +394,9 @@ are committed in `evals/results/`. On Gemini (2027-01-02): cv_parse 1.0,
 facts_extract 0.979, cv_edit 1.0, job_rerank 1.0, candidate_rerank 1.0,
 embeddings 0.965, job_draft 1.0 (drafting and, from 7.4, rewriting),
 lynx_chat 1.0, lynx_grounding 0.957, lynx_tone 0.989, lynx_recruiter 0.989,
-newsletter 1.0, intake_read 1.0, interview_plan 1.0, interview_score 1.0 (15-20 s a
+newsletter 1.0, intake_read 1.0, fact_check 1.0 (39 planted mistakes, 39 true
+sentences), core_results (whole drafts, read again by another model; about 6
+minutes and $2.50 a run), interview_plan 1.0, interview_score 1.0 (15-20 s a
 scorecard). Run one after any prompt or model change
 and commit the result; on the paid key, four at a time is fine. A new AI
 task (for example Phase 4's job-description drafting) needs its prompt file,
@@ -405,6 +417,7 @@ a `models.yaml` entry (protected area) and an eval.
 | Browser tests | `pnpm e2e` (or `pnpm --filter web exec playwright test`) |
 | AI evals (real model, uses quota) | in `services/ai`: `uv run python -m evals.<task>` |
 | Jobs locally | in `services/ai`: `uv run python -m lynx_ai.jobs run --source greenhouse`, `... embed`, `... match --all` |
+| A Core customer's drafts locally | in `services/ai`, with `DATABASE_URL` of the local database: `uv run python -m lynx_ai.results --customer <enrolment id>` |
 | After API route changes | `pnpm api:types` |
 | After editing a shared file the API uses | `pnpm shared:sync` |
 | After editing `.agents/` | `node scripts/agents-sync.mjs` |
@@ -425,6 +438,16 @@ admin). Local data: about 12,000 company-board jobs with embeddings.
   Never import `@lynx/shared` in `apps/api`. Add the file to `FILES` in
   `scripts/shared-sync.mjs`, run `pnpm shared:sync`, import from
   `apps/api/src/shared/`. CI checks the copies.
+- **Evals spend the live site's credit:** the Google key is prepaid and the same
+  one everywhere. Tuning 9.4 used it up (2027-01-03), and then no AI feature
+  answers on the live site (error 402). Try one or two people first
+  (`evals.core_results nurse --only cv-1`), add up the cost, and ask the owner
+  before a full run.
+- **Number checks compare text:** "5.5" once counted as "55" because the check
+  dropped the point. `numbers()` in `lynx_ai/intake.py` is used by the form and
+  the drafts; test both after a change.
+- **Our questions aren't facts:** "Have you used NetSuite? No" contains NetSuite.
+  Code that looks for a word in a customer's answers must skip those lines.
 - **KL-15: Vercel compiles the API with strict mode off.** `pnpm typecheck`
   runs an extra non-strict check.
 - **Never edit an applied migration** (PR #77 broke CI that way): add a new

@@ -78,6 +78,41 @@ tasks:
       - google:gemini-helium
       - google:gemini-3.5-flash-lite
 
+  # The results of the Core Program (chunk 9.4), written at night in GitHub
+  # Actions (lynx_ai/results): a CV per job posting, the LinkedIn document and the
+  # 90-day roadmap. People pay for these and nobody waits for them, so there is
+  # time to think (it leaves fewer sentences without a source,
+  # evals/core_results.py) and no small model as the last resort: if both fail,
+  # the next run tries again.
+  core_cv:
+    model: google:gemini-3.8-flash
+    timeout_s: 150
+    thinking: medium
+    fallbacks:
+      - google:gemini-helium
+  core_linkedin:
+    model: google:gemini-3.8-flash
+    timeout_s: 150
+    thinking: medium
+    fallbacks:
+      - google:gemini-helium
+  core_roadmap:
+    model: google:gemini-3.8-flash
+    timeout_s: 150
+    thinking: medium
+    fallbacks:
+      - google:gemini-helium
+
+  # Every sentence of such a draft against what the customer told us: which of
+  # their lines says it, or that none does (lynx_ai/results/check.py). More
+  # thinking doesn't catch more (evals/fact_check.py), it only takes longer.
+  fact_check:
+    model: google:gemini-3.8-flash
+    timeout_s: 90
+    thinking: low
+    fallbacks:
+      - google:gemini-helium
+
   # A recruiter's job details + notes -> a job description draft (chunk 4.2,
   # POST /v1/jobs/draft). No candidate data.
   job_draft:

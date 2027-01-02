@@ -37,6 +37,7 @@ const FILES = [
   "emails.ts",
   "customers.ts",
   "intake.ts",
+  "results.ts",
 ]
 
 let stale = 0

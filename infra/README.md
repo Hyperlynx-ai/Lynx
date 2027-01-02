@@ -95,6 +95,14 @@ Locally: `pnpm db:start`, then in `services/ai`: `uv run python -m
 lynx_ai.jobs check` or `run --source <id>` (uses `DATABASE_URL` from
 `.env.local`).
 
+### Core customers' results (ADR 0017)
+
+`.github/workflows/results.yml` runs `python -m lynx_ai.results` in `services/ai`
+four times a night in India, with the same repository secrets as the jobs
+ingestion. It writes what is due (`public.draft_states()`), sends nothing to
+anybody and prints counts only. To have a new draft at once, run the workflow by
+hand and choose production.
+
 ### Emails (Resend, ADR 0016)
 
 `apps/api` sends every email through Resend's API: right after the request
@@ -264,7 +272,7 @@ Hyperlynx-ai/Lynx`), LiveKit (`lk agent update-secrets`) and
 **Changing the model or provider:** edit `services/ai/config/models.yaml`, run
 `pnpm shared:sync`, run the evals of the tasks that changed, and give the new
 provider's key to `lynx-ai` and to the workflows that use it
-(`jobs-ingest.yml`, `newsletter.yml`). Changing the **embedding** model also
+(`jobs-ingest.yml`, `newsletter.yml`, `results.yml`). Changing the **embedding** model also
 needs its scale and a run of the "Jobs ingestion" workflow after the merge; the
 steps are in `models.yaml`.
 

@@ -138,7 +138,7 @@ function dates(start: string | null, end: string | null) {
   return [start, end].filter(Boolean).join(" – ") || null
 }
 
-function Section({ label, children }: { label: string; children: React.ReactNode }) {
+export function Section({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid gap-gap-sm border-b border-border py-6 md:grid-cols-[200px_1fr] md:gap-gap-md">
       <dt className="text-label text-text-secondary">{label}</dt>
@@ -147,11 +147,11 @@ function Section({ label, children }: { label: string; children: React.ReactNode
   )
 }
 
-function Entries({ children }: { children: React.ReactNode }) {
+export function Entries({ children }: { children: React.ReactNode }) {
   return <div className="flex flex-col gap-gap-md">{children}</div>
 }
 
-function Entry(props: {
+export function Entry(props: {
   title: string
   dates: string | null
   meta: string | null
@@ -171,7 +171,7 @@ function Entry(props: {
   )
 }
 
-function Bullets({ items }: { items: string[] }) {
+export function Bullets({ items }: { items: string[] }) {
   return (
     <ul className="mt-1 flex max-w-prose flex-col gap-1">
       {items.map((item, i) => (
@@ -186,7 +186,7 @@ function Bullets({ items }: { items: string[] }) {
   )
 }
 
-function Tags({ items }: { items: string[] }) {
+export function Tags({ items }: { items: string[] }) {
   return (
     <ul className="flex flex-wrap gap-2">
       {items.map((item) => (
