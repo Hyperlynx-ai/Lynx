@@ -4,7 +4,7 @@ Read this first if you are an agent (or a teammate) picking up the work. It
 summarises the state of the project, what comes next, how we work, and the
 traps we already fell into. Everything else lives in the repository:
 `AGENTS.md` (rules for every agent), `docs/roadmap.md` (all phases and
-chunks), `docs/known-limitations.md` (KL-01…KL-109), `docs/decisions/`
+chunks), `docs/known-limitations.md` (KL-01…KL-110), `docs/decisions/`
 (ADRs 0001–0017), `docs/policies/`, `infra/README.md` (accounts, projects,
 environment variables, workflows, Vercel quirks).
 
@@ -63,7 +63,7 @@ Inngest (ADR 0011).
   added, what was checked. End with the Claude Code line. Commits end with
   a `Co-Authored-By:` line for the agent.
 - **Log every limitation** you can't resolve now in
-  `docs/known-limitations.md` (next free number: **KL-110**) in the same PR.
+  `docs/known-limitations.md` (next free number: **KL-111**) in the same PR.
 - Update `docs/roadmap.md` chunk status (In review / Done) in each PR.
 - **Never edit a migration that was applied** (even locally merged ones):
   add a new one. `node scripts/check-migrations.mjs origin/main` checks it.
@@ -438,6 +438,11 @@ admin). Local data: about 12,000 company-board jobs with embeddings.
   Never import `@lynx/shared` in `apps/api`. Add the file to `FILES` in
   `scripts/shared-sync.mjs`, run `pnpm shared:sync`, import from
   `apps/api/src/shared/`. CI checks the copies.
+- **Evals spend the live site's credit:** the Google key is prepaid and the same
+  one everywhere. Tuning 9.4 used it up (2027-01-03), and then no AI feature
+  answers on the live site (error 402). Try one or two people first
+  (`evals.core_results nurse --only cv-1`), add up the cost, and ask the owner
+  before a full run.
 - **Number checks compare text:** "5.5" once counted as "55" because the check
   dropped the point. `numbers()` in `lynx_ai/intake.py` is used by the form and
   the drafts; test both after a change.
