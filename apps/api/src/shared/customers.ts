@@ -56,6 +56,17 @@ export type ListColumns = z.infer<typeof ListColumns>
 export const ListCell = z.union([z.string().max(2000), z.number(), z.boolean(), z.null()])
 export type ListCell = z.infer<typeof ListCell>
 
+/** A row of an Excel file as cells; a date keeps the time it shows in the file. */
+export function toCells(row: unknown[]): ListCell[] {
+  return row.map((value) => {
+    if (value instanceof Date) {
+      return Number.isNaN(value.getTime()) ? null : value.toISOString().slice(0, 19)
+    }
+    if (typeof value === "number" || typeof value === "boolean") return value
+    return value === null || value === undefined ? null : String(value).slice(0, 2000)
+  })
+}
+
 /** More rows than any partner sends; a longer file is split. */
 export const MAX_LIST_ROWS = 5000
 

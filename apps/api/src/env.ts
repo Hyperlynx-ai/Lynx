@@ -69,7 +69,8 @@ const EnvSchema = z.object({
   EMAIL_POSTAL_ADDRESS: z.string().min(1).optional(),
   /**
    * Optional: the JSON key file of the service account that reads partners'
-   * Google Sheets (9.2). Without it, customers come from uploaded files.
+   * Google Sheets (9.2). Without it, only sheets that open for
+   * anyone with the link can be read.
    */
   GOOGLE_SHEETS_KEY: z.string().min(1).optional(),
   /** Optional: the website's address, for links in emails (default: by environment). */

@@ -406,7 +406,7 @@ export const adminCustomerRoutes: FastifyPluginAsyncZod<AdminCustomerRoutesOptio
             lists: z.array(List),
             attention: z.array(Attention),
             attentionTotal: z.number(),
-            /** Partners share their sheet with this address; null: not set up. */
+            /** Partners share their sheet with this address; null: only open sheets can be read. */
             sheetsAccount: z.string().nullable(),
           }),
           ...errors,

@@ -25,7 +25,11 @@ import { candidateRoutes } from "./modules/candidates/routes.js"
 import { createSupabaseCandidateStore, type CandidateStore } from "./modules/candidates/store.js"
 import { adminCustomerRoutes } from "./modules/customers/admin-routes.js"
 import { customerRoutes } from "./modules/customers/routes.js"
-import { createSheetsReader, type SheetsReader } from "./modules/customers/sheets.js"
+import {
+  createOpenSheetsReader,
+  createSheetsReader,
+  type SheetsReader,
+} from "./modules/customers/sheets.js"
 import { createSupabaseCustomerStore, type CustomerStore } from "./modules/customers/store.js"
 import { emailRoutes } from "./modules/emails/routes.js"
 import { createResendSender, type SendEmail } from "./modules/emails/resend.js"
@@ -176,7 +180,7 @@ function defaultDeps(env: Env): AppDeps {
     emailStore: supabaseAdmin ? createSupabaseEmailStore(supabaseAdmin) : undefined,
     sendEmail: env.RESEND_API_KEY ? createResendSender(env.RESEND_API_KEY) : undefined,
     customerStore: supabaseAdmin ? createSupabaseCustomerStore(supabaseAdmin) : undefined,
-    sheets: createSheetsReader(env.GOOGLE_SHEETS_KEY),
+    sheets: createSheetsReader(env.GOOGLE_SHEETS_KEY) ?? createOpenSheetsReader(),
     liveKit:
       env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET
         ? createLiveKitGateway(env.LIVEKIT_URL, env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET)

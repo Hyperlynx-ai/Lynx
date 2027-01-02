@@ -2,7 +2,22 @@ import { generateKeyPairSync } from "node:crypto"
 
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { createSheetsReader } from "./sheets.js"
+import { createOpenSheetsReader, createSheetsReader } from "./sheets.js"
+
+const TABS = vi.hoisted(() => [
+  {
+    sheet: "Payments",
+    data: [
+      ["Email", "Contact", "Paid"],
+      ["a@example.test", 919876543210, new Date("2026-12-31T23:30:00Z")],
+      ["b@example.test", null, null],
+      ["c@example.test", null, null],
+      ["d@example.test", null, null],
+    ],
+  },
+  { sheet: "Long", data: Array.from({ length: 5002 }, () => ["x"]) },
+])
+vi.mock("read-excel-file/node", () => ({ default: async () => TABS }))
 
 const SHEET = "sheet-sheet-sheet-sheet"
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 })
@@ -95,5 +110,60 @@ describe("the Google Sheets reader", () => {
     await expect(createSheetsReader(KEY)!.read(SHEET, "Payments")).rejects.toMatchObject({
       code: "too_many_rows",
     })
+  })
+})
+
+describe("the reader for sheets that open with their link", () => {
+  const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  const answer = (body: string | Uint8Array<ArrayBuffer>, type = XLSX, status = 200) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        const headers = {
+          "content-type": type,
+          "content-disposition": "attachment; filename=\"x\"; filename*=UTF-8''Sample%20list.xlsx",
+        }
+        return new Response(body, { status, headers })
+      })
+    )
+  const reader = createOpenSheetsReader()
+
+  it("shows the tabs with their first rows, and has no address to share with", async () => {
+    answer("file")
+    expect(reader.account).toBeNull()
+    const { title, tabs } = await reader.look(SHEET)
+    expect(title).toBe("Sample list")
+    expect(tabs.map((tab) => [tab.name, tab.rows.length])).toEqual([
+      ["Payments", 4],
+      ["Long", 4],
+    ])
+  })
+
+  it("reads a tab with its numbers and times intact", async () => {
+    answer("file")
+    const rows = await reader.read(SHEET, "Payments")
+    expect(rows).toHaveLength(5)
+    expect(rows[1]).toEqual(["a@example.test", 919876543210, "2026-12-31T23:30:00"])
+    await expect(reader.read(SHEET, "Gone")).rejects.toMatchObject({ code: "tab_missing" })
+    await expect(reader.read(SHEET, "Long")).rejects.toMatchObject({ code: "too_many_rows" })
+  })
+
+  it("knows a private sheet by Google's sign-in page", async () => {
+    answer("<html>", "text/html; charset=utf-8")
+    await expect(reader.look(SHEET)).rejects.toMatchObject({ code: "not_shared" })
+  })
+
+  it.each([
+    [401, "not_shared"],
+    [404, "not_found"],
+    [429, "sheets_unavailable"],
+  ])("explains HTTP %i as %s", async (status, code) => {
+    answer("", XLSX, status)
+    await expect(reader.look(SHEET)).rejects.toMatchObject({ code })
+  })
+
+  it("stops at a file that is far too big", async () => {
+    answer(new Uint8Array(10 * 1024 * 1024 + 1))
+    await expect(reader.look(SHEET)).rejects.toMatchObject({ code: "too_many_rows" })
   })
 })

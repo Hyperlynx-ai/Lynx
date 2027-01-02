@@ -34,6 +34,8 @@ test.describe("customers", () => {
     // Its file, with a second payment of the same person and a row without an address.
     await page.goto("/admin/customers/lists")
     await page.getByLabel("Partner", { exact: true }).selectOption({ label: partner })
+    // Without a service account, an admin is told what an open sheet means.
+    await expect(page.getByText("Only sheets that open for anyone with the link")).toBeVisible()
     await page.getByLabel("The list is").selectOption("upload")
     await page.getByLabel("File", { exact: true }).setInputFiles({
       name: "customers.csv",
