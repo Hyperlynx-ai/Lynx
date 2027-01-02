@@ -42,6 +42,21 @@ def is_transient(error: BaseException) -> bool:
     return match is None or float(match.group(1)) <= MAX_RETRY_DELAY_SECONDS
 
 
+#: No key, no credit, no access, too many requests, overloaded.
+_REFUSED = {401, 402, 403, 429, 503}
+
+
+def provider_refuses(error: BaseException | None) -> bool:
+    """True when it isn't about this request: the next one would fail as well,
+    because the credit is used up, the key is wrong or the provider is overloaded.
+    For a fallback chain, true if every model answered like that."""
+    if isinstance(error, BaseExceptionGroup):
+        return all(provider_refuses(e) for e in error.exceptions)
+    if isinstance(error, HTTPException):  # from run_task, which hides the reason
+        return provider_refuses(error.__cause__)
+    return getattr(error, "status_code", None) in _REFUSED
+
+
 def model_settings(task: str) -> OpenAIChatModelSettings:
     """The task's time limit and thinking level, as every provider reads them."""
     chosen = get_registry().resolve(task)

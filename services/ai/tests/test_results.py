@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fastapi import HTTPException
 
 from evals.core_people import ACCOUNTANT, NURSE, SITE_ENGINEER
 from lynx_ai.cv import CvData, Experience, SkillGroup
@@ -20,7 +21,7 @@ from lynx_ai.results.linkedin import JobSuggestion, LinkedinText, Suggestion, li
 from lynx_ai.results.roadmap import RoadmapText, roadmap_writer
 from lynx_ai.results.run import Due, Results
 from lynx_ai.results.write import Built, Writer, Written, clean, sentences, write
-from lynx_ai.tasks import Usage
+from lynx_ai.tasks import Usage, provider_refuses
 
 FIXTURES = Path(__file__).parents[3] / "packages/shared/fixtures"
 USAGE = Usage(task="t", model="m", input_tokens=1, output_tokens=1, latency_ms=1, cost_usd=None)
@@ -387,10 +388,16 @@ def test_a_problem_nobody_solved_is_marked_for_the_team(monkeypatch: pytest.Monk
 # The nightly run ----------------------------------------------------------------
 
 
+class Refusal(Exception):
+    def __init__(self, status_code: int) -> None:
+        self.status_code = status_code
+
+
 class FakeResults(Results):
     """The run without a database."""
 
     def __init__(self) -> None:
+        self.refused = False
         self.kept: list[str] = []
         self.given_up: list[str] = []
         self.logged: list[tuple[str, int, str | None]] = []
@@ -441,6 +448,30 @@ def test_one_document_does_not_stop_the_others(monkeypatch: pytest.MonkeyPatch) 
     assert "Title: Project Engineer" in requests[0] and "Title: QA/QC Engineer" in requests[1]
     # Out of time: nothing is started.
     assert not asyncio.run(results.draft_all(waiting, -1))
+
+
+def test_no_credit_stops_the_run_and_counts_against_no_draft(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[str] = []
+
+    async def no_credit(writer: Writer[Any]) -> Written:
+        calls.append(writer.task)
+        raise HTTPException(502) from ExceptionGroup("all", [Refusal(402), Refusal(402)])
+
+    monkeypatch.setattr(run, "write", no_credit)
+    waiting = [Due("a", "cv", n % 3 + 1, datetime.now(UTC)) for n in range(20)]
+    results = FakeResults()
+    assert asyncio.run(results.draft_all(waiting, 60)) == {"refused": len(calls)}
+    assert len(calls) <= run.AT_ONCE
+    assert results.given_up == []
+
+
+def test_only_a_refusal_of_everything_is_one() -> None:
+    assert provider_refuses(Refusal(402)) and provider_refuses(Refusal(503))
+    assert not provider_refuses(Refusal(400)) and not provider_refuses(TimeoutError())
+    assert not provider_refuses(ExceptionGroup("all", [Refusal(429), TimeoutError()]))
+    assert not provider_refuses(HTTPException(502))
 
 
 def test_without_a_key_nothing_runs(capsys: pytest.CaptureFixture[str]) -> None:

@@ -5,7 +5,9 @@
 
 GitHub Actions runs it several times a night (.github/workflows/results.yml).
 public.draft_states() says what is due. A draft that fails is tried again on the
-next run, three times in all. Prints counts only (workflow logs are public).
+next run, three times in all. When the AI provider refuses every request (no
+credit left, say), the run stops and that counts against no draft. Prints counts
+only (workflow logs are public).
 """
 
 import argparse
@@ -22,7 +24,7 @@ from sqlalchemy import Engine, text
 
 from ..cv import CvData
 from ..db import get_engine
-from ..tasks import Usage, log_calls
+from ..tasks import Usage, log_calls, provider_refuses
 from .cv import cv_writer
 from .facts import Customer, Form, Question
 from .linkedin import linkedin_writer
@@ -57,6 +59,8 @@ def writer_for(customer: Customer, due: Due) -> Writer[Any]:
 class Results:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
+        #: The AI provider refuses everything: no use in going on.
+        self.refused = False
 
     def due(self, enrolment_id: str | None) -> list[Due]:
         with self.engine.connect() as conn:
@@ -152,19 +156,23 @@ class Results:
             if not self.keep(due, written):
                 return "outdated"
             return "to look at" if written.open else "clean"
-        except Exception:  # one document must not stop the others; no details logged
+        except Exception as error:  # one document must not stop the others; no details logged
+            if provider_refuses(error):
+                self.refused = True
+                return "refused"
             self.failed(due)
             return "failed"
 
     async def draft_all(self, waiting: list[Due], budget_s: float) -> Counter[str]:
-        """Writes AT_ONCE documents at a time, and starts none after the time budget."""
+        """Writes AT_ONCE documents at a time, and starts none after the time budget
+        or once the AI provider refuses."""
         done: Counter[str] = Counter()
         until = time.monotonic() + budget_s
         left = iter(waiting)
 
         async def worker() -> None:
             for due in left:
-                if time.monotonic() > until:
+                if self.refused or time.monotonic() > until:
                     return
                 done[await self.draft(due)] += 1
 
@@ -187,6 +195,10 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"{len(waiting)} drafts due: {done['clean']} written without open points,"
         f" {done['to look at']} with some, {done['outdated']} outdated before they were done,"
-        f" {done['failed']} failed, {len(waiting) - done.total()} left for the next run."
+        f" {done['failed']} failed,"
+        f" {len(waiting) - done.total() + done['refused']} left for the next run."
     )
+    if results.refused:
+        print("Stopped: the AI provider refuses our requests. Check its credit and its key.")
+        return 1
     return 1 if done["failed"] and done["failed"] == done.total() else 0
