@@ -1,37 +1,37 @@
 {
-  "date": "2026-12-08",
-  "configured": "compat:nvidia/minimaxai/minimax-m3.1-flash",
-  "average_overall": 0.988,
+  "date": "2027-01-02",
+  "configured": "google:gemini-3.8-flash",
+  "average_overall": 1.0,
   "pass_mark": 0.85,
   "failed_cases": [],
   "answered_by": [
     {
-      "model": "minimaxai/minimax-m3.1-flash",
-      "seconds": 45.5
+      "model": "gemini-3.8-flash",
+      "seconds": 6.8
     },
     {
-      "model": "minimaxai/minimax-m3.1-flash",
-      "seconds": 43.4
+      "model": "gemini-3.8-flash",
+      "seconds": 5.7
     },
     {
-      "model": "gemini-3.6-flash",
-      "seconds": 72.2
+      "model": "gemini-3.8-flash",
+      "seconds": 6.2
     },
     {
-      "model": "gemini-3.6-flash",
-      "seconds": 72.3
+      "model": "gemini-3.8-flash",
+      "seconds": 5.7
     },
     {
-      "model": "gemini-3.6-flash",
-      "seconds": 99.4
+      "model": "gemini-3.8-flash",
+      "seconds": 6.1
     },
     {
-      "model": "minimaxai/minimax-m3.1-flash",
-      "seconds": 44.7
+      "model": "gemini-3.8-flash",
+      "seconds": 5.5
     },
     {
-      "model": "minimaxai/minimax-m3.1-flash",
-      "seconds": 29.7
+      "model": "gemini-3.8-flash",
+      "seconds": 7.4
     }
   ],
   "cases": {
@@ -46,12 +46,12 @@
     },
     "engineer-behavioral": {
       "shape": 1.0,
-      "grounded": 0.5,
+      "grounded": 1.0,
       "field": 1.0,
       "concise": 1.0,
       "distinct": 1.0,
       "fair": 1.0,
-      "overall": 0.917
+      "overall": 1.0
     },
     "graduate-global-fit": {
       "shape": 1.0,
