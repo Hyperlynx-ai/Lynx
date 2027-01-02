@@ -37,7 +37,7 @@ def job(**overrides):
         "seniority": "entry",
         "employment_type": "full_time",
         "description": "You will write SQL and build Tableau dashboards.",
-        "similarity": 0.5,
+        "similarity": 0.68,
         "posted_at": NOW - timedelta(days=2),
     }
     return {**base, **overrides}
@@ -101,6 +101,11 @@ def test_rerank_input_numbers_jobs_and_fences_data() -> None:
     )
 
 
+def vectors(*values: float) -> dict:
+    """Google's answer: one vector per text."""
+    return {"embeddings": [{"values": [value] * 768} for value in values]}
+
+
 def test_embeddings_request_and_retry(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(embed.time, "sleep", lambda s: None)
     calls = []
@@ -109,20 +114,14 @@ def test_embeddings_request_and_retry(monkeypatch: pytest.MonkeyPatch) -> None:
         calls.append(request)
         if len(calls) == 1:
             return httpx.Response(429)
-        body = request.read().decode()
-        assert '"dimensions":768' in body.replace(
-            " ", ""
-        ) and '"input_type":"query"' in body.replace(" ", "")
-        return httpx.Response(
-            200, json={"data": [{"index": 1, "embedding": [0.2]}, {"index": 0, "embedding": [0.1]}]}
-        )
+        return httpx.Response(200, json=vectors(0.1, 0.2))
 
     http = httpx.Client(transport=httpx.MockTransport(handler))
-    assert embed.embed(["a", "b"], "query", http, api_key="test") == [[0.1], [0.2]]
+    assert embed.embed(["a", "b"], "query", http, api_key="test") == [[0.1] * 768, [0.2] * 768]
     assert len(calls) == 2
+    assert calls[1].headers["x-goog-api-key"] == "test" and "test" not in str(calls[1].url)
     assert embed.to_pgvector([0.5, -0.25]) == "[0.5,-0.25]"
-    with pytest.raises(embed.EmbeddingError, match="NVIDIA_API_KEY"):
-        monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
+    with pytest.raises(embed.EmbeddingError, match="GOOGLE_API_KEY"):
         embed.embed(["a"], "passage", http, api_key=None)
 
 
@@ -161,17 +160,17 @@ def test_one_timeout_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
         calls.append(1)
         if len(calls) == 1:
             raise httpx.ReadTimeout("slow", request=request)
-        return httpx.Response(200, json={"data": [{"index": 0, "embedding": [0.1]}]})
+        return httpx.Response(200, json=vectors(0.1))
 
     http = httpx.Client(transport=httpx.MockTransport(handler))
-    assert embed.embed(["a"], "query", http, api_key="test") == [[0.1]]
+    assert embed.embed(["a"], "query", http, api_key="test") == [[0.1] * 768]
 
 
 def test_an_outage_stops_the_batch_instead_of_going_job_by_job(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(embed.time, "sleep", lambda s: None)
-    monkeypatch.setenv("NVIDIA_API_KEY", "test")
+    monkeypatch.setenv("GOOGLE_API_KEY", "test")
     calls: list[int] = []
     with pytest.raises(embed.EmbeddingUnavailable):
         embed._embed_batch([job(id=str(i)) for i in range(50)], outage("degraded", calls))
@@ -180,14 +179,14 @@ def test_an_outage_stops_the_batch_instead_of_going_job_by_job(
 
 def test_a_rejected_job_is_skipped_and_the_others_kept(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(embed.time, "sleep", lambda s: None)
-    monkeypatch.setenv("NVIDIA_API_KEY", "test")
+    monkeypatch.setenv("GOOGLE_API_KEY", "test")
 
     def handler(request: httpx.Request) -> httpx.Response:
-        texts = json.loads(request.read())["input"]
-        if any("Unreadable" in t for t in texts):
+        asked = json.loads(request.read())["requests"]
+        texts = [r["content"]["parts"][0]["text"] for r in asked]
+        if any(t.startswith("title: Unreadable") for t in texts):
             return httpx.Response(400, json={"detail": "bad input"})
-        data = [{"index": i, "embedding": [0.1]} for i in range(len(texts))]
-        return httpx.Response(200, json={"data": data})
+        return httpx.Response(200, json=vectors(*[0.1] * len(texts)))
 
     http = httpx.Client(transport=httpx.MockTransport(handler))
     batch = [job(id="a"), job(id="b", title="Unreadable"), job(id="c")]

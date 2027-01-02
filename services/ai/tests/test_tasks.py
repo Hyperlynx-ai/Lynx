@@ -6,6 +6,7 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from lynx_ai import tasks
+from lynx_ai.registry import ModelRegistry, TaskModels
 from lynx_ai.tasks import is_transient, run_task
 
 
@@ -48,3 +49,19 @@ def test_retries_only_brief_problems() -> None:
     assert not is_transient(ModelHTTPError(500, "a"))
     assert is_transient(ExceptionGroup("chain", [daily, overloaded]))
     assert not is_transient(ExceptionGroup("chain", [daily, daily]))
+
+
+def test_a_tasks_limits_become_model_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    registry = ModelRegistry(
+        {
+            "quick": TaskModels("quick", "google:a", timeout_s=10, thinking="minimal"),
+            "plain": TaskModels("plain", "google:a"),
+        }
+    )
+    monkeypatch.setattr(tasks, "get_registry", lambda: registry)
+    assert tasks.model_settings("quick") == {
+        "timeout": 10,
+        "thinking": "minimal",
+        "openai_reasoning_effort": "low",
+    }
+    assert tasks.model_settings("plain") == {}

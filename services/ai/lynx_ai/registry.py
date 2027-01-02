@@ -17,6 +17,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal, get_args
 
 import yaml
 from pydantic_ai.models import Model
@@ -26,6 +27,8 @@ from .settings import get_settings
 
 COMPAT_PREFIX = "compat:"
 
+ThinkingLevel = Literal["minimal", "low", "medium", "high"]
+
 
 @dataclass(frozen=True)
 class TaskModels:
@@ -34,6 +37,21 @@ class TaskModels:
     fallbacks: tuple[str, ...] = ()
     #: Per-model time limit; a slow model is abandoned for the next fallback.
     timeout_s: float | None = None
+    #: How long the models may think before they answer (None: their default).
+    thinking: ThinkingLevel | None = None
+
+
+@dataclass(frozen=True)
+class EmbeddingSettings:
+    """The model that turns jobs, profiles and searches into vectors."""
+
+    model: str
+    #: Numbers per vector; the database columns are halfvec(768).
+    dimensions: int
+    #: The model's scale: the cosine similarity of two unrelated texts, and the
+    #: one from which a job clearly suits a profile. Every model has its own.
+    unrelated: float
+    similar: float
 
 
 @dataclass(frozen=True)
@@ -58,6 +76,7 @@ class ModelRegistry:
     tasks: Mapping[str, TaskModels]
     providers: Mapping[str, CompatProvider] = field(default_factory=dict)
     prices: Mapping[str, Price] = field(default_factory=dict)
+    embedding: EmbeddingSettings | None = None
 
     @classmethod
     def from_file(cls, path: Path) -> "ModelRegistry":
@@ -67,11 +86,15 @@ class ModelRegistry:
             if not isinstance(spec, dict) or not spec.get("model"):
                 raise ValueError(f"{path}: task '{name}' needs a 'model'")
             timeout = spec.get("timeout_s")
+            thinking = spec.get("thinking")
+            if thinking is not None and thinking not in get_args(ThinkingLevel):
+                raise ValueError(f"{path}: task '{name}' has an unknown 'thinking' level")
             tasks[name] = TaskModels(
                 task=name,
                 model=str(spec["model"]),
                 fallbacks=tuple(str(m) for m in spec.get("fallbacks") or ()),
                 timeout_s=float(timeout) if timeout is not None else None,
+                thinking=thinking,
             )
         providers: dict[str, CompatProvider] = {}
         for name, spec in (data.get("providers") or {}).items():
@@ -86,7 +109,32 @@ class ModelRegistry:
             str(model): Price(float(p["input_per_mtok"]), float(p["output_per_mtok"]))
             for model, p in (data.get("prices") or {}).items()
         }
-        return cls(tasks=tasks, providers=providers, prices=prices)
+        embedding = None
+        if spec := data.get("embeddings"):
+            scale = spec["similarity"]
+            embedding = EmbeddingSettings(
+                model=str(spec["model"]),
+                dimensions=int(spec["dimensions"]),
+                unrelated=float(scale["unrelated"]),
+                similar=float(scale["similar"]),
+            )
+            if embedding.similar <= embedding.unrelated:
+                raise ValueError(f"{path}: embeddings: 'similar' must be above 'unrelated'")
+        return cls(tasks=tasks, providers=providers, prices=prices, embedding=embedding)
+
+    @property
+    def embeddings(self) -> EmbeddingSettings:
+        if self.embedding is None:
+            raise KeyError("No 'embeddings:' model configured in models.yaml")
+        return self.embedding
+
+    def provider_of(self, name: str) -> CompatProvider:
+        """The provider of a "compat:<provider>/<model>" string."""
+        provider_name, _, model_name = name.removeprefix(COMPAT_PREFIX).partition("/")
+        provider = self.providers.get(provider_name)
+        if not name.startswith(COMPAT_PREFIX) or provider is None or not model_name:
+            raise ValueError(f"'{name}': declare provider '{provider_name}' under providers:")
+        return provider
 
     @property
     def task_names(self) -> list[str]:
@@ -103,6 +151,7 @@ class ModelRegistry:
                 model=names[0],
                 fallbacks=tuple(names[1:]),
                 timeout_s=configured.timeout_s if configured else None,
+                thinking=configured.thinking if configured else None,
             )
         try:
             return self.tasks[task]
@@ -114,10 +163,8 @@ class ModelRegistry:
         """Turns one model string into something Pydantic AI can run."""
         if not name.startswith(COMPAT_PREFIX):
             return name
-        provider_name, _, model_name = name[len(COMPAT_PREFIX) :].partition("/")
-        provider = self.providers.get(provider_name)
-        if provider is None or not model_name:
-            raise ValueError(f"'{name}': declare provider '{provider_name}' under providers:")
+        provider = self.provider_of(name)
+        model_name = name.removeprefix(COMPAT_PREFIX).partition("/")[2]
         from openai import AsyncOpenAI
         from pydantic_ai.models.openai import OpenAIChatModel
         from pydantic_ai.providers.openai import OpenAIProvider

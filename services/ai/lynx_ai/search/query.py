@@ -16,7 +16,6 @@ embedding service fails, the endpoint still answers, without an embedding,
 and apps/api falls back to keywords.
 """
 
-import os
 import re
 import time
 from dataclasses import dataclass, field
@@ -26,8 +25,8 @@ import httpx
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
+from ..embeddings import build_request, embedding_key, embedding_settings, read_vectors
 from ..jobs.countries import country_mentions
-from ..jobs.embed import DIMENSIONS, MODEL, URL
 from ..security import require_service_token
 from ..tasks import Usage
 
@@ -232,29 +231,18 @@ class QueryEmbedder:
     """Embeds one search query. Tests replace it."""
 
     async def __call__(self, text: str) -> list[float] | None:
-        key = os.environ.get("NVIDIA_API_KEY")
+        key = embedding_key()
         if not key or not text:
             return None
+        request = build_request([text], "query", key)
         try:
             async with httpx.AsyncClient(timeout=EMBED_TIMEOUT_S) as http:
-                response = await http.post(
-                    URL,
-                    headers={"Authorization": f"Bearer {key}"},
-                    json={
-                        "model": MODEL,
-                        "input": [text],
-                        "input_type": "query",
-                        "dimensions": DIMENSIONS,
-                        "encoding_format": "float",
-                        "truncate": "END",
-                    },
-                )
+                response = await http.post(request.url, headers=request.headers, json=request.json)
             if response.status_code != 200:
                 return None
-            values = response.json()["data"][0]["embedding"]
-        except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
+            return read_vectors(response.json(), 1)[0]
+        except (httpx.HTTPError, ValueError):
             return None
-        return values if isinstance(values, list) and len(values) == DIMENSIONS else None
 
 
 def get_query_embedder() -> QueryEmbedder:
@@ -278,7 +266,7 @@ async def search_query(
         embedding=embedding,
         usage=Usage(
             task="candidate_query",
-            model=MODEL if embedding else "none",
+            model=embedding_settings().model if embedding else "none",
             input_tokens=0,
             output_tokens=0,
             latency_ms=int((time.perf_counter() - started) * 1000),

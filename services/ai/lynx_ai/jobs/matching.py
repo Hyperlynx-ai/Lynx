@@ -10,8 +10,8 @@ For each onboarded candidate:
 4. let the AI re-rank the top 30 and write a one-line reason for each;
 5. keep the top 100 in job_matches.
 
-Candidate data goes to the AI provider: test data only until KL-05 is
-resolved. Prints counts only (workflow logs are public).
+Candidate data goes to the AI provider, which must be a paid one (policy
+AI-02, KL-05). Prints counts only (workflow logs are public).
 """
 
 import asyncio
@@ -26,7 +26,8 @@ from typing import Any
 from pydantic import BaseModel, Field
 from sqlalchemy import Engine, text
 
-from .embed import MODEL, embed, to_pgvector
+from ..embeddings import embedding_settings, similarity_score
+from .embed import embed, to_pgvector
 from .normalize import detect_field
 
 #: How many jobs are scored, re-ranked by the AI, and kept per candidate.
@@ -90,7 +91,7 @@ class Profile:
         return "\n".join(line for line in lines if line)
 
     def hash(self) -> str:
-        return hashlib.sha256(f"{MODEL}\n{self.text()}".encode()).hexdigest()
+        return hashlib.sha256(f"{embedding_settings().model}\n{self.text()}".encode()).hexdigest()
 
     def fields(self) -> set[str]:
         """Fields of work the candidate is after (from roles, else experience)."""
@@ -153,8 +154,7 @@ def _skill_hits(skills: list[str], job: dict[str, Any]) -> list[str]:
 
 def score_job(profile: Profile, fields: set[str], job: dict[str, Any], now: datetime):
     """Score 0..1 and what it's made of."""
-    similarity = float(job["similarity"])
-    sim = min(1.0, max(0.0, (similarity - 0.15) / 0.4))
+    sim = similarity_score(float(job["similarity"]))
     in_field = 1.0 if job.get("field") in fields else 0.0
     hits = _skill_hits(profile.skills, job)
     skills = min(1.0, len(hits) / 3)
@@ -326,14 +326,20 @@ class Matcher:
                     " as description,"
                     " 1 - (embedding <=> cast(:q as extensions.halfvec)) as similarity"
                     " from public.jobs where status = 'active' and duplicate_of is null"
-                    " and embedding is not null"
+                    # Vectors of another model can't be compared with this one's.
+                    " and embedding is not null and embedding_model = :model"
                     # Remote jobs tied to another country usually need residency there.
                     " and (cardinality(cast(:countries as text[])) = 0"
                     "      or country = any(cast(:countries as text[]))"
                     "      or (remote and country is null))"
                     " order by embedding <=> cast(:q as extensions.halfvec) limit :pool"
                 ),
-                {"q": vector, "countries": countries, "pool": CANDIDATES_POOL},
+                {
+                    "q": vector,
+                    "countries": countries,
+                    "pool": CANDIDATES_POOL,
+                    "model": embedding_settings().model,
+                },
             ).mappings()
             return [dict(r) for r in rows]
 

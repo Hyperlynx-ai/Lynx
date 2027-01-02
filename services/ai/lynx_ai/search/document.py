@@ -17,8 +17,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
+from ..embeddings import embedding_settings
 from ..jobs.countries import COUNTRY_NAMES
-from ..jobs.embed import MODEL
 
 #: Bump when the document's wording changes, so every candidate is re-embedded.
 DOCUMENT_VERSION = 1
@@ -141,7 +141,9 @@ class SearchDocument:
     text: str = ""
 
     def hash(self) -> str:
-        return hashlib.sha256(f"{MODEL}\n{DOCUMENT_VERSION}\n{self.text}".encode()).hexdigest()
+        return hashlib.sha256(
+            f"{embedding_settings().model}\n{DOCUMENT_VERSION}\n{self.text}".encode()
+        ).hexdigest()
 
 
 def document_from_rows(
