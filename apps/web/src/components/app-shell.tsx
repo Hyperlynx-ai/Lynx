@@ -35,7 +35,7 @@ export function AppShell({
           <BrandLink href={homeHref} tag={area} />
           <nav
             aria-label={`${area} navigation`}
-            className="order-3 -mx-6 flex w-[calc(100%+3rem)] [scrollbar-width:none] gap-gap-md overflow-x-auto px-6 whitespace-nowrap md:order-none md:mx-0 md:w-auto md:overflow-visible md:px-0"
+            className="order-3 -mx-6 flex w-[calc(100%+3rem)] [scrollbar-width:none] gap-gap-md overflow-x-auto px-6 whitespace-nowrap md:mx-0 md:w-full md:px-0 xl:order-none xl:w-auto xl:overflow-visible"
           >
             {nav.map((item) => (
               <AppNavLink key={item.href} href={item.href} exact={item.href === homeHref}>

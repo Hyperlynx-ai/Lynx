@@ -59,7 +59,7 @@ Read this when building or changing a component. Tokens live in
 - App shell (candidate, recruiter, admin): the same bar with the brand, the
   area tag (`candidate`, `admin` in a hairline box, mono), the section nav
   (label style, active item white with a 1px white underline) and the
-  account. On phones the nav moves to its own row and scrolls sideways (no
+  account. Below `xl` the nav moves to its own row and scrolls sideways (no
   visible scrollbar); it never wraps or clips.
 
 ## Page header

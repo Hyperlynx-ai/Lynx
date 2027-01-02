@@ -172,7 +172,7 @@ export function AddList({ sources, programmes, sheetsAccount }: Props) {
         </p>
       </div>
 
-      <div className="grid gap-gap-md md:grid-cols-3">
+      <div className="grid gap-gap-md lg:grid-cols-3">
         <Field htmlFor="list-partner" label="Partner">
           <Select
             id="list-partner"
