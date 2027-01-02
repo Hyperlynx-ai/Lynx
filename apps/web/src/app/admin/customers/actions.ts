@@ -64,6 +64,11 @@ export async function reopenIntake(customer: string) {
   return change("POST", `/admin/customers/${id(customer)}/reopen`)
 }
 
+/** A new draft of one of their results (9.4): written on the next nightly run. */
+export async function writeAgain(customer: string, item: string) {
+  return change("POST", `/admin/customers/${id(customer)}/results/${id(item)}/again`)
+}
+
 export async function linkShared(ids: string[]) {
   return change("POST", "/admin/customers/links/shared", { ids })
 }

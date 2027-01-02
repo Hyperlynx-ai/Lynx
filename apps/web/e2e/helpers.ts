@@ -649,3 +649,71 @@ export async function postedJob(title: string) {
   if (error) throw error
   return data as { id: string; description: string; updated_at: string }
 }
+
+/**
+ * A customer whose form is in, with drafts of their results as the nightly job
+ * writes them (9.4): the e2e stack has no AI service. The third CV and the
+ * roadmap aren't there yet.
+ */
+export async function seedResults(place: string, postings: string[]) {
+  const { readFileSync } = await import("node:fs")
+  const { join } = await import("node:path")
+  const fixture = (name: string) =>
+    JSON.parse(
+      readFileSync(join(import.meta.dirname, "../../../packages/shared/fixtures", name), "utf8")
+    )
+  const sample = fixture("results-sample.json")
+  const cv = fixture("cv-sample.json")
+  const admin = await localAdminClient()
+  const { data: enrolment } = await admin
+    .from("enrolments")
+    .select("user_id")
+    .eq("id", place)
+    .single()
+  const user = enrolment?.user_id as string
+  const now = new Date().toISOString()
+  const { error } = await admin.from("intakes").insert({
+    ...{ enrolment_id: place, user_id: user, status: "submitted", cv_data: cv },
+    ...{ submitted_at: now, started_at: now, due_at: new Date(Date.now() + 12e8).toISOString() },
+    ...{ linkedin_name: "Profile.pdf", linkedin_path: `${user}/e2eprofile02.pdf` },
+    answers: {
+      about: {
+        ...{ passportName: "", nationality: "", phone: "", city: "Pune", linkedinUrl: "" },
+        ...{ uaeStatus: null, experienceYears: 5, noticeDays: 30, weeklyHours: "3_to_5" },
+        notes: "",
+      },
+      targets: postings.map((title) => ({
+        ...{ title, company: "Sample Company", link: "", posting: "A sample posting.", fit: "" },
+      })),
+      mainTarget: 0,
+      goals: {
+        ...{ startWithin: "3_months", currentPackage: "", targetPackage: "" },
+        ...{ applications: 20, replies: 1, interviews: 0 },
+      },
+      ...{ jobs: [], questions: [] },
+    },
+  })
+  if (error) throw error
+  const { data: states, error: noStates } = await admin.rpc("draft_states", { p_enrolment: place })
+  if (noStates) throw noStates
+  const told = states[0].facts_at
+  const drafts = [
+    { kind: "cv", target: 1, data: { cv, missing: sample.missing }, checks: sample.checks },
+    { kind: "cv", target: 2, data: { cv, missing: [] }, checks: [sample.checks[0]] },
+    { kind: "linkedin", target: 0, data: sample.linkedin, checks: [sample.checks[0]] },
+  ]
+  for (const { kind, target, data, checks } of drafts) {
+    const { data: one, error: notMade } = await admin
+      .from("deliverables")
+      .insert({ enrolment_id: place, kind, target })
+      .select("id")
+      .single()
+    if (notMade) throw notMade
+    const open = checks.filter((c: { verdict: string }) => c.verdict === "open").length
+    const { error: notKept } = await admin.from("deliverable_versions").insert({
+      ...{ deliverable_id: one.id, version: 1, author: "lynx", data, checks },
+      ...{ open_checks: open, facts_at: told },
+    })
+    if (notKept) throw notKept
+  }
+}

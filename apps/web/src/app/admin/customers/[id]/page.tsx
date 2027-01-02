@@ -12,11 +12,13 @@ import {
   TakeQuestionBack,
 } from "@/components/admin/customers/intake-controls"
 import { IntakeBadge, isLate } from "@/components/admin/customers/stage"
+import { ResultList } from "@/components/admin/customers/results"
 import { CvView } from "@/components/cv/cv-view"
 import { IntakeSummary } from "@/components/intake/intake-summary"
 import { load } from "@/lib/customers/api"
 import type { CustomerIntake } from "@/lib/intake/api"
 import { shortDate } from "@/lib/intake/dates"
+import type { Result } from "@/lib/results/api"
 
 export const metadata: Metadata = { title: "Admin · Customer" }
 
@@ -24,7 +26,10 @@ export const metadata: Metadata = { title: "Admin · Customer" }
 export default async function AdminCustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
-  const { data, status } = await load<CustomerIntake>(`/admin/customers/${id}/intake`)
+  const [{ data, status }, drafts] = await Promise.all([
+    load<CustomerIntake>(`/admin/customers/${id}/intake`),
+    load<{ results: Result[] }>(`/admin/customers/${id}/results`),
+  ])
   if (status === 404) notFound()
   const customer = data?.customer
   const intake = data?.intake
@@ -97,31 +102,45 @@ export default async function AdminCustomerPage({ params }: { params: Promise<{ 
                 : "Everything is there; they only have to send it."}
             </Notice>
           ) : (
-            <section aria-labelledby="questions" className="flex flex-col gap-gap-md">
-              <h2 id="questions" className="text-title text-text-primary">
-                Questions
-              </h2>
-              {intake.questions.length ? (
-                <ul className="border-t border-border">
-                  {intake.questions.map((q) => (
-                    <li
-                      key={q.id}
-                      className="flex flex-col gap-2 border-b border-border py-4 md:flex-row md:justify-between md:gap-gap-md"
-                    >
-                      <div className="flex max-w-[75ch] min-w-0 flex-col gap-1 [overflow-wrap:anywhere] whitespace-pre-line">
-                        <p className="text-body text-text-secondary">{q.question}</p>
-                        <p className="text-body text-text-primary">
-                          {q.answer ?? `Waiting since ${shortDate(q.askedAt)}`}
-                        </p>
-                      </div>
-                      {q.answeredAt ? null : <TakeQuestionBack customer={id} question={q.id} />}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              <AskCustomer customer={id} />
-              <ReopenIntake customer={id} />
-            </section>
+            <>
+              <section aria-labelledby="results" className="flex flex-col gap-gap-md">
+                <h2 id="results" className="text-title text-text-primary">
+                  Results
+                </h2>
+                {drafts.data ? (
+                  <ResultList customer={id} results={drafts.data.results} />
+                ) : (
+                  <Notice tone="error" title="Couldn't load the results">
+                    The API didn&apos;t answer (HTTP {drafts.status}). Try again in a moment.
+                  </Notice>
+                )}
+              </section>
+              <section aria-labelledby="questions" className="flex flex-col gap-gap-md">
+                <h2 id="questions" className="text-title text-text-primary">
+                  Questions
+                </h2>
+                {intake.questions.length ? (
+                  <ul className="border-t border-border">
+                    {intake.questions.map((q) => (
+                      <li
+                        key={q.id}
+                        className="flex flex-col gap-2 border-b border-border py-4 md:flex-row md:justify-between md:gap-gap-md"
+                      >
+                        <div className="flex max-w-[75ch] min-w-0 flex-col gap-1 [overflow-wrap:anywhere] whitespace-pre-line">
+                          <p className="text-body text-text-secondary">{q.question}</p>
+                          <p className="text-body text-text-primary">
+                            {q.answer ?? `Waiting since ${shortDate(q.askedAt)}`}
+                          </p>
+                        </div>
+                        {q.answeredAt ? null : <TakeQuestionBack customer={id} question={q.id} />}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <AskCustomer customer={id} />
+                <ReopenIntake customer={id} />
+              </section>
+            </>
           )}
 
           <section aria-labelledby="answers" className="flex flex-col gap-gap-md">

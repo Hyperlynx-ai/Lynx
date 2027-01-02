@@ -20,6 +20,8 @@ const ERRORS: Record<string, string> = {
   slug_taken: "Another channel uses this short link.",
   form_not_sent: "The customer hasn't sent the form, so they can still change it themselves.",
   question_closed: "This question was answered or taken back already. Reload the page.",
+  draft_not_ready:
+    "A new draft is already on its way, or we are still waiting for the customer. Reload the page.",
   links_not_configured: "Personal links aren't set up yet (EMAIL_LINK_SECRET is missing).",
 }
 
