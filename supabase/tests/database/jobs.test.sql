@@ -1,6 +1,6 @@
 -- Run with: pnpm db:test
 begin;
-select plan(12);
+select plan(13);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('dddddddd-0000-0000-0000-000000000001', 'jobs-cand@example.test', '{}');
@@ -50,6 +50,17 @@ select throws_ok(
 set local role anon;
 select throws_ok($$ select count(*) from public.jobs $$, '42501', null, 'visitors who are not signed in see no jobs');
 reset role;
+
+-- The daily clean-up deletes thousands of jobs at once. Without an index, each
+-- deletion reads the whole table that points at it and the run times out.
+select is_empty(
+  $$ select c.conrelid::regclass, a.attname
+     from pg_constraint c
+     join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+     where c.contype = 'f' and c.confrelid = 'public.jobs'::regclass
+       and not exists (select 1 from pg_index i
+         where i.indrelid = c.conrelid and i.indkey[0] = c.conkey[1]) $$,
+  'every column that points at a job has an index');
 
 select * from finish();
 rollback;

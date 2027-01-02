@@ -4,7 +4,7 @@ Read this first if you are an agent (or a teammate) picking up the work. It
 summarises the state of the project, what comes next, how we work, and the
 traps we already fell into. Everything else lives in the repository:
 `AGENTS.md` (rules for every agent), `docs/roadmap.md` (all phases and
-chunks), `docs/known-limitations.md` (KL-01…KL-104), `docs/decisions/`
+chunks), `docs/known-limitations.md` (KL-01…KL-105), `docs/decisions/`
 (ADRs 0001–0017), `docs/policies/`, `infra/README.md` (accounts, projects,
 environment variables, workflows, Vercel quirks).
 
@@ -63,7 +63,7 @@ Inngest (ADR 0011).
   added, what was checked. End with the Claude Code line. Commits end with
   a `Co-Authored-By:` line for the agent.
 - **Log every limitation** you can't resolve now in
-  `docs/known-limitations.md` (next free number: **KL-105**) in the same PR.
+  `docs/known-limitations.md` (next free number: **KL-106**) in the same PR.
 - Update `docs/roadmap.md` chunk status (In review / Done) in each PR.
 - **Never edit a migration that was applied** (even locally merged ones):
   add a new one. `node scripts/check-migrations.mjs origin/main` checks it.
@@ -481,6 +481,13 @@ admin). Local data: about 12,000 company-board jobs with embeddings.
   Drizzle schema; it was skipped from Phase 0 until 6.3, and
   `packages/db/scripts/postpull.mjs` now fixes what drizzle-kit can't print
   (empty-string defaults, `halfvec` columns).
+- **A column that points at another table needs its own index** if rows of
+  that table are ever deleted: Postgres doesn't make one, and each deletion
+  then reads the whole table. The daily jobs run failed that way on
+  2027-01-02 (`jobs.duplicate_of`); `jobs.test.sql` now checks it for jobs.
+- **Dependabot's pull requests get no repository secrets**, so "Check
+  (staging)" fails on them. "Update branch" from a person's account runs the
+  checks again with the secrets.
 - On Windows the first visit to a dev route can take 10–15 s to compile:
   warm new pages before running Playwright against `pnpm dev`, or expect
   first-run timeouts.

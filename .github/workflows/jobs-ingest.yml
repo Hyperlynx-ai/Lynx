@@ -51,7 +51,7 @@ jobs:
   ingest:
     name: ${{ github.event_name == 'pull_request' && 'Check (staging)' || 'Ingest' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120 # reading every source takes about 80, embedding up to 25
     env:
       TARGET: ${{ github.event_name == 'pull_request' && 'staging' || inputs.target || 'production' }}
     steps:
@@ -94,8 +94,9 @@ jobs:
           uv run python -m lynx_ai.jobs run "$@"
 
       # Matching (3.7). Candidate data goes to the AI provider; logs print counts only.
+      # Runs even if the ingestion failed at the end: the jobs it saved still need it.
       - name: Embed new jobs
-        if: github.event_name != 'pull_request'
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         working-directory: services/ai
         env:
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}

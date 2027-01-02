@@ -554,6 +554,7 @@ export const jobs = pgTable("jobs", {
 }, (table) => [
 	index("jobs_country").using("btree", table.country.asc().nullsLast().op("text_ops")).where(sql`(status = 'active'::text)`),
 	index("jobs_dedupe").using("btree", table.dedupeKey.asc().nullsLast().op("text_ops")).where(sql`(duplicate_of IS NULL)`),
+	index("jobs_duplicate_of").using("btree", table.duplicateOf.asc().nullsLast().op("uuid_ops")).where(sql`(duplicate_of IS NOT NULL)`),
 	index("jobs_feed").using("btree", table.postedAt.desc().nullsLast().op("timestamptz_ops")).where(sql`((status = 'active'::text) AND (duplicate_of IS NULL))`),
 	index("jobs_source_status").using("btree", table.sourceId.asc().nullsLast().op("text_ops"), table.status.asc().nullsLast().op("text_ops")),
 	foreignKey({
@@ -989,6 +990,7 @@ export const interviews = pgTable("interviews", {
 }, (table) => [
 	index("interviews_candidate").using("btree", table.candidateId.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
 	index("interviews_integrity_queue").using("btree", table.endedAt.asc().nullsLast().op("timestamptz_ops")).where(sql`((integrity = 'needs_review'::text) AND (integrity_review IS NULL))`),
+	index("interviews_job").using("btree", table.jobId.asc().nullsLast().op("uuid_ops")).where(sql`(job_id IS NOT NULL)`),
 	index("interviews_job_posting").using("btree", table.postingId.asc().nullsLast().op("uuid_ops"), table.candidateId.asc().nullsLast().op("uuid_ops")).where(sql`(kind = 'job'::text)`),
 	index("interviews_recordings_kept").using("btree", sql`COALESCE(recording_saved_at, recording_requested_at)`).where(sql`(recording_status = ANY (ARRAY['uploading'::text, 'ready'::text, 'failed'::text]))`),
 	index("interviews_verified").using("btree", table.candidateId.asc().nullsLast().op("uuid_ops"), table.endedAt.desc().nullsFirst().op("timestamptz_ops")).where(sql`((kind = 'verification'::text) AND (status = 'completed'::text) AND (score_status = 'done'::text))`),
