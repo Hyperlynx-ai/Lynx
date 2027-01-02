@@ -52,7 +52,10 @@ const EnvSchema = z.object({
    */
   EMAIL_FROM_SUPPORT: z.string().min(3).default("Hyperlynx <support@hyperlynx.ai>"),
   EMAIL_FROM_UPDATES: z.string().min(3).default("Hyperlynx <updates@hyperlynx.ai>"),
-  /** Signs the turn-off links in emails. Changing it breaks the links already sent. */
+  /**
+   * Signs the turn-off links in emails and customers' personal links (9.2).
+   * Changing it breaks the links already sent.
+   */
   EMAIL_LINK_SECRET: z.string().min(32).optional(),
   /**
    * The addresses that may get emails, comma-separated; nobody else does.
@@ -64,6 +67,12 @@ const EnvSchema = z.object({
   EMAIL_DAILY_LIMIT: z.coerce.number().int().min(0).default(90),
   /** The footer's postal address; job alerts and the newsletter need it. */
   EMAIL_POSTAL_ADDRESS: z.string().min(1).optional(),
+  /**
+   * Optional: the JSON key file of the service account that reads partners'
+   * Google Sheets (9.2). Without it, only sheets that open for
+   * anyone with the link can be read.
+   */
+  GOOGLE_SHEETS_KEY: z.string().min(1).optional(),
   /** Optional: the website's address, for links in emails (default: by environment). */
   WEB_URL: z.url().optional(),
   /** Set automatically by Vercel (this deployment, and the production domain). */

@@ -173,6 +173,85 @@ export async function seedParsedCv(email: string) {
   return cv.id as string
 }
 
+/** Gives a test candidate a place in the Core Program, as a personal link would (9.2). */
+export async function seedCustomer(email: string, name: string) {
+  const admin = await localAdminClient()
+  const { data: users } = await admin.auth.admin.listUsers({ perPage: 1000 })
+  const user = users.users.find((u) => u.email === email)
+  if (!user) throw new Error(`no user ${email}`)
+  const { data: source, error } = await admin
+    .from("customer_sources")
+    .insert({ kind: "partner", name: `Sample Partner ${user.id.slice(0, 8)}` })
+    .select("id")
+    .single()
+  if (error) throw error
+  const { data: place, error: noPlace } = await admin
+    .from("enrolments")
+    .insert({
+      programme_id: "core-dubai",
+      source_id: source.id,
+      user_id: user.id,
+      status: "joined",
+      joined_at: new Date().toISOString(),
+      name,
+      email,
+      phone: "+919000000001",
+    })
+    .select("id")
+    .single()
+  if (noPlace) throw noPlace
+  return place.id as string
+}
+
+/**
+ * What Lynx reads for a customer's started form (9.3), straight into the local
+ * database: the e2e stack has no AI service. Their LinkedIn profile, one job
+ * filled in from it, and one question.
+ */
+export async function seedIntakeReading(place: string) {
+  const { randomUUID } = await import("node:crypto")
+  const admin = await localAdminClient()
+  const { data: form, error } = await admin
+    .from("intakes")
+    .select("user_id, answers")
+    .eq("enrolment_id", place)
+    .single()
+  if (error) throw error
+  const { data: version, error: noCv } = await admin
+    .from("cv_versions")
+    .select("id, data")
+    .eq("user_id", form.user_id)
+    .single()
+  if (noCv) throw noCv
+  const path = `${form.user_id}/e2eprofile01.pdf`
+  const { error: notSaved } = await admin
+    .from("intakes")
+    .update({
+      linkedin_path: path,
+      linkedin_name: "Profile.pdf",
+      linkedin_data: version.data,
+      read_from: `${version.id}:${path}`,
+      answers: {
+        ...form.answers,
+        jobs: [
+          {
+            ...{ key: randomUUID(), title: "Accountant", company: "Sample Traders" },
+            ...{ location: "Pune", start: "Jan 2023", end: "Present" },
+            ...{ scope: "I looked after supplier payments", team: "", tools: "SAP", results: "" },
+          },
+        ],
+        questions: [
+          {
+            ...{ id: randomUUID(), question: "Have you filed VAT returns in the UAE?" },
+            ...{ why: "The Senior Accountant posting asks for it", answer: "", skipped: false },
+          },
+        ],
+      },
+    })
+    .eq("enrolment_id", place)
+  if (notSaved) throw notSaved
+}
+
 /**
  * Lists a test candidate in recruiter search as the index run would (6.1),
  * straight into the local database (the e2e stack has no embedding service):

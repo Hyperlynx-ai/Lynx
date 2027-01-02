@@ -1,26 +1,32 @@
-"""Text embeddings for matching (chunk 3.7, ADR 0011).
+"""Embedding texts in batches, for matching and search (chunk 3.7, ADR 0011).
 
-NVIDIA's hosted nemotron-3.5-embed-1b (multilingual) through its
-OpenAI-compatible API, cut to 768 dimensions and stored as `halfvec(768)`.
-Jobs are embedded as passages, candidate profiles as queries.
+The model is chosen in config/models.yaml (`embeddings:`) and the vectors are
+stored as `halfvec(768)`. Jobs are embedded as passages, candidate profiles as
+queries.
 
     embed_jobs(engine)   # active jobs without an embedding, within a time budget
 
-Needs NVIDIA_API_KEY. The free tier allows about 40 requests a minute, so
-requests are spaced out and 429s are retried.
+A job remembers the model that embedded it. When the model in models.yaml
+changes, every job counts as not embedded yet, so the next runs of the jobs
+workflow embed them all again. Needs the key of the embedding provider.
+Requests are spaced out and 429s are retried.
 """
 
-import os
 import time
 from collections.abc import Sequence
-from typing import Literal
 
 import httpx
 from sqlalchemy import Engine, text
 
-URL = "https://integrate.api.nvidia.com/v1/embeddings"
-MODEL = "nvidia/nemotron-3.5-embed-1b"
-DIMENSIONS = 768
+from ..embeddings import (
+    InputType,
+    build_request,
+    embedding_key,
+    embedding_settings,
+    key_name,
+    read_vectors,
+)
+
 #: Texts per request, and seconds between requests (about 40 a minute).
 BATCH = 50
 REQUEST_GAP = 1.6
@@ -41,32 +47,23 @@ class EmbeddingUnavailable(EmbeddingError):
 
 def embed(
     texts: Sequence[str],
-    input_type: Literal["query", "passage"],
+    input_type: InputType,
     http: httpx.Client | None = None,
     api_key: str | None = None,
+    titles: Sequence[str | None] | None = None,
 ) -> list[list[float]]:
     """Embeddings for `texts`, in order. Raises EmbeddingError (without the key),
     or EmbeddingUnavailable when the service itself is down."""
-    key = api_key or os.environ.get("NVIDIA_API_KEY")
+    key = api_key or embedding_key()
     if not key:
-        raise EmbeddingError("NVIDIA_API_KEY is not set")
+        raise EmbeddingError(f"{key_name()} is not set")
+    request = build_request(texts, input_type, key, titles)
     client = http or httpx.Client(timeout=60)
     unreachable = 0
     try:
         for attempt in range(ATTEMPTS):
             try:
-                response = client.post(
-                    URL,
-                    headers={"Authorization": f"Bearer {key}"},
-                    json={
-                        "model": MODEL,
-                        "input": list(texts),
-                        "input_type": input_type,
-                        "dimensions": DIMENSIONS,
-                        "encoding_format": "float",
-                        "truncate": "END",
-                    },
-                )
+                response = client.post(request.url, headers=request.headers, json=request.json)
             except httpx.TransportError as error:  # timeouts, dropped connections
                 unreachable += 1
                 if unreachable >= TIMEOUT_ATTEMPTS:
@@ -84,8 +81,10 @@ def embed(
                 raise EmbeddingUnavailable("the embedding model is down at the provider (DEGRADED)")
             if response.status_code != 200:
                 raise EmbeddingError(f"embedding request failed: HTTP {response.status_code}")
-            data = sorted(response.json()["data"], key=lambda d: d["index"])
-            return [d["embedding"] for d in data]
+            try:
+                return read_vectors(response.json(), len(texts))
+            except ValueError as error:
+                raise EmbeddingError(str(error)) from None
         raise EmbeddingUnavailable("embedding service busy (retries used up)")
     finally:
         if http is None:
@@ -98,8 +97,8 @@ def to_pgvector(values: Sequence[float]) -> str:
 
 
 def job_text(row: dict) -> str:
+    """A job without its title, which the provider gets separately."""
     parts = [
-        row.get("title"),
         row.get("company"),
         row.get("location"),
         (row.get("field") or "").replace("_", " "),
@@ -109,8 +108,10 @@ def job_text(row: dict) -> str:
 
 
 def embed_jobs(engine: Engine, budget_s: float = 1200, limit: int = 20_000) -> int:
-    """Embeds visible jobs that have no embedding yet, newest first. Returns how many.
+    """Embeds visible jobs that have no embedding from the current model yet,
+    newest first. Returns how many.
     Stops at once when the service is down; finished batches are already saved."""
+    model = embedding_settings().model
     with engine.connect() as conn:
         rows = [
             dict(r)
@@ -118,10 +119,11 @@ def embed_jobs(engine: Engine, budget_s: float = 1200, limit: int = 20_000) -> i
                 text(
                     "select id, title, company, location, field, left(description, :chars)"
                     " as description from public.jobs where status = 'active'"
-                    " and duplicate_of is null and embedding is null"
+                    " and duplicate_of is null"
+                    " and (embedding is null or embedding_model is distinct from :model)"
                     " order by first_seen_at desc limit :limit"
                 ),
-                {"chars": DESCRIPTION_CHARS, "limit": limit},
+                {"chars": DESCRIPTION_CHARS, "limit": limit, "model": model},
             ).mappings()
         ]
     done = 0
@@ -142,10 +144,10 @@ def embed_jobs(engine: Engine, budget_s: float = 1200, limit: int = 20_000) -> i
             with engine.begin() as conn:
                 conn.execute(
                     text(
-                        "update public.jobs set embedding = cast(:e as extensions.halfvec)"
-                        " where id = :id"
+                        "update public.jobs set embedding = cast(:e as extensions.halfvec),"
+                        " embedding_model = :model where id = :id"
                     ),
-                    [{"id": r["id"], "e": to_pgvector(v)} for r, v in pairs],
+                    [{"id": r["id"], "e": to_pgvector(v), "model": model} for r, v in pairs],
                 )
             done += len(pairs)
             time.sleep(REQUEST_GAP)
@@ -157,17 +159,18 @@ def _embed_batch(batch: list[dict], http: httpx.Client) -> list[tuple[dict, list
     (a job it still rejects is skipped and tried again next run). An outage isn't
     a rejection: EmbeddingUnavailable goes to the caller."""
     texts = [job_text(r) for r in batch]
+    titles = [r.get("title") for r in batch]
     for _ in range(2):
         try:
-            return list(zip(batch, embed(texts, "passage", http), strict=True))
+            return list(zip(batch, embed(texts, "passage", http, titles=titles), strict=True))
         except EmbeddingUnavailable:
             raise
         except EmbeddingError:
             time.sleep(REQUEST_GAP * 3)
     pairs = []
-    for row, text_ in zip(batch, texts, strict=True):
+    for row, text_, title in zip(batch, texts, titles, strict=True):
         try:
-            pairs.append((row, embed([text_], "passage", http)[0]))
+            pairs.append((row, embed([text_], "passage", http, titles=[title])[0]))
         except EmbeddingUnavailable:
             if not pairs:
                 raise

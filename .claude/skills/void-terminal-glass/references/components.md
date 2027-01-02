@@ -59,7 +59,7 @@ Read this when building or changing a component. Tokens live in
 - App shell (candidate, recruiter, admin): the same bar with the brand, the
   area tag (`candidate`, `admin` in a hairline box, mono), the section nav
   (label style, active item white with a 1px white underline) and the
-  account. On phones the nav moves to its own row and scrolls sideways (no
+  account. Below `xl` the nav moves to its own row and scrolls sideways (no
   visible scrollbar); it never wraps or clips.
 
 ## Page header
@@ -250,6 +250,26 @@ with a `link` "Uphold" that opens a required note for the candidate,
 "Uphold the flags" and "Keep". The transcript sits in a `details` at the
 end.
 
+### Customers (admin, 9.2)
+
+`/admin/customers` with the tabs "Customers", "Partner lists" and "Sources"
+(links). A customer row: name in `text-body`, each contact detail on its own
+`text-small` line, the stage as a badge (`warning` dot "No link yet", neutral
+"Link copied", `accent` "Joined") with its date in mono, then `CopyButton`
+("Copy link", turns into "Copied") and "More", which opens the rarer actions in
+place; each says in one line what it does before it is done. Adding a list is one
+`Panel` that grows step by step under hairlines: where it is, which column holds
+what (with the first value under each select), what adding it does, and a
+checkbox to confirm before the one white pill.
+
+### One customer (admin, 9.3)
+
+`/admin/customers/<id>`: the name as the title with the contact details as its
+lede, then four facts in a row (stage badge, form sent, results due, other
+services), the questions we asked with "Take back" while one is open, and the
+form as ruled lists (label on the left, answer on the right), long job postings
+in a `details`.
+
 ### Job page (4.2)
 
 `JobView` in `apps/web`: breadcrumb, `Headline` (title; lede "Company ·
@@ -312,6 +332,29 @@ stripes). One per card at most.
 
 Labels say what goes in ("Board name"), never a question; errors name the
 field and the fix ("Use the board name from the careers-page URL").
+
+### File drop (`components/file-drop.tsx`, 9.3)
+
+One box for every upload: a dashed 1px `border`, 0 radius, 24px padding
+(`compact`) or 32-40px, `accent` border while a file is dragged over it. Inside:
+what to drop in `text-label`, then an outline "Choose a file" with the formats
+and size beside it in `text-small` grey. The button is the white pill only when
+the upload is what the page exists for. While a file is on its way, a
+`LoadingState` and one line on how long it takes replace the content. A file that
+is in place shows above the box as a success `Notice` titled with its name.
+
+### Form in steps (the Core Program's form, 9.3)
+
+For a form that takes more than one sitting. The steps are a six-column ruled
+row: a 2px top line (`accent` for the open step, `border` for the others), the
+number in mono with a mint tick when the step is complete, the name in
+`text-label` from `lg` (numbers only below it). Every step can be opened at any
+time. Under it, the step's heading and one line of help, then the fields in one
+column of at most `max-w-3xl`. The last row holds "Continue" (the white pill),
+"Back" and the state of saving ("Saving", "Saved") in grey; it sticks to the
+bottom from `md`, and on phones it ends the page, so that it never meets the
+"Ask Lynx" button. Fields save themselves; a field is only marked wrong after
+somebody leaves it. The last step lists what is missing as links to the field.
 
 ### One-time link (invite links, 4.1)
 

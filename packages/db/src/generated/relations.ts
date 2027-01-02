@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { usersInAuth, emails, lynxChats, lynxMessages, profiles, aiCalls, cvs, cvVersions, consents, lynxFacts, candidates, jobs, jobSources, jobRuns, candidateMatchState, companies, companyMembers, companyInvites, jobPostings, candidateProfileViews, applicationEvents, applications, shortlists, candidateInvites, interviews, notifications, interviewProctoringEvents, candidateSearches, candidateSearch, newsletterNotes, emailedJobs, emailPreferences, jobSaves, shortlistCandidates, newsletterTips, candidateSearchResults, jobMatches } from "./schema";
+import { usersInAuth, emails, customerSources, accountSources, customerLists, programmes, enrolments, lynxChats, lynxMessages, profiles, aiCalls, cvs, cvVersions, lynxFacts, candidates, consents, jobSources, jobRuns, jobs, candidateMatchState, companies, companyMembers, companyInvites, jobPostings, intakes, intakeQuestions, candidateProfileViews, applicationEvents, applications, shortlists, candidateInvites, interviews, notifications, interviewProctoringEvents, candidateSearches, candidateSearch, newsletterNotes, customerSourceVisits, emailedJobs, emailPreferences, jobSaves, shortlistCandidates, newsletterTips, candidateSearchResults, jobMatches, customerListRows } from "./schema";
 
 export const emailsRelations = relations(emails, ({one}) => ({
 	usersInAuth: one(usersInAuth, {
@@ -10,14 +10,23 @@ export const emailsRelations = relations(emails, ({one}) => ({
 
 export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
 	emails: many(emails),
+	customerSources: many(customerSources),
+	accountSources: many(accountSources),
+	customerLists: many(customerLists),
+	enrolments_createdBy: many(enrolments, {
+		relationName: "enrolments_createdBy_usersInAuth_id"
+	}),
+	enrolments_userId: many(enrolments, {
+		relationName: "enrolments_userId_usersInAuth_id"
+	}),
 	lynxChats: many(lynxChats),
 	profiles: many(profiles),
 	aiCalls: many(aiCalls),
 	cvs: many(cvs),
 	cvVersions: many(cvVersions),
-	consents: many(consents),
 	lynxFacts: many(lynxFacts),
 	candidates: many(candidates),
+	consents: many(consents),
 	candidateMatchStates: many(candidateMatchState),
 	companies_createdBy: many(companies, {
 		relationName: "companies_createdBy_usersInAuth_id"
@@ -33,6 +42,8 @@ export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
 		relationName: "companyInvites_invitedBy_usersInAuth_id"
 	}),
 	jobPostings: many(jobPostings),
+	intakes: many(intakes),
+	intakeQuestions: many(intakeQuestions),
 	candidateProfileViews_candidateId: many(candidateProfileViews, {
 		relationName: "candidateProfileViews_candidateId_usersInAuth_id"
 	}),
@@ -69,6 +80,77 @@ export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
 	newsletterTips: many(newsletterTips),
 	candidateSearchResults: many(candidateSearchResults),
 	jobMatches: many(jobMatches),
+}));
+
+export const customerSourcesRelations = relations(customerSources, ({one, many}) => ({
+	usersInAuth: one(usersInAuth, {
+		fields: [customerSources.createdBy],
+		references: [usersInAuth.id]
+	}),
+	accountSources: many(accountSources),
+	customerLists: many(customerLists),
+	enrolments: many(enrolments),
+	customerSourceVisits: many(customerSourceVisits),
+}));
+
+export const accountSourcesRelations = relations(accountSources, ({one}) => ({
+	customerSource: one(customerSources, {
+		fields: [accountSources.sourceId],
+		references: [customerSources.id]
+	}),
+	usersInAuth: one(usersInAuth, {
+		fields: [accountSources.userId],
+		references: [usersInAuth.id]
+	}),
+}));
+
+export const customerListsRelations = relations(customerLists, ({one, many}) => ({
+	usersInAuth: one(usersInAuth, {
+		fields: [customerLists.createdBy],
+		references: [usersInAuth.id]
+	}),
+	programme: one(programmes, {
+		fields: [customerLists.programmeId],
+		references: [programmes.id]
+	}),
+	customerSource: one(customerSources, {
+		fields: [customerLists.sourceId],
+		references: [customerSources.id]
+	}),
+	enrolments: many(enrolments),
+	customerListRows: many(customerListRows),
+}));
+
+export const programmesRelations = relations(programmes, ({many}) => ({
+	customerLists: many(customerLists),
+	enrolments: many(enrolments),
+}));
+
+export const enrolmentsRelations = relations(enrolments, ({one, many}) => ({
+	usersInAuth_createdBy: one(usersInAuth, {
+		fields: [enrolments.createdBy],
+		references: [usersInAuth.id],
+		relationName: "enrolments_createdBy_usersInAuth_id"
+	}),
+	customerList: one(customerLists, {
+		fields: [enrolments.listId],
+		references: [customerLists.id]
+	}),
+	programme: one(programmes, {
+		fields: [enrolments.programmeId],
+		references: [programmes.id]
+	}),
+	customerSource: one(customerSources, {
+		fields: [enrolments.sourceId],
+		references: [customerSources.id]
+	}),
+	usersInAuth_userId: one(usersInAuth, {
+		fields: [enrolments.userId],
+		references: [usersInAuth.id],
+		relationName: "enrolments_userId_usersInAuth_id"
+	}),
+	intakes: many(intakes),
+	customerListRows: many(customerListRows),
 }));
 
 export const lynxChatsRelations = relations(lynxChats, ({one, many}) => ({
@@ -119,14 +201,8 @@ export const cvVersionsRelations = relations(cvVersions, ({one, many}) => ({
 	}),
 	lynxFacts: many(lynxFacts),
 	candidates: many(candidates),
+	intakes: many(intakes),
 	applications: many(applications),
-}));
-
-export const consentsRelations = relations(consents, ({one}) => ({
-	usersInAuth: one(usersInAuth, {
-		fields: [consents.userId],
-		references: [usersInAuth.id]
-	}),
 }));
 
 export const lynxFactsRelations = relations(lynxFacts, ({one}) => ({
@@ -152,6 +228,25 @@ export const candidatesRelations = relations(candidates, ({one, many}) => ({
 	candidateSearches: many(candidateSearch),
 }));
 
+export const consentsRelations = relations(consents, ({one}) => ({
+	usersInAuth: one(usersInAuth, {
+		fields: [consents.userId],
+		references: [usersInAuth.id]
+	}),
+}));
+
+export const jobRunsRelations = relations(jobRuns, ({one}) => ({
+	jobSource: one(jobSources, {
+		fields: [jobRuns.sourceId],
+		references: [jobSources.id]
+	}),
+}));
+
+export const jobSourcesRelations = relations(jobSources, ({many}) => ({
+	jobRuns: many(jobRuns),
+	jobs: many(jobs),
+}));
+
 export const jobsRelations = relations(jobs, ({one, many}) => ({
 	job: one(jobs, {
 		fields: [jobs.duplicateOf],
@@ -169,18 +264,6 @@ export const jobsRelations = relations(jobs, ({one, many}) => ({
 	emailedJobs: many(emailedJobs),
 	jobSaves: many(jobSaves),
 	jobMatches: many(jobMatches),
-}));
-
-export const jobSourcesRelations = relations(jobSources, ({many}) => ({
-	jobs: many(jobs),
-	jobRuns: many(jobRuns),
-}));
-
-export const jobRunsRelations = relations(jobRuns, ({one}) => ({
-	jobSource: one(jobSources, {
-		fields: [jobRuns.sourceId],
-		references: [jobSources.id]
-	}),
 }));
 
 export const candidateMatchStateRelations = relations(candidateMatchState, ({one}) => ({
@@ -252,6 +335,33 @@ export const jobPostingsRelations = relations(jobPostings, ({one, many}) => ({
 	interviews: many(interviews),
 	applications: many(applications),
 	candidateSearches: many(candidateSearches),
+}));
+
+export const intakesRelations = relations(intakes, ({one, many}) => ({
+	cvVersion: one(cvVersions, {
+		fields: [intakes.cvVersionId],
+		references: [cvVersions.id]
+	}),
+	enrolment: one(enrolments, {
+		fields: [intakes.enrolmentId],
+		references: [enrolments.id]
+	}),
+	usersInAuth: one(usersInAuth, {
+		fields: [intakes.userId],
+		references: [usersInAuth.id]
+	}),
+	intakeQuestions: many(intakeQuestions),
+}));
+
+export const intakeQuestionsRelations = relations(intakeQuestions, ({one}) => ({
+	usersInAuth: one(usersInAuth, {
+		fields: [intakeQuestions.askedBy],
+		references: [usersInAuth.id]
+	}),
+	intake: one(intakes, {
+		fields: [intakeQuestions.enrolmentId],
+		references: [intakes.enrolmentId]
+	}),
 }));
 
 export const candidateProfileViewsRelations = relations(candidateProfileViews, ({one}) => ({
@@ -406,6 +516,13 @@ export const newsletterNotesRelations = relations(newsletterNotes, ({one}) => ({
 	}),
 }));
 
+export const customerSourceVisitsRelations = relations(customerSourceVisits, ({one}) => ({
+	customerSource: one(customerSources, {
+		fields: [customerSourceVisits.sourceId],
+		references: [customerSources.id]
+	}),
+}));
+
 export const emailedJobsRelations = relations(emailedJobs, ({one}) => ({
 	job: one(jobs, {
 		fields: [emailedJobs.jobId],
@@ -478,5 +595,16 @@ export const jobMatchesRelations = relations(jobMatches, ({one}) => ({
 	usersInAuth: one(usersInAuth, {
 		fields: [jobMatches.userId],
 		references: [usersInAuth.id]
+	}),
+}));
+
+export const customerListRowsRelations = relations(customerListRows, ({one}) => ({
+	enrolment: one(enrolments, {
+		fields: [customerListRows.enrolmentId],
+		references: [enrolments.id]
+	}),
+	customerList: one(customerLists, {
+		fields: [customerListRows.listId],
+		references: [customerLists.id]
 	}),
 }));

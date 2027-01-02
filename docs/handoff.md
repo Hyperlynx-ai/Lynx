@@ -1,11 +1,11 @@
-# Handoff: where the work stands (2026-12-12)
+# Handoff: where the work stands (2027-01-02)
 
 Read this first if you are an agent (or a teammate) picking up the work. It
 summarises the state of the project, what comes next, how we work, and the
 traps we already fell into. Everything else lives in the repository:
 `AGENTS.md` (rules for every agent), `docs/roadmap.md` (all phases and
-chunks), `docs/known-limitations.md` (KL-01…KL-92), `docs/decisions/`
-(ADRs 0001–0015), `docs/policies/`, `infra/README.md` (accounts, projects,
+chunks), `docs/known-limitations.md` (KL-01…KL-104), `docs/decisions/`
+(ADRs 0001–0017), `docs/policies/`, `infra/README.md` (accounts, projects,
 environment variables, workflows, Vercel quirks).
 
 ## 1. The product
@@ -63,7 +63,7 @@ Inngest (ADR 0011).
   added, what was checked. End with the Claude Code line. Commits end with
   a `Co-Authored-By:` line for the agent.
 - **Log every limitation** you can't resolve now in
-  `docs/known-limitations.md` (next free number: **KL-89**) in the same PR.
+  `docs/known-limitations.md` (next free number: **KL-105**) in the same PR.
 - Update `docs/roadmap.md` chunk status (In review / Done) in each PR.
 - **Never edit a migration that was applied** (even locally merged ones):
   add a new one. `node scripts/check-migrations.mjs origin/main` checks it.
@@ -111,7 +111,7 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   agent is blocked: give the owner `gh secret set NAME --repo
   Hyperlynx-ai/Lynx` commands instead. Repository secrets set today:
   `CURATED_SHEET_ID`, `GOOGLE_API_KEY`, `GOOGLE_OAUTH_CLIENT_ID`,
-  `GOOGLE_OAUTH_CLIENT_SECRET`, `NVIDIA_API_KEY`, `REED_API_KEY`,
+  `GOOGLE_OAUTH_CLIENT_SECRET`, `NVIDIA_API_KEY` (unused since 9.1), `REED_API_KEY`,
   `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROD_DB_PASSWORD`,
   `SUPABASE_STAGING_DB_PASSWORD`.
 - **Vercel** (scope `sujaan-bhattacharyyas-projects`, Hobby plan, region
@@ -127,12 +127,12 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   `db-migrate.yml` workflow when a PR merges to `main`. Local stack in
   Docker (`pnpm db:start`). Free plan: 500 MB database (KL-06); jobs with
   embeddings take about 140 MB.
-- **AI:** primary provider **NVIDIA NIM** (`NVIDIA_API_KEY`), chain MiniMax
-  M3.1 Flash → GLM 5.3 Flash → Gemini (`GOOGLE_API_KEY`). Embeddings: NIM
-  `nvidia/nemotron-3.5-embed-1b`, 768 dimensions. Test/synthetic data only
-  (KL-05, policy AI-02). Free tiers: Gemini 20 requests/day per model
-  (KL-20); NIM retires models (KL-21); NIM embeddings about 40 requests a
-  minute.
+- **AI:** everything on the owner's **paid Google key** since 9.1
+  (`GOOGLE_API_KEY`; where it is set: `infra/README.md`, AI provider). Gemini
+  3.8 Flash writes, Flash-Lite sorts jobs and candidates, `gemini-embedding-2`
+  makes the embeddings (768 dimensions). All of it is chosen in
+  `services/ai/config/models.yaml`, prices too. NVIDIA NIM is no longer used
+  (free: synthetic data only).
 - Secrets: real values only in git-ignored `.env.local` files and in
   Vercel / Supabase / GitHub settings. Never print or commit them.
 - The owner runs an Anaconda `python -m http.server` on port 8000 — never
@@ -172,7 +172,7 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
 - `services/ai` — FastAPI + Pydantic AI. Tasks: `ping`, `cv_parse`,
   `facts_extract`, `cv_edit`, `job_rerank`, `job_draft`,
   `candidate_rerank`, `candidate_query`, `interview_plan`,
-  `interview_score`, `lynx_chat` (both chats, streamed) (models in
+  `interview_score`, `intake_read`, `lynx_chat` (both chats, streamed) (models in
   `config/models.yaml`, prompts in `prompts/`, evals in `evals/`).
   The **jobs engine** (`lynx_ai/jobs/`, ADR 0011) runs as a CLI in GitHub
   Actions, not on Vercel: `python -m lynx_ai.jobs run|embed|match|check`.
@@ -256,7 +256,7 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   6.3 the full profile, the view log, shared shortlists and invitations
   (KL-67 to KL-69). The minimum interview score filter is in the API but
   not yet on the search page.
-- **Phase 7: built** (#108, #109, #110; #111 and 7.4, #112, in review). Decisions:
+- **Phase 7: done** (#108 to #112). Decisions:
   [ADR 0015](decisions/0015-lynx-assistant.md). Lynx's chat for candidates
   (7.1 the chat, 7.2 seven tools with cards and Undo, 7.3 the grounding and
   tone evals) and for recruiters (7.4: jobs, applicants, candidate search,
@@ -264,8 +264,25 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   for a role as one exact phrase. Limitations KL-71 to KL-88. A signed-in
   chat on production hasn't been tried by an agent: that is the owner's
   check.
-- **Phase 8, emails: 8.1 in review, 8.2 and 8.3 to build.** See "Phase 8, in
-  progress" below.
+- **Phase 8, emails: built and merged** (#115, #122, #123, #124); login emails
+  wait in #125. Sending to everyone waits for the email domain. See "Phase 8"
+  below.
+- **Phase 9, the Academy: new plan** (2027-01-02), being built: the Core
+  Program, run on the website from the form to the results. Read
+  [ADR 0017](decisions/0017-core-program.md) first, then the chunks in the
+  roadmap. 9.1 (the paid Google key) and 9.2 (customers, partner lists,
+  personal links) are merged. 9.2 in short: `apps/api/src/modules/customers`
+  (`rows.ts` cleans a partner's rows, `sheets.ts` reads Google Sheets,
+  `links.ts` signs personal links), `public.customer_rows_import()` decides who
+  is new, `/admin/customers` shows it, `/join/<token>` opens a place and
+  `/go/<slug>` is a channel's short link. Real customers are private: never in
+  the repository, a log, a prompt or staging.
+  9.3 (the intake form) in short: `packages/shared/src/intake.ts` holds the
+  form, what is missing and the stages; `apps/api/src/modules/intake` saves it;
+  `services/ai/lynx_ai/intake.py` fills it in from the CV and LinkedIn PDF; the
+  14-day clock runs in database triggers (`intakes`, `intake_questions`), so
+  never write `due_at` or `paused_at` from code. Customers use `/app/program`,
+  the team `/admin/customers/<id>`. Next is 9.4, the results.
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
   (the owner tested the flow on production).
 - **Phase 4 — recruiter onboarding, jobs and applications**
@@ -289,10 +306,19 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   Phase 8's emails (in-app only for now: recommended); and pipeline view
   (stage columns with a table/list toggle).
 
-### Phase 8, in progress
+### Phase 8: built, waiting for the email domain
 
 The owner's answers and the design are in
 [ADR 0016](decisions/0016-emails.md).
+
+**Where it stands (2026-12-31):** the secrets are set in `lynx-api`, but
+`hyperlynx.ai` isn't verified at Resend yet, so production uses Resend's test
+sender (`EMAIL_FROM_SUPPORT` and `EMAIL_FROM_UPDATES` are
+`onboarding@resend.dev`), which only delivers to the address of the Resend
+account. `EMAIL_ONLY_TO` holds that one address. Once the domain is verified:
+remove the two sender settings (the code's defaults are right), redeploy
+`lynx-api`, set the repository secret `RESEND_API_KEY`, merge #125, sign up once
+to test it, then set `EMAIL_ONLY_TO` to `*`.
 
 **8.1, email infrastructure: done** (#115). Senders since 2026-12-27:
 `support@hyperlynx.ai` and `updates@hyperlynx.ai` (`emailSender`).
@@ -321,13 +347,13 @@ browser tests sign up without confirming); and that secret in
 `db-migrate.yml`. Both templates were tested locally with Mailpit.
 Then `EMAIL_ONLY_TO=*` in production opens emails to everyone (KL-29).
 
-**8.2, job alerts: built, in review** (`feat/p8-job-alerts`).
+**8.2, job alerts: done** (#123).
 `emails_queue_job_alerts(day)` picks up to 5 jobs per candidate
 (`jobs_to_email`), `emailed_jobs` remembers what was really sent, and Vercel's
 daily cron (04:00 UTC, `apps/api/vercel.json`) starts the morning's emails.
 They need `EMAIL_POSTAL_ADDRESS`.
 
-**8.3, the newsletter: built, in review** (`feat/p8-newsletter`).
+**8.3, the newsletter: done** (#124).
 `services/ai/lynx_ai/newsletter.py` writes the issues overnight
 (`.github/workflows/newsletter.yml`; prompt `newsletter.md`, eval
 `evals.newsletter`) and queues them with `newsletter_add`; the API adds the
@@ -354,9 +380,13 @@ team's note when it sends. Locally: `uv run python -m lynx_ai.newsletter
 ## 7. Evals (policy AI-04)
 
 Every AI task has an eval in `services/ai/evals/` (synthetic data); results
-are committed in `evals/results/`. Current: cv_parse 1.0, facts_extract
-0.979, cv_edit 1.0, job_rerank 1.0, job_draft 0.938 (drafting and, from 7.4, rewriting), lynx_chat 0.981, lynx_grounding 0.986, lynx_tone 0.989, lynx_recruiter 0.988, interview_plan 0.988 (about 50 s a plan on MiniMax; job cases 1.0, 5.7), interview_score 1.0 (60-80 s a scorecard on MiniMax; the job case 1.0). Run one after any prompt or model change
-and commit the result; quotas are small, so run them one at a time. A new AI
+are committed in `evals/results/`. On Gemini (2027-01-02): cv_parse 1.0,
+facts_extract 0.979, cv_edit 1.0, job_rerank 1.0, candidate_rerank 1.0,
+embeddings 0.965, job_draft 1.0 (drafting and, from 7.4, rewriting),
+lynx_chat 1.0, lynx_grounding 0.957, lynx_tone 0.989, lynx_recruiter 0.989,
+newsletter 1.0, intake_read 1.0, interview_plan 1.0, interview_score 1.0 (15-20 s a
+scorecard). Run one after any prompt or model change
+and commit the result; on the paid key, four at a time is fine. A new AI
 task (for example Phase 4's job-description drafting) needs its prompt file,
 a `models.yaml` entry (protected area) and an eval.
 
@@ -442,7 +472,9 @@ admin). Local data: about 12,000 company-board jobs with embeddings.
 - **Long calls are not server actions:** Next.js runs a page's server
   actions one at a time, so a minute-long action (Lynx's re-rank) made
   every other action on the page wait. Call long work through a route
-  handler with `fetch` (`/recruiter/search/rerank`).
+  handler with `fetch` (`/recruiter/search/rerank`, and the intake form's
+  saving under `/app/program/form/[part]`). A server action that revalidates
+  also reloads the page somebody is typing in.
 - **Profile links are never prefetched** (`prefetch={false}`): opening a
   candidate's profile is logged and counted.
 - **After a migration, run `pnpm db:pull`** (policy DB-07) and commit the

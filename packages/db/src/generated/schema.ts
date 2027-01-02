@@ -4,7 +4,7 @@ import { authUsers } from "drizzle-orm/supabase"
 export const usersInAuth = authUsers
 const users = authUsers
 
-import { pgTable, index, foreignKey, unique, check, uuid, text, smallint, jsonb, timestamp, pgPolicy, bigint, integer, numeric, boolean, date, uniqueIndex, primaryKey, real, pgEnum, halfvec } from "drizzle-orm/pg-core"
+import { pgTable, index, foreignKey, unique, check, uuid, text, smallint, jsonb, timestamp, boolean, uniqueIndex, integer, pgPolicy, bigint, numeric, date, primaryKey, real, pgEnum, halfvec } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 export const appRole = pgEnum("app_role", ['candidate', 'recruiter', 'admin'])
@@ -43,6 +43,164 @@ export const emails = pgTable("emails", {
 	check("emails_provider_id_check", sql`char_length(provider_id) <= 100`),
 	check("emails_reason_check", sql`reason ~ '^[a-z0-9_]{1,80}$'::text`),
 	check("emails_status_check", sql`status = ANY (ARRAY['queued'::text, 'sending'::text, 'sent'::text, 'skipped'::text, 'failed'::text])`),
+]);
+
+export const programmes = pgTable("programmes", {
+	id: text().primaryKey().notNull(),
+	name: text().notNull(),
+	country: text().notNull(),
+	isActive: boolean("is_active").default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	check("programmes_country_check", sql`country ~ '^[A-Z]{2}$'::text`),
+	check("programmes_id_check", sql`id ~ '^[a-z0-9-]{2,40}$'::text`),
+	check("programmes_name_check", sql`(char_length(name) >= 2) AND (char_length(name) <= 80)`),
+]);
+
+export const customerSources = pgTable("customer_sources", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	kind: text().notNull(),
+	name: text().notNull(),
+	slug: text(),
+	isActive: boolean("is_active").default(true).notNull(),
+	createdBy: uuid("created_by"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("customer_sources_name").using("btree", sql`lower(TRIM(BOTH FROM name))`),
+	foreignKey({
+			columns: [table.createdBy],
+			foreignColumns: [users.id],
+			name: "customer_sources_created_by_fkey"
+		}).onDelete("set null"),
+	unique("customer_sources_slug_key").on(table.slug),
+	check("customer_sources_kind_check", sql`kind = ANY (ARRAY['partner'::text, 'channel'::text])`),
+	check("customer_sources_name_check", sql`(char_length(TRIM(BOTH FROM name)) >= 2) AND (char_length(TRIM(BOTH FROM name)) <= 80)`),
+	check("customer_sources_slug", sql`(kind = 'channel'::text) = (slug IS NOT NULL)`),
+	check("customer_sources_slug_check", sql`slug ~ '^[a-z0-9][a-z0-9-]{1,39}$'::text`),
+]);
+
+export const accountSources = pgTable("account_sources", {
+	userId: uuid("user_id").primaryKey().notNull(),
+	sourceId: uuid("source_id").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("account_sources_source").using("btree", table.sourceId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.sourceId],
+			foreignColumns: [customerSources.id],
+			name: "account_sources_source_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [users.id],
+			name: "account_sources_user_id_fkey"
+		}).onDelete("cascade"),
+]);
+
+export const customerLists = pgTable("customer_lists", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sourceId: uuid("source_id").notNull(),
+	programmeId: text("programme_id").notNull(),
+	kind: text().notNull(),
+	name: text().notNull(),
+	sheetId: text("sheet_id"),
+	sheetTab: text("sheet_tab"),
+	columns: jsonb().notNull(),
+	isActive: boolean("is_active").default(true).notNull(),
+	lastReadAt: timestamp("last_read_at", { withTimezone: true, mode: 'string' }),
+	lastStatus: text("last_status"),
+	lastError: text("last_error"),
+	createdBy: uuid("created_by"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("customer_lists_one_sheet").using("btree", table.sheetId.asc().nullsLast().op("text_ops"), table.sheetTab.asc().nullsLast().op("text_ops")).where(sql`(kind = 'google_sheet'::text)`),
+	uniqueIndex("customer_lists_one_upload").using("btree", table.sourceId.asc().nullsLast().op("text_ops"), table.programmeId.asc().nullsLast().op("uuid_ops")).where(sql`(kind = 'upload'::text)`),
+	foreignKey({
+			columns: [table.createdBy],
+			foreignColumns: [users.id],
+			name: "customer_lists_created_by_fkey"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.programmeId],
+			foreignColumns: [programmes.id],
+			name: "customer_lists_programme_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.sourceId],
+			foreignColumns: [customerSources.id],
+			name: "customer_lists_source_id_fkey"
+		}).onDelete("restrict"),
+	check("customer_lists_columns_check", sql`(jsonb_typeof(columns) = 'object'::text) AND (columns ? 'email'::text)`),
+	check("customer_lists_kind_check", sql`kind = ANY (ARRAY['google_sheet'::text, 'upload'::text])`),
+	check("customer_lists_last_error_check", sql`char_length(last_error) <= 200`),
+	check("customer_lists_last_status_check", sql`last_status = ANY (ARRAY['ok'::text, 'failed'::text])`),
+	check("customer_lists_name_check", sql`(char_length(TRIM(BOTH FROM name)) >= 2) AND (char_length(TRIM(BOTH FROM name)) <= 120)`),
+	check("customer_lists_sheet", sql`(kind = 'google_sheet'::text) = ((sheet_id IS NOT NULL) AND (sheet_tab IS NOT NULL))`),
+	check("customer_lists_sheet_id_check", sql`sheet_id ~ '^[A-Za-z0-9_-]{20,100}$'::text`),
+	check("customer_lists_sheet_tab_check", sql`(char_length(sheet_tab) >= 1) AND (char_length(sheet_tab) <= 100)`),
+]);
+
+export const enrolments = pgTable("enrolments", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	programmeId: text("programme_id").notNull(),
+	sourceId: uuid("source_id").notNull(),
+	listId: uuid("list_id"),
+	userId: uuid("user_id"),
+	status: text().default('open').notNull(),
+	name: text(),
+	email: text(),
+	phone: text(),
+	paymentRef: text("payment_ref"),
+	paidAt: timestamp("paid_at", { withTimezone: true, mode: 'string' }),
+	note: text(),
+	linkVersion: integer("link_version").default(1).notNull(),
+	linkSharedAt: timestamp("link_shared_at", { withTimezone: true, mode: 'string' }),
+	joinedAt: timestamp("joined_at", { withTimezone: true, mode: 'string' }),
+	cancelledAt: timestamp("cancelled_at", { withTimezone: true, mode: 'string' }),
+	createdBy: uuid("created_by"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("enrolments_email").using("btree", table.programmeId.asc().nullsLast().op("text_ops"), table.email.asc().nullsLast().op("text_ops")).where(sql`(status <> 'cancelled'::text)`),
+	index("enrolments_newest").using("btree", table.programmeId.asc().nullsLast().op("text_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
+	uniqueIndex("enrolments_payment").using("btree", table.programmeId.asc().nullsLast().op("text_ops"), table.paymentRef.asc().nullsLast().op("text_ops")).where(sql`(payment_ref IS NOT NULL)`),
+	index("enrolments_source").using("btree", table.sourceId.asc().nullsLast().op("uuid_ops")),
+	uniqueIndex("enrolments_user").using("btree", table.programmeId.asc().nullsLast().op("uuid_ops"), table.userId.asc().nullsLast().op("uuid_ops")).where(sql`(status = 'joined'::text)`),
+	foreignKey({
+			columns: [table.createdBy],
+			foreignColumns: [users.id],
+			name: "enrolments_created_by_fkey"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.listId],
+			foreignColumns: [customerLists.id],
+			name: "enrolments_list_id_fkey"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.programmeId],
+			foreignColumns: [programmes.id],
+			name: "enrolments_programme_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.sourceId],
+			foreignColumns: [customerSources.id],
+			name: "enrolments_source_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [users.id],
+			name: "enrolments_user_id_fkey"
+		}).onDelete("set null"),
+	check("enrolments_contact", sql`(email IS NOT NULL) OR (status = 'cancelled'::text)`),
+	check("enrolments_email_check", sql`(email = lower(email)) AND ((char_length(email) >= 3) AND (char_length(email) <= 320))`),
+	check("enrolments_joined", sql`(status <> 'joined'::text) OR (joined_at IS NOT NULL)`),
+	check("enrolments_link_version_check", sql`link_version >= 1`),
+	check("enrolments_name_check", sql`char_length(name) <= 200`),
+	check("enrolments_note_check", sql`char_length(note) <= 500`),
+	check("enrolments_payment_ref_check", sql`(char_length(payment_ref) >= 1) AND (char_length(payment_ref) <= 100)`),
+	check("enrolments_phone_check", sql`phone ~ '^\+[0-9]{8,15}$'::text`),
+	check("enrolments_status_check", sql`status = ANY (ARRAY['open'::text, 'joined'::text, 'cancelled'::text])`),
 ]);
 
 export const lynxChats = pgTable("lynx_chats", {
@@ -156,10 +314,10 @@ export const cvs = pgTable("cvs", {
 			name: "cvs_user_id_fkey"
 		}).onDelete("cascade"),
 	unique("cvs_storage_path_key").on(table.storagePath),
-	pgPolicy("cvs: candidates add own", { as: "permissive", for: "insert", to: ["authenticated"], withCheck: sql`((user_id = ( SELECT auth.uid() AS uid)) AND (( SELECT my_role() AS my_role) = 'candidate'::app_role))`  }),
-	pgPolicy("cvs: candidates delete own", { as: "permissive", for: "delete", to: ["authenticated"] }),
-	pgPolicy("cvs: candidates read own", { as: "permissive", for: "select", to: ["authenticated"] }),
+	pgPolicy("cvs: candidates read own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
+	pgPolicy("cvs: candidates add own", { as: "permissive", for: "insert", to: ["authenticated"] }),
 	pgPolicy("cvs: candidates update own", { as: "permissive", for: "update", to: ["authenticated"] }),
+	pgPolicy("cvs: candidates delete own", { as: "permissive", for: "delete", to: ["authenticated"] }),
 	check("cvs_file_name_check", sql`(char_length(file_name) >= 1) AND (char_length(file_name) <= 255)`),
 	check("cvs_media_type_check", sql`media_type = ANY (ARRAY['application/pdf'::text, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'::text])`),
 	check("cvs_path_in_own_folder", sql`storage_path ~~ ((user_id)::text || '/%'::text)`),
@@ -191,34 +349,13 @@ export const cvVersions = pgTable("cv_versions", {
 			name: "cv_versions_user_id_fkey"
 		}).onDelete("cascade"),
 	unique("cv_versions_cv_id_version_key").on(table.cvId, table.version),
-	pgPolicy("cv_versions: candidates add own", { as: "permissive", for: "insert", to: ["authenticated"], withCheck: sql`(user_id = ( SELECT auth.uid() AS uid))`  }),
+	pgPolicy("cv_versions: candidates read own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
+	pgPolicy("cv_versions: candidates add own", { as: "permissive", for: "insert", to: ["authenticated"] }),
 	pgPolicy("cv_versions: candidates delete own", { as: "permissive", for: "delete", to: ["authenticated"] }),
-	pgPolicy("cv_versions: candidates read own", { as: "permissive", for: "select", to: ["authenticated"] }),
 	check("cv_versions_data_check", sql`(jsonb_typeof(data) = 'object'::text) AND (pg_column_size(data) <= 262144)`),
 	check("cv_versions_label_check", sql`char_length(label) <= 120`),
 	check("cv_versions_source_check", sql`source = ANY (ARRAY['parsed'::text, 'ai_edit'::text, 'candidate_edit'::text, 'tailored'::text])`),
 	check("cv_versions_version_check", sql`version >= 1`),
-]);
-
-export const consents = pgTable("consents", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "consents_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	userId: uuid("user_id").default(sql`auth.uid()`).notNull(),
-	kind: text().notNull(),
-	granted: boolean().notNull(),
-	textVersion: text("text_version").notNull(),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-}, (table) => [
-	index("consents_user_kind_time").using("btree", table.userId.asc().nullsLast().op("text_ops"), table.kind.asc().nullsLast().op("text_ops"), table.createdAt.desc().nullsFirst().op("text_ops")),
-	foreignKey({
-			columns: [table.userId],
-			foreignColumns: [users.id],
-			name: "consents_user_id_fkey"
-		}).onDelete("cascade"),
-	pgPolicy("consents: add own", { as: "permissive", for: "insert", to: ["authenticated"], withCheck: sql`(user_id = ( SELECT auth.uid() AS uid))`  }),
-	pgPolicy("consents: read own", { as: "permissive", for: "select", to: ["authenticated"] }),
-	check("consents_kind_check", sql`kind = ANY (ARRAY['recruiter_visibility'::text, 'recruiter_contact'::text, 'job_alerts'::text, 'newsletter'::text, 'interview'::text, 'interview_recording'::text, 'interview_proctoring'::text, 'interview_share_results'::text, 'interview_share_recording'::text, 'application_updates'::text, 'job_invites'::text, 'applicant_digest'::text, 'review_digest'::text])`),
-	check("consents_text_version_check", sql`char_length(text_version) <= 32`),
 ]);
 
 export const lynxFacts = pgTable("lynx_facts", {
@@ -243,10 +380,10 @@ export const lynxFacts = pgTable("lynx_facts", {
 			foreignColumns: [users.id],
 			name: "lynx_facts_user_id_fkey"
 		}).onDelete("cascade"),
-	pgPolicy("lynx_facts: add own", { as: "permissive", for: "insert", to: ["authenticated"], withCheck: sql`((user_id = ( SELECT auth.uid() AS uid)) AND (( SELECT my_role() AS my_role) = 'candidate'::app_role))`  }),
-	pgPolicy("lynx_facts: delete own", { as: "permissive", for: "delete", to: ["authenticated"] }),
+	pgPolicy("lynx_facts: read own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
+	pgPolicy("lynx_facts: add own", { as: "permissive", for: "insert", to: ["authenticated"] }),
 	pgPolicy("lynx_facts: edit own", { as: "permissive", for: "update", to: ["authenticated"] }),
-	pgPolicy("lynx_facts: read own", { as: "permissive", for: "select", to: ["authenticated"] }),
+	pgPolicy("lynx_facts: delete own", { as: "permissive", for: "delete", to: ["authenticated"] }),
 	check("lynx_facts_category_check", sql`category = ANY (ARRAY['summary'::text, 'experience'::text, 'education'::text, 'skill'::text, 'project'::text, 'certification'::text, 'language'::text, 'achievement'::text, 'preference'::text, 'goal'::text, 'personal'::text, 'other'::text])`),
 	check("lynx_facts_cv_source", sql`(source = 'cv'::text) = (cv_version_id IS NOT NULL)`),
 	check("lynx_facts_source_check", sql`source = ANY (ARRAY['cv'::text, 'interview'::text, 'chat'::text, 'candidate'::text])`),
@@ -283,8 +420,8 @@ export const candidates = pgTable("candidates", {
 			foreignColumns: [users.id],
 			name: "candidates_user_id_fkey"
 		}).onDelete("cascade"),
-	pgPolicy("candidates: add own", { as: "permissive", for: "insert", to: ["authenticated"], withCheck: sql`((user_id = ( SELECT auth.uid() AS uid)) AND (( SELECT my_role() AS my_role) = 'candidate'::app_role))`  }),
-	pgPolicy("candidates: read own", { as: "permissive", for: "select", to: ["authenticated"] }),
+	pgPolicy("candidates: read own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
+	pgPolicy("candidates: add own", { as: "permissive", for: "insert", to: ["authenticated"] }),
 	pgPolicy("candidates: update own", { as: "permissive", for: "update", to: ["authenticated"] }),
 	check("candidates_countries_check", sql`(cardinality(countries) <= 10) AND (countries <@ ARRAY['AE'::text, 'SA'::text, 'QA'::text, 'OM'::text, 'KW'::text, 'BH'::text, 'DE'::text, 'NL'::text, 'IE'::text, 'GB'::text, 'FR'::text, 'BE'::text, 'LU'::text, 'AT'::text, 'CH'::text, 'PL'::text, 'CZ'::text, 'SE'::text, 'FI'::text, 'DK'::text, 'NO'::text, 'IT'::text, 'ES'::text, 'PT'::text, 'EE'::text, 'MT'::text, 'CY'::text, 'SG'::text, 'MY'::text, 'JP'::text, 'AU'::text, 'NZ'::text, 'CA'::text, 'US'::text, 'IN'::text])`),
 	check("candidates_current_location_check", sql`char_length(current_location) <= 120`),
@@ -294,6 +431,27 @@ export const candidates = pgTable("candidates", {
 	check("candidates_phone_check", sql`char_length(phone) <= 20`),
 	check("candidates_target_roles_check", sql`cardinality(target_roles) <= 5`),
 	check("candidates_visa_status_check", sql`visa_status = ANY (ARRAY['needs_sponsorship'::text, 'has_permit'::text, 'citizen'::text, 'not_sure'::text])`),
+]);
+
+export const consents = pgTable("consents", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "consents_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	userId: uuid("user_id").default(sql`auth.uid()`).notNull(),
+	kind: text().notNull(),
+	granted: boolean().notNull(),
+	textVersion: text("text_version").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("consents_user_kind_time").using("btree", table.userId.asc().nullsLast().op("text_ops"), table.kind.asc().nullsLast().op("text_ops"), table.createdAt.desc().nullsFirst().op("text_ops")),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [users.id],
+			name: "consents_user_id_fkey"
+		}).onDelete("cascade"),
+	pgPolicy("consents: read own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
+	pgPolicy("consents: add own", { as: "permissive", for: "insert", to: ["authenticated"] }),
+	check("consents_kind_check", sql`kind = ANY (ARRAY['recruiter_visibility'::text, 'recruiter_contact'::text, 'job_alerts'::text, 'newsletter'::text, 'interview'::text, 'interview_recording'::text, 'interview_proctoring'::text, 'interview_share_results'::text, 'interview_share_recording'::text, 'application_updates'::text, 'job_invites'::text, 'applicant_digest'::text, 'review_digest'::text, 'programme_processing'::text, 'offers_contact'::text])`),
+	check("consents_text_version_check", sql`char_length(text_version) <= 32`),
 ]);
 
 export const atsCompanies = pgTable("ats_companies", {
@@ -309,71 +467,6 @@ export const atsCompanies = pgTable("ats_companies", {
 	check("ats_companies_ats_check", sql`ats = ANY (ARRAY['greenhouse'::text, 'lever'::text, 'ashby'::text, 'smartrecruiters'::text, 'recruitee'::text])`),
 	check("ats_companies_name_check", sql`(char_length(name) >= 1) AND (char_length(name) <= 120)`),
 	check("ats_companies_slug_check", sql`slug ~ '^[A-Za-z0-9_.-]{1,80}$'::text`),
-]);
-
-export const jobs = pgTable("jobs", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	sourceId: text("source_id").notNull(),
-	externalId: text("external_id").notNull(),
-	url: text().notNull(),
-	title: text().notNull(),
-	company: text(),
-	location: text(),
-	country: text(),
-	city: text(),
-	remote: boolean().default(false).notNull(),
-	employmentType: text("employment_type"),
-	seniority: text(),
-	field: text(),
-	description: text(),
-	salaryText: text("salary_text"),
-	salaryMin: numeric("salary_min"),
-	salaryMax: numeric("salary_max"),
-	salaryCurrency: text("salary_currency"),
-	postedAt: timestamp("posted_at", { withTimezone: true, mode: 'string' }),
-	deadline: date(),
-	firstSeenAt: timestamp("first_seen_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	lastSeenAt: timestamp("last_seen_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	status: text().default('active').notNull(),
-	expiredAt: timestamp("expired_at", { withTimezone: true, mode: 'string' }),
-	isAffiliated: boolean("is_affiliated").default(false).notNull(),
-	dedupeKey: text("dedupe_key").notNull(),
-	duplicateOf: uuid("duplicate_of"),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	embedding: halfvec("embedding", { dimensions: 768 }),
-}, (table) => [
-	index("jobs_country").using("btree", table.country.asc().nullsLast().op("text_ops")).where(sql`(status = 'active'::text)`),
-	index("jobs_dedupe").using("btree", table.dedupeKey.asc().nullsLast().op("text_ops")).where(sql`(duplicate_of IS NULL)`),
-	index("jobs_feed").using("btree", table.postedAt.desc().nullsLast().op("timestamptz_ops")).where(sql`((status = 'active'::text) AND (duplicate_of IS NULL))`),
-	index("jobs_source_status").using("btree", table.sourceId.asc().nullsLast().op("text_ops"), table.status.asc().nullsLast().op("text_ops")),
-	foreignKey({
-			columns: [table.duplicateOf],
-			foreignColumns: [table.id],
-			name: "jobs_duplicate_of_fkey"
-		}).onDelete("set null"),
-	foreignKey({
-			columns: [table.sourceId],
-			foreignColumns: [jobSources.id],
-			name: "jobs_source_id_fkey"
-		}).onDelete("cascade"),
-	unique("jobs_source_id_external_id_key").on(table.sourceId, table.externalId),
-	pgPolicy("jobs: signed-in users read active jobs", { as: "permissive", for: "select", to: ["authenticated"], using: sql`((status = 'active'::text) AND (duplicate_of IS NULL))` }),
-	check("jobs_city_check", sql`char_length(city) <= 120`),
-	check("jobs_company_check", sql`char_length(company) <= 200`),
-	check("jobs_country_check", sql`country ~ '^[A-Z]{2}$'::text`),
-	check("jobs_dedupe_key_check", sql`char_length(dedupe_key) <= 64`),
-	check("jobs_description_check", sql`char_length(description) <= 20000`),
-	check("jobs_employment_type_check", sql`employment_type = ANY (ARRAY['full_time'::text, 'part_time'::text, 'contract'::text, 'internship'::text, 'scholarship'::text, 'fellowship'::text, 'temporary'::text])`),
-	check("jobs_external_id_check", sql`char_length(external_id) <= 300`),
-	check("jobs_field_check", sql`field = ANY (ARRAY['cybersecurity'::text, 'software'::text, 'data_ai'::text, 'cloud_devops'::text, 'product_project'::text, 'marketing'::text, 'sales'::text, 'finance'::text, 'hr'::text, 'operations'::text, 'design'::text, 'core_engineering'::text, 'healthcare'::text, 'customer_support'::text, 'hospitality'::text, 'education'::text, 'other'::text])`),
-	check("jobs_location_check", sql`char_length(location) <= 300`),
-	check("jobs_salary_currency_check", sql`salary_currency ~ '^[A-Z]{3}$'::text`),
-	check("jobs_salary_text_check", sql`char_length(salary_text) <= 200`),
-	check("jobs_seniority_check", sql`seniority = ANY (ARRAY['entry'::text, 'mid'::text, 'senior'::text])`),
-	check("jobs_status_check", sql`status = ANY (ARRAY['active'::text, 'expired'::text])`),
-	check("jobs_title_check", sql`(char_length(title) >= 1) AND (char_length(title) <= 300)`),
-	check("jobs_url_check", sql`char_length(url) <= 2000`),
 ]);
 
 export const jobSources = pgTable("job_sources", {
@@ -424,6 +517,73 @@ export const jobRuns = pgTable("job_runs", {
 		}).onDelete("cascade"),
 	check("job_runs_error_check", sql`char_length(error) <= 500`),
 	check("job_runs_status_check", sql`status = ANY (ARRAY['running'::text, 'ok'::text, 'failed'::text, 'partial'::text])`),
+]);
+
+export const jobs = pgTable("jobs", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sourceId: text("source_id").notNull(),
+	externalId: text("external_id").notNull(),
+	url: text().notNull(),
+	title: text().notNull(),
+	company: text(),
+	location: text(),
+	country: text(),
+	city: text(),
+	remote: boolean().default(false).notNull(),
+	employmentType: text("employment_type"),
+	seniority: text(),
+	field: text(),
+	description: text(),
+	salaryText: text("salary_text"),
+	salaryMin: numeric("salary_min"),
+	salaryMax: numeric("salary_max"),
+	salaryCurrency: text("salary_currency"),
+	postedAt: timestamp("posted_at", { withTimezone: true, mode: 'string' }),
+	deadline: date(),
+	firstSeenAt: timestamp("first_seen_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	lastSeenAt: timestamp("last_seen_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	status: text().default('active').notNull(),
+	expiredAt: timestamp("expired_at", { withTimezone: true, mode: 'string' }),
+	isAffiliated: boolean("is_affiliated").default(false).notNull(),
+	dedupeKey: text("dedupe_key").notNull(),
+	duplicateOf: uuid("duplicate_of"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	embedding: halfvec("embedding", { dimensions: 768 }),
+	embeddingModel: text("embedding_model"),
+}, (table) => [
+	index("jobs_country").using("btree", table.country.asc().nullsLast().op("text_ops")).where(sql`(status = 'active'::text)`),
+	index("jobs_dedupe").using("btree", table.dedupeKey.asc().nullsLast().op("text_ops")).where(sql`(duplicate_of IS NULL)`),
+	index("jobs_feed").using("btree", table.postedAt.desc().nullsLast().op("timestamptz_ops")).where(sql`((status = 'active'::text) AND (duplicate_of IS NULL))`),
+	index("jobs_source_status").using("btree", table.sourceId.asc().nullsLast().op("text_ops"), table.status.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.duplicateOf],
+			foreignColumns: [table.id],
+			name: "jobs_duplicate_of_fkey"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.sourceId],
+			foreignColumns: [jobSources.id],
+			name: "jobs_source_id_fkey"
+		}).onDelete("cascade"),
+	unique("jobs_source_id_external_id_key").on(table.sourceId, table.externalId),
+	pgPolicy("jobs: signed-in users read active jobs", { as: "permissive", for: "select", to: ["authenticated"], using: sql`((status = 'active'::text) AND (duplicate_of IS NULL))` }),
+	check("jobs_city_check", sql`char_length(city) <= 120`),
+	check("jobs_company_check", sql`char_length(company) <= 200`),
+	check("jobs_country_check", sql`country ~ '^[A-Z]{2}$'::text`),
+	check("jobs_dedupe_key_check", sql`char_length(dedupe_key) <= 64`),
+	check("jobs_description_check", sql`char_length(description) <= 20000`),
+	check("jobs_embedding_model_check", sql`char_length(embedding_model) <= 100`),
+	check("jobs_employment_type_check", sql`employment_type = ANY (ARRAY['full_time'::text, 'part_time'::text, 'contract'::text, 'internship'::text, 'scholarship'::text, 'fellowship'::text, 'temporary'::text])`),
+	check("jobs_external_id_check", sql`char_length(external_id) <= 300`),
+	check("jobs_field_check", sql`field = ANY (ARRAY['cybersecurity'::text, 'software'::text, 'data_ai'::text, 'cloud_devops'::text, 'product_project'::text, 'marketing'::text, 'sales'::text, 'finance'::text, 'hr'::text, 'operations'::text, 'design'::text, 'core_engineering'::text, 'healthcare'::text, 'customer_support'::text, 'hospitality'::text, 'education'::text, 'other'::text])`),
+	check("jobs_location_check", sql`char_length(location) <= 300`),
+	check("jobs_salary_currency_check", sql`salary_currency ~ '^[A-Z]{3}$'::text`),
+	check("jobs_salary_text_check", sql`char_length(salary_text) <= 200`),
+	check("jobs_seniority_check", sql`seniority = ANY (ARRAY['entry'::text, 'mid'::text, 'senior'::text])`),
+	check("jobs_status_check", sql`status = ANY (ARRAY['active'::text, 'expired'::text])`),
+	check("jobs_title_check", sql`(char_length(title) >= 1) AND (char_length(title) <= 300)`),
+	check("jobs_url_check", sql`char_length(url) <= 2000`),
 ]);
 
 export const candidateMatchState = pgTable("candidate_match_state", {
@@ -597,6 +757,80 @@ export const jobPostings = pgTable("job_postings", {
 	check("job_postings_seniority_check", sql`seniority = ANY (ARRAY['entry'::text, 'mid'::text, 'senior'::text])`),
 	check("job_postings_status_check", sql`status = ANY (ARRAY['draft'::text, 'published'::text, 'closed'::text])`),
 	check("job_postings_title_check", sql`(char_length(title) >= 1) AND (char_length(title) <= 200)`),
+]);
+
+export const intakes = pgTable("intakes", {
+	enrolmentId: uuid("enrolment_id").primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	status: text().default('draft').notNull(),
+	answers: jsonb().notNull(),
+	linkedinPath: text("linkedin_path"),
+	linkedinName: text("linkedin_name"),
+	linkedinData: jsonb("linkedin_data"),
+	readFrom: text("read_from"),
+	cvVersionId: uuid("cv_version_id"),
+	cvData: jsonb("cv_data"),
+	consentedAt: timestamp("consented_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	mayContact: boolean("may_contact").default(false).notNull(),
+	submittedAt: timestamp("submitted_at", { withTimezone: true, mode: 'string' }),
+	startedAt: timestamp("started_at", { withTimezone: true, mode: 'string' }),
+	dueAt: timestamp("due_at", { withTimezone: true, mode: 'string' }),
+	pausedAt: timestamp("paused_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("intakes_due").using("btree", table.dueAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = 'submitted'::text)`),
+	index("intakes_user").using("btree", table.userId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.cvVersionId],
+			foreignColumns: [cvVersions.id],
+			name: "intakes_cv_version_id_fkey"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.enrolmentId],
+			foreignColumns: [enrolments.id],
+			name: "intakes_enrolment_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [users.id],
+			name: "intakes_user_id_fkey"
+		}).onDelete("cascade"),
+	check("intakes_answers_check", sql`(jsonb_typeof(answers) = 'object'::text) AND (pg_column_size(answers) <= 524288)`),
+	check("intakes_check", sql`linkedin_path ~~ ((user_id)::text || '/%'::text)`),
+	check("intakes_clock", sql`((started_at IS NULL) = (due_at IS NULL)) AND ((paused_at IS NULL) OR (started_at IS NOT NULL))`),
+	check("intakes_cv_data_check", sql`jsonb_typeof(cv_data) = 'object'::text`),
+	check("intakes_linkedin", sql`(linkedin_path IS NULL) = (linkedin_name IS NULL)`),
+	check("intakes_linkedin_data_check", sql`jsonb_typeof(linkedin_data) = 'object'::text`),
+	check("intakes_linkedin_name_check", sql`(char_length(linkedin_name) >= 1) AND (char_length(linkedin_name) <= 255)`),
+	check("intakes_read_from_check", sql`char_length(read_from) <= 400`),
+	check("intakes_sent", sql`(status = 'draft'::text) OR ((submitted_at IS NOT NULL) AND (cv_data IS NOT NULL) AND (linkedin_path IS NOT NULL) AND (started_at IS NOT NULL))`),
+	check("intakes_status_check", sql`status = ANY (ARRAY['draft'::text, 'submitted'::text])`),
+]);
+
+export const intakeQuestions = pgTable("intake_questions", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	enrolmentId: uuid("enrolment_id").notNull(),
+	question: text().notNull(),
+	askedBy: uuid("asked_by"),
+	askedAt: timestamp("asked_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	answer: text(),
+	answeredAt: timestamp("answered_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	index("intake_questions_enrolment").using("btree", table.enrolmentId.asc().nullsLast().op("timestamptz_ops"), table.askedAt.asc().nullsLast().op("timestamptz_ops")),
+	foreignKey({
+			columns: [table.askedBy],
+			foreignColumns: [users.id],
+			name: "intake_questions_asked_by_fkey"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.enrolmentId],
+			foreignColumns: [intakes.enrolmentId],
+			name: "intake_questions_enrolment_id_fkey"
+		}).onDelete("cascade"),
+	check("intake_questions_answer_check", sql`(char_length(TRIM(BOTH FROM answer)) >= 1) AND (char_length(TRIM(BOTH FROM answer)) <= 3000)`),
+	check("intake_questions_answered", sql`(answer IS NULL) = (answered_at IS NULL)`),
+	check("intake_questions_question_check", sql`(char_length(TRIM(BOTH FROM question)) >= 3) AND (char_length(TRIM(BOTH FROM question)) <= 1000)`),
 ]);
 
 export const candidateProfileViews = pgTable("candidate_profile_views", {
@@ -857,10 +1091,8 @@ export const applications = pgTable("applications", {
 			name: "applications_posting_id_fkey"
 		}).onDelete("cascade"),
 	unique("applications_posting_id_candidate_id_key").on(table.postingId, table.candidateId),
-	pgPolicy("applications: approved companies read theirs", { as: "permissive", for: "select", to: ["authenticated"], using: sql`((company_id = ( SELECT my_company_id() AS my_company_id)) AND (EXISTS ( SELECT 1
-   FROM companies c
-  WHERE ((c.id = applications.company_id) AND (c.status = 'approved'::text)))))` }),
-	pgPolicy("applications: candidates read their own", { as: "permissive", for: "select", to: ["authenticated"] }),
+	pgPolicy("applications: candidates read their own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(candidate_id = ( SELECT auth.uid() AS uid))` }),
+	pgPolicy("applications: approved companies read theirs", { as: "permissive", for: "select", to: ["authenticated"] }),
 	check("applications_answers_check", sql`(jsonb_typeof(answers) = 'array'::text) AND (jsonb_array_length(answers) <= 3)`),
 	check("applications_note_check", sql`char_length(note) <= 1000`),
 	check("applications_stage_check", sql`stage = ANY (ARRAY['new'::text, 'shortlisted'::text, 'rejected'::text, 'hired'::text])`),
@@ -883,11 +1115,11 @@ export const notifications = pgTable("notifications", {
 			foreignColumns: [users.id],
 			name: "notifications_user_id_fkey"
 		}).onDelete("cascade"),
-	pgPolicy("notifications: mark own as read", { as: "permissive", for: "update", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))`, withCheck: sql`(user_id = ( SELECT auth.uid() AS uid))`  }),
-	pgPolicy("notifications: read own", { as: "permissive", for: "select", to: ["authenticated"] }),
+	pgPolicy("notifications: read own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
+	pgPolicy("notifications: mark own as read", { as: "permissive", for: "update", to: ["authenticated"] }),
 	check("notifications_body_check", sql`char_length(body) <= 500`),
 	check("notifications_href_check", sql`(href ~ '^/[A-Za-z0-9/_?=&.#-]*$'::text) AND (char_length(href) <= 300)`),
-	check("notifications_kind_check", sql`kind = ANY (ARRAY['application_status'::text, 'new_application'::text, 'company_approved'::text, 'company_rejected'::text, 'colleague_joined'::text, 'job_invite'::text, 'interview_reviewed'::text])`),
+	check("notifications_kind_check", sql`kind = ANY (ARRAY['application_status'::text, 'new_application'::text, 'company_approved'::text, 'company_rejected'::text, 'colleague_joined'::text, 'job_invite'::text, 'interview_reviewed'::text, 'programme_question'::text])`),
 	check("notifications_title_check", sql`(char_length(title) >= 1) AND (char_length(title) <= 300)`),
 ]);
 
@@ -1003,6 +1235,20 @@ export const newsletterNotes = pgTable("newsletter_notes", {
 	check("newsletter_notes_issue_date_check", sql`EXTRACT(isodow FROM issue_date) = (2)::numeric`),
 ]);
 
+export const customerSourceVisits = pgTable("customer_source_visits", {
+	sourceId: uuid("source_id").notNull(),
+	day: date().notNull(),
+	visits: integer().default(0).notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.sourceId],
+			foreignColumns: [customerSources.id],
+			name: "customer_source_visits_source_id_fkey"
+		}).onDelete("cascade"),
+	primaryKey({ columns: [table.sourceId, table.day], name: "customer_source_visits_pkey"}),
+	check("customer_source_visits_visits_check", sql`visits >= 0`),
+]);
+
 export const emailedJobs = pgTable("emailed_jobs", {
 	userId: uuid("user_id").notNull(),
 	jobId: uuid("job_id").notNull(),
@@ -1055,9 +1301,9 @@ export const jobSaves = pgTable("job_saves", {
 			name: "job_saves_user_id_fkey"
 		}).onDelete("cascade"),
 	primaryKey({ columns: [table.userId, table.jobId], name: "job_saves_pkey"}),
-	pgPolicy("job_saves: candidates add their own", { as: "permissive", for: "insert", to: ["authenticated"], withCheck: sql`((user_id = ( SELECT auth.uid() AS uid)) AND (( SELECT my_role() AS my_role) = 'candidate'::app_role))`  }),
+	pgPolicy("job_saves: candidates read their own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
+	pgPolicy("job_saves: candidates add their own", { as: "permissive", for: "insert", to: ["authenticated"] }),
 	pgPolicy("job_saves: candidates change their own", { as: "permissive", for: "update", to: ["authenticated"] }),
-	pgPolicy("job_saves: candidates read their own", { as: "permissive", for: "select", to: ["authenticated"] }),
 	pgPolicy("job_saves: candidates remove their own", { as: "permissive", for: "delete", to: ["authenticated"] }),
 	check("job_saves_state_check", sql`state = ANY (ARRAY['saved'::text, 'hidden'::text])`),
 ]);
@@ -1158,4 +1404,34 @@ export const jobMatches = pgTable("job_matches", {
 	check("job_matches_rank_check", sql`rank >= 1`),
 	check("job_matches_reason_check", sql`char_length(reason) <= 300`),
 	check("job_matches_score_check", sql`(score >= (0)::double precision) AND (score <= (1)::double precision)`),
+]);
+
+export const customerListRows = pgTable("customer_list_rows", {
+	listId: uuid("list_id").notNull(),
+	rowKey: text("row_key").notNull(),
+	line: integer().notNull(),
+	status: text().notNull(),
+	problems: text().array().default([""]).notNull(),
+	details: jsonb(),
+	enrolmentId: uuid("enrolment_id"),
+	firstSeenAt: timestamp("first_seen_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	lastSeenAt: timestamp("last_seen_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	missingSince: timestamp("missing_since", { withTimezone: true, mode: 'string' }),
+	dismissedAt: timestamp("dismissed_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	index("customer_list_rows_enrolment").using("btree", table.enrolmentId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.enrolmentId],
+			foreignColumns: [enrolments.id],
+			name: "customer_list_rows_enrolment_id_fkey"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.listId],
+			foreignColumns: [customerLists.id],
+			name: "customer_list_rows_list_id_fkey"
+		}).onDelete("cascade"),
+	primaryKey({ columns: [table.listId, table.rowKey], name: "customer_list_rows_pkey"}),
+	check("customer_list_rows_line_check", sql`line >= 1`),
+	check("customer_list_rows_row_key_check", sql`(char_length(row_key) >= 1) AND (char_length(row_key) <= 140)`),
+	check("customer_list_rows_status_check", sql`status = ANY (ARRAY['added'::text, 'duplicate'::text, 'problem'::text, 'removed'::text])`),
 ]);

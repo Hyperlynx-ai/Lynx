@@ -49,7 +49,7 @@ from .lynx_tools import tool_definitions
 from .prompts import load_prompt
 from .registry import get_registry
 from .security import require_service_token
-from .tasks import RETRY_SECONDS, Usage, is_transient
+from .tasks import RETRY_SECONDS, Usage, is_transient, model_settings
 
 TASK = "lynx_chat"
 #: Room for a short think plus the longest reply the prompt allows (220 words).
@@ -149,17 +149,13 @@ class LynxChatRequest(ChatBody):
 
 def make_chat_agent(prompt: str, tools: list[ToolDefinition]) -> LynxAgent:
     """A chat agent on the lynx_chat model chain, with its own prompt and tools."""
-    timeout = get_registry().resolve(TASK).timeout_s
     settings: OpenAIChatModelSettings = {
         "max_tokens": MAX_OUTPUT_TOKENS,
         "temperature": 0.3,
-        # GLM and MiniMax on NIM always think before they answer, and by default
-        # long enough to use up the budget and delay the first word by 10 s or
-        # more. "low" keeps it to a few sentences (Gemini ignores this setting).
-        "openai_reasoning_effort": "low",
+        # With "thinking: low" in models.yaml: by default these models think long
+        # enough to use up the budget and delay the first word.
+        **model_settings(TASK),
     }
-    if timeout:
-        settings["timeout"] = timeout
     return Agent(
         get_registry().build(TASK),
         output_type=[str, DeferredToolRequests],

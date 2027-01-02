@@ -44,8 +44,11 @@ Also return:
   topics under "Main questions"), what a stronger answer would have added,
   in one or two sentences of at most 40 words. Coach, don't lecture; don't
   write a full model answer.
-- `enough`: false only if the candidate answered fewer than two main
-  questions with anything of substance (then the other fields may be empty).
+- `enough`: whether there is an interview to score, never how good it was.
+  Count the main questions the candidate replied to. A vague, general, short
+  or poor reply counts: score it low (1 or 2). Only silence, a refusal or
+  ending the call doesn't count. True from two replies on; false below that
+  (then the other fields may be empty).
 
 Be honest and calibrated: most answers are 2 to 4. Don't reward length for
 its own sake, and don't punish a short answer that is clear and complete.

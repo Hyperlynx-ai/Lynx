@@ -10,6 +10,7 @@ from . import __version__
 from .cv_edit import router as cv_edit_router
 from .cv_routes import router as cv_router
 from .facts_routes import router as facts_router
+from .intake import router as intake_router
 from .interview_plan import router as interview_plan_router
 from .interview_score import router as interview_score_router
 from .job_draft import router as job_draft_router
@@ -30,6 +31,7 @@ app = FastAPI(
 app.include_router(cv_router)
 app.include_router(cv_edit_router)
 app.include_router(facts_router)
+app.include_router(intake_router)
 app.include_router(interview_plan_router)
 app.include_router(interview_score_router)
 app.include_router(job_draft_router)

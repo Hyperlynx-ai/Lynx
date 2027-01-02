@@ -36,7 +36,7 @@ programmes. The design language is the `void-terminal-glass` skill.
 | Topic | Decision |
 |---|---|
 | Demo | For business contacts of the owner's superior. No deadline. Build everything below before showing it. |
-| Academy site | Lynx replaces it entirely: programmes, Razorpay payments, Topmate links, contact. |
+| Academy site | Lynx replaces it entirely. Since 2027-01-02 (ADR 0017): one paid **Core Program**, run on the website from the intake form to the results; free accounts have no AI editing of CVs. |
 | Markets | Candidates mostly in India; jobs in the UAE, Europe and 25+ countries. |
 | Brand | Company and site: Hyperlynx. AI agent: Lynx. Reuse the old logo. Domain comes later; use the Vercel URL until then. |
 | Architecture | Three services: Next.js web app, separate TypeScript API, Python AI service (plus a Python interview agent). |
@@ -205,7 +205,8 @@ Every table has row-level security. Main tables:
   score; scorecard; transcript; recording path; sharing flags),
   `interview_events` (proctoring).
 - **Email:** `email_preferences`, `email_log`, `newsletters`.
-- **Academy:** `programmes`, `enrolments`, `payments`, `contact_messages`.
+- **Academy:** `programmes`, `sources`, `customer_lists`, `enrolments`,
+  `intakes`, `deliverables`, `resources`, `payments`, `contact_messages`.
 - **Operations:** `ai_calls`.
 
 ## Status
@@ -219,9 +220,9 @@ Every table has row-level security. Main tables:
 | 4 | Recruiter onboarding, jobs and applications | 1, 3 | Done |
 | 5 | AI interviews (voice, video, proctoring) | 2, 4 | Built; the live test waits for the Gemini key (KL-36) |
 | 6 | Recruiter candidate search | 4, 5 | Done (#103, #104, #106) |
-| 7 | Lynx assistant | 2, 3 | 7.1 done (#108), 7.2 done (#109), 7.3 done (#110); 7.4 in review (#112) |
-| 8 | Emails: job alerts and newsletter | 3 | Approved |
-| 9 | Hyperlynx Academy migration | 1 | Approved |
+| 7 | Lynx assistant | 2, 3 | Done (#108 to #112) |
+| 8 | Emails: job alerts and newsletter | 3 | Built (#115, #122 to #124); sending waits for the domain |
+| 9 | Hyperlynx Academy: the Core Program | 2, 5, 8 | New plan (2027-01-02, ADR 0017) |
 | 10 | Demo readiness and hardening | all | Approved |
 
 After Phase 1, teammates can work in parallel on phases whose dependencies
@@ -392,24 +393,37 @@ Decisions: [ADR 0016](decisions/0016-emails.md) (the owner's answers,
 | Chunk | Branch | What | Status |
 |---|---|---|---|
 | 8.1 | `feat/p8-email-infra` | Resend + React Email templates in the design language (`packages/emails`). Event emails for candidates, recruiters and admins. Unsubscribe links and preferences. A queue that is also the send log, with an admin page (previews, test emails). Login emails and confirming an address, switched on once the domain is verified. | Done (#115) |
-| 8.2 | `feat/p8-job-alerts` | Every 2 days at 09:00 India time: up to 5 new top matches since the last alert; skipped when there is nothing new. Sent by Vercel's daily cron (GitHub Actions retries). | In review |
-| 8.3 | `feat/p8-newsletter` | Tuesdays at 09:00 India time, written by AI for each candidate: their best new jobs, one CV or interview tip based on their gaps, and the owner's platform note. No visa news. Sent automatically; the admin page shows samples. Evals. | In review |
+| 8.2 | `feat/p8-job-alerts` | Every 2 days at 09:00 India time: up to 5 new top matches since the last alert; skipped when there is nothing new. Sent by Vercel's daily cron (GitHub Actions retries). | Done (#123) |
+| 8.3 | `feat/p8-newsletter` | Tuesdays at 09:00 India time, written by AI for each candidate: their best new jobs, one CV or interview tip based on their gaps, and the owner's platform note. No visa news. Sent automatically; the admin page shows samples. Evals. | Done (#124) |
 
 **Done when:** alerts and newsletters go out on schedule. Until the domain is
 verified, they can only be delivered to the owner's own address.
 
-## Phase 9: Hyperlynx Academy migration
+## Phase 9: Hyperlynx Academy: the Core Program
 
-**Goal:** everything the old Academy site did now lives on Hyperlynx.
+**Goal:** a customer goes through the whole Core Program on the website, and the
+team only checks and approves.
 
-| Chunk | Branch | What |
-|---|---|---|
-| 9.1 | `feat/p9-public-site` | Public pages from the prototype's content in the new design: home (hero, countries, who it's for, stories), about and founder, recruiter landing, contact form (saved and emailed), privacy policy, terms, cookie notice, basic SEO. |
-| 9.2 | `feat/p9-programmes` | The four programmes (Dubai Handholding, Dubai Career Launchpad Essentials and Accelerator, Europe Launchpad) with detail pages and INR fees; Topmate booking links. |
-| 9.3 | `feat/p9-payments` | Razorpay checkout, verified webhooks, enrolment records, receipts, admin enrolments view. Protected area. |
+Decisions: [ADR 0017](decisions/0017-core-program.md) (the owner's answers,
+2027-01-02). The order puts customers of partner companies first, because they
+exist today; paying on the website comes after.
 
-**Done when:** a visitor can read about Hyperlynx, enrol in a programme and
-pay in Razorpay test mode.
+| Chunk | Branch | What | Status |
+|---|---|---|---|
+| 9.1 | `feat/p9-paid-ai` | The paid Google key for everything that sees customer data. Embeddings move into `models.yaml` and to Google's model (same vector size), and everything is embedded again, which repairs matching (KL-92). Evals before and after. Prices filled in, so that the admin page shows the cost. Protected area. | Done (2027-01-02, #129) |
+| 9.2 | `feat/p9-customers` | Programmes, sources, enrolments. Partner lists: the shared Google Sheet every hour, or an Excel or CSV upload with column matching; duplicates and bad rows are shown, never guessed. Personal links. Admin page with every customer, their source and their stage. Short links per social channel. Protected area. | Done (2027-01-02, #130); a sheet is read through its open link until the service account exists (KL-99) |
+| 9.3 | `feat/p9-intake` | The intake form in the website, repaired and saved as people go. CV and LinkedIn PDF upload. Lynx reads them, fills in what it can and asks in writing for what is missing. The 14-day clock with pauses. Three separate consents. | Done (2027-01-02); customers are told about our questions by hand until emails work (KL-100) |
+| 9.4 | `feat/p9-results` | AI drafts the 3 CVs, the LinkedIn document and the roadmap overnight, then checks every fact against the person's own data. Evals with made-up people. | |
+| 9.5 | `feat/p9-review` | The approval queue: team member, then final approver. Edit, send back, approve. Due dates and warnings. Release on the delivery date. One round of corrections. | |
+| 9.6 | `feat/p9-member-area` | The customer's page: where things stand, the delivery date, results to read and download, the starter pack (private files, versioned), group session and community. Access for 3 months. | |
+| 9.7 | `feat/p9-free-and-paid` | What free accounts can and can't do, checked in the API: no AI editing of CVs, practice interviews as an add-on; an interview that a recruiter requires stays free. | |
+| 9.8 | `feat/p9-payments` | Razorpay in test mode for Core and the interview add-on: checkout, verified webhooks, receipts, refunds, editable prices, discount codes, and the source of each sale. Protected area. | |
+| 9.9 | `feat/p9-public-site` | The Core Dubai page, about and founder, recruiter page, contact form, privacy policy, terms, refunds, cookie notice, basic SEO. Only claims we can prove. | |
+| 9.10 | `chore/p9-go-live` | Paid hosting and database plans, limits on the public API, backups, the legal check, then a pilot with about five real customers before the rest are invited. | |
+
+**Done when:** a partner's customer opens their personal link, fills in the form
+and receives checked results on the promised date, without an email to or from
+the team; and a visitor can buy Core in Razorpay's test mode.
 
 ## Phase 10: Demo readiness and hardening
 
@@ -469,7 +483,7 @@ Current workarounds and deferred items are tracked in
 | Phase 3 | Inngest account. Free API keys for Adzuna, Jooble, Careerjet and Reed. |
 | Phase 5 | LiveKit Cloud account and `lk cloud auth`. Optionally an Anam or Tavus key for the avatar. |
 | Phase 8 | Resend account; later, the domain's DNS records for email. |
-| Phase 9 | Razorpay test keys. Content: founder bio, stories and testimonials, programme details if they changed. |
+| Phase 9 | 9.1: the paid Google key, set by the owner, with a spending limit. 9.2: a partner's sheet shared with the service account. 9.5: who checks and who gives the final approval. 9.6: the final documents of the starter pack. 9.8: Razorpay test keys; later the seller's legal details and live keys. 9.9: founder text and photo. 9.10: Vercel Pro and Supabase Pro. |
 | Before the demo | Vercel Pro and Supabase Pro for production; a paid AI key; the domain. |
 
 ## Expected costs (check current prices; these are approximate)
@@ -493,8 +507,8 @@ Current workarounds and deferred items are tracked in
    ranked like every other job; among unranked jobs they come first; the tag
    and an "Affiliated only" filter.
 3. **Recording retention.** Assumed: 180 days, then deleted.
-4. **Programmes and prices.** Assumed: the four programmes and fees from the
-   prototype stay the same.
+4. **Programmes and prices.** Answered (owner, 2027-01-02, ADR 0017): one Core
+   Program, Dubai first; admins set the price.
 5. **Old Academy sign-ups** (the SIGNUP tab of the Google Sheet). Assumed: not
    migrated as accounts; can be imported later as leads.
 6. **GitHub account `sujaan-web`**: answered. It belongs to the owner; both

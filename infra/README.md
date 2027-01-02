@@ -37,15 +37,15 @@ DNS), so new DNS records (e.g. for email sending) are added there.
 |---|---|---|---|
 | `lynx-web`, `lynx-api` | `ENABLE_EXPERIMENTAL_COREPACK=1` | all | lets Vercel use pnpm 12 from `packageManager` |
 | `lynx-api`, `lynx-ai` | `AI_SERVICE_TOKEN` | production, preview (different values) | shared secret for API → AI calls |
-| `lynx-ai` | `NVIDIA_API_KEY` | production, preview | NVIDIA NIM, the primary AI provider (MiniMax M3.1 Flash); test data only (AI-02) |
-| `lynx-ai` | `GOOGLE_API_KEY` | production, preview | Gemini, fallback models (policy AI-02: test data only for now) |
+| `lynx-ai` | `GOOGLE_API_KEY` | production, preview | the paid Google key, for every AI task (see AI provider below) |
 | `lynx-api` | `SUPABASE_URL` | production (lynx-prod), preview (lynx-staging) | Supabase project URL |
 | `lynx-api` | `SUPABASE_SECRET_KEY` | production, preview (per project) | server-only; bypasses row-level security |
 | `lynx-api` | `SUPABASE_PUBLISHABLE_KEY` | production, preview (per project) | for queries made as the signed-in user (CVs and other candidate data) |
 | `lynx-api` | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | production, preview (same LiveKit project) | interviews (Phase 5): dispatching the agent and candidate tokens; without them starting an interview answers 503 |
 | `lynx-api` | `CRON_SECRET` | production | at least 16 random characters; Vercel sends it to the daily Cron job (`apps/api/vercel.json`, `GET /cron/recordings`) that deletes interview recordings after 30 days (5.5). Without it the job answers 503 and nothing is deleted. Vercel runs Cron jobs on production only. The same goes for `GET /cron/emails` every morning (8.2). GitHub sends the same value to `POST /cron/emails` as the retry (8.1), so it is also a repository secret |
 | `lynx-api` | `RESEND_API_KEY` | production (and preview, to test there) | sends emails (8.1); without it nothing is sent |
-| `lynx-api` | `EMAIL_LINK_SECRET` | production, preview (different values) | at least 32 random characters; signs the turn-off links. Changing it breaks the links in emails already sent |
+| `lynx-api` | `EMAIL_LINK_SECRET` | production, preview (different values) | at least 32 random characters; signs the turn-off links in emails and customers' personal links (9.2). Changing it breaks the links already sent |
+| `lynx-api` | `GOOGLE_SHEETS_KEY` | production only | the JSON key file of the service account that reads partners' Google Sheets (see Customer lists below); without it customers come from uploaded files |
 | `lynx-api` | `EMAIL_ONLY_TO` | production, preview | comma-separated addresses that may get emails; without it nobody does. `*` (production, only once sign-ups confirm their address): everyone with a confirmed one |
 | `lynx-api` | `EMAIL_POSTAL_ADDRESS` | production, preview | the footer's postal address; job alerts and the newsletter need it (8.2, 8.3) |
 
@@ -81,10 +81,9 @@ the Supabase Management API (`scripts/ci/supabase-db-url.py`).
 Repository secrets it reads (set with `gh secret set NAME --repo
 Hyperlynx-ai/Lynx`, which prompts for the value): `SUPABASE_ACCESS_TOKEN`,
 `SUPABASE_PROD_DB_PASSWORD`, `SUPABASE_STAGING_DB_PASSWORD` (already set),
-`CURATED_SHEET_ID`, `REED_API_KEY`, `NVIDIA_API_KEY` (job and profile
-embeddings, AI re-ranking) and `GOOGLE_API_KEY` (fallback models). A missing
-source key only fails that source; without `NVIDIA_API_KEY` the embed and
-match steps are skipped.
+`CURATED_SHEET_ID`, `REED_API_KEY` and `GOOGLE_API_KEY` (embeddings and AI
+re-ranking). A missing source key only fails that source; without the AI key
+the embed, match and index steps are skipped.
 
 `GITHUB_DISPATCH_TOKEN` (Vercel, `lynx-api`, Production and Preview): a
 fine-grained personal access token with access to `Hyperlynx-ai/Lynx` only
@@ -115,7 +114,11 @@ production).
 
 Switching it on (owner, once):
 
-1. Create a free account at resend.com and add the domain `hyperlynx.ai`
+1. Create a free account at resend.com with a company address, not a person's
+   (while the domain isn't verified, Resend delivers only to that address, and
+   only from `onboarding@resend.dev`: to test like that, set
+   `EMAIL_FROM_SUPPORT` and `EMAIL_FROM_UPDATES` in `lynx-api` to it, and remove
+   both later). Add the domain `hyperlynx.ai`
    (region: Tokyo is the closest to India). If Resend says another account
    has it, choose to claim it.
 2. In Cloudflare → `hyperlynx.ai` → DNS, add the records Resend shows for
@@ -152,6 +155,43 @@ Switching it on (owner, once):
    stop production migrations.
 7. Once a new sign-up has to confirm its address, set `EMAIL_ONLY_TO` to `*` and
    redeploy: from then on everyone gets their emails.
+
+### Customer lists (Google Sheets, chunk 9.2, ADR 0017)
+
+Partner companies send their customers in a list. `/admin/customers/lists` takes
+a Google Sheet, which `.github/workflows/customers.yml` has read by calling
+`POST /cron/customers` (set to every hour; GitHub really runs it every few hours,
+KL-91), or an Excel or CSV file. Nothing about a customer is ever in a log.
+
+Without further setup the API reads a sheet that opens for **anyone with the
+link** (KL-99). Whoever has that link sees every customer's contact details, so
+never put it in this repository, an issue or a pull request, and move to the
+service account soon.
+
+With a **service account**, a Google identity without a person which can only
+read what is shared with it, the sheet stays private:
+
+1. In [Google Cloud](https://console.cloud.google.com/), in the project of the
+   Gemini key: "APIs & Services" > "Library" > **Google Sheets API** > "Enable".
+2. "IAM & Admin" > "Service accounts" > "Create service account", named
+   `lynx-sheets-reader`. Give it **no** roles.
+3. Open it > "Keys" > "Add key" > "Create new key" > **JSON**. A file is
+   downloaded. If Google says that creating keys is disabled, an organisation
+   policy forbids it (`iam.disableServiceAccountKeyCreation`): an organisation
+   admin can make an exception for this project.
+4. In Vercel, project `lynx-api`: add `GOOGLE_SHEETS_KEY` for **Production**,
+   sensitive, with the whole content of the file. Then delete the file, and
+   redeploy `lynx-api`. Real customers stay out of staging, so Preview has no key.
+5. `/admin/customers/lists` now shows the account's address. The sheet's owner
+   shares the sheet with it as a **viewer**; the sheet itself stays private.
+   (If the owner's organisation blocks sharing outside it, their admin has to
+   allow this address.)
+6. Add the partner under "Sources", then the sheet under "Partner lists". A sheet
+   that is already there keeps working: once it is shared with the account, set
+   its general access back to "Restricted".
+
+A personal link (`/join/…`) is signed with `EMAIL_LINK_SECRET`. Until the website
+can email customers, an admin downloads the links and sends them by hand.
 
 ### Vercel quirks (keep these or deployments break)
 
@@ -207,6 +247,26 @@ pnpm admin:set-role <email> <candidate|recruiter|admin> --env production --yes
 Hosted environments use the owner's Supabase CLI login (`pnpm supabase
 login`) to fetch the secret key; it is never printed or saved. The account
 must exist first (sign up on the site).
+
+## AI provider (Google, chunk 9.1)
+
+Every AI task and the embeddings use the owner's **paid** Google key
+(`GOOGLE_API_KEY`). On a paid key Google doesn't use what we send to improve
+its products; on a free one it may (policy AI-02). A key is paid when its
+project in Google AI Studio has billing switched on. Set a monthly spending
+limit there too.
+
+The key lives in four places: Vercel `lynx-ai` (production and preview, then
+redeploy), the repository secret (`gh secret set GOOGLE_API_KEY --repo
+Hyperlynx-ai/Lynx`), LiveKit (`lk agent update-secrets`) and
+`services/ai/.env.local` on a developer's computer.
+
+**Changing the model or provider:** edit `services/ai/config/models.yaml`, run
+`pnpm shared:sync`, run the evals of the tasks that changed, and give the new
+provider's key to `lynx-ai` and to the workflows that use it
+(`jobs-ingest.yml`, `newsletter.yml`). Changing the **embedding** model also
+needs its scale and a run of the "Jobs ingestion" workflow after the merge; the
+steps are in `models.yaml`.
 
 ## LiveKit Cloud (interviews, Phase 5, ADR 0013)
 

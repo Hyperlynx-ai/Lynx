@@ -1,11 +1,13 @@
 """Matching: profile building, scoring signals, labels, re-rank input (no network)."""
 
 import json
+import os
 from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
 
+from lynx_ai.embeddings import embedding_settings
 from lynx_ai.jobs import embed, matching
 from lynx_ai.jobs.matching import Profile, profile_from_rows, score_job
 
@@ -37,7 +39,7 @@ def job(**overrides):
         "seniority": "entry",
         "employment_type": "full_time",
         "description": "You will write SQL and build Tableau dashboards.",
-        "similarity": 0.5,
+        "similarity": 0.68,
         "posted_at": NOW - timedelta(days=2),
     }
     return {**base, **overrides}
@@ -101,6 +103,11 @@ def test_rerank_input_numbers_jobs_and_fences_data() -> None:
     )
 
 
+def vectors(*values: float) -> dict:
+    """Google's answer: one vector per text."""
+    return {"embeddings": [{"values": [value] * 768} for value in values]}
+
+
 def test_embeddings_request_and_retry(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(embed.time, "sleep", lambda s: None)
     calls = []
@@ -109,20 +116,14 @@ def test_embeddings_request_and_retry(monkeypatch: pytest.MonkeyPatch) -> None:
         calls.append(request)
         if len(calls) == 1:
             return httpx.Response(429)
-        body = request.read().decode()
-        assert '"dimensions":768' in body.replace(
-            " ", ""
-        ) and '"input_type":"query"' in body.replace(" ", "")
-        return httpx.Response(
-            200, json={"data": [{"index": 1, "embedding": [0.2]}, {"index": 0, "embedding": [0.1]}]}
-        )
+        return httpx.Response(200, json=vectors(0.1, 0.2))
 
     http = httpx.Client(transport=httpx.MockTransport(handler))
-    assert embed.embed(["a", "b"], "query", http, api_key="test") == [[0.1], [0.2]]
+    assert embed.embed(["a", "b"], "query", http, api_key="test") == [[0.1] * 768, [0.2] * 768]
     assert len(calls) == 2
+    assert calls[1].headers["x-goog-api-key"] == "test" and "test" not in str(calls[1].url)
     assert embed.to_pgvector([0.5, -0.25]) == "[0.5,-0.25]"
-    with pytest.raises(embed.EmbeddingError, match="NVIDIA_API_KEY"):
-        monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
+    with pytest.raises(embed.EmbeddingError, match="GOOGLE_API_KEY"):
         embed.embed(["a"], "passage", http, api_key=None)
 
 
@@ -161,17 +162,17 @@ def test_one_timeout_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
         calls.append(1)
         if len(calls) == 1:
             raise httpx.ReadTimeout("slow", request=request)
-        return httpx.Response(200, json={"data": [{"index": 0, "embedding": [0.1]}]})
+        return httpx.Response(200, json=vectors(0.1))
 
     http = httpx.Client(transport=httpx.MockTransport(handler))
-    assert embed.embed(["a"], "query", http, api_key="test") == [[0.1]]
+    assert embed.embed(["a"], "query", http, api_key="test") == [[0.1] * 768]
 
 
 def test_an_outage_stops_the_batch_instead_of_going_job_by_job(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(embed.time, "sleep", lambda s: None)
-    monkeypatch.setenv("NVIDIA_API_KEY", "test")
+    monkeypatch.setenv("GOOGLE_API_KEY", "test")
     calls: list[int] = []
     with pytest.raises(embed.EmbeddingUnavailable):
         embed._embed_batch([job(id=str(i)) for i in range(50)], outage("degraded", calls))
@@ -180,15 +181,73 @@ def test_an_outage_stops_the_batch_instead_of_going_job_by_job(
 
 def test_a_rejected_job_is_skipped_and_the_others_kept(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(embed.time, "sleep", lambda s: None)
-    monkeypatch.setenv("NVIDIA_API_KEY", "test")
+    monkeypatch.setenv("GOOGLE_API_KEY", "test")
 
     def handler(request: httpx.Request) -> httpx.Response:
-        texts = json.loads(request.read())["input"]
-        if any("Unreadable" in t for t in texts):
+        asked = json.loads(request.read())["requests"]
+        texts = [r["content"]["parts"][0]["text"] for r in asked]
+        if any(t.startswith("title: Unreadable") for t in texts):
             return httpx.Response(400, json={"detail": "bad input"})
-        data = [{"index": i, "embedding": [0.1]} for i in range(len(texts))]
-        return httpx.Response(200, json={"data": data})
+        return httpx.Response(200, json=vectors(*[0.1] * len(texts)))
 
     http = httpx.Client(transport=httpx.MockTransport(handler))
     batch = [job(id="a"), job(id="b", title="Unreadable"), job(id="c")]
     assert [row["id"] for row, _ in embed._embed_batch(batch, http)] == ["a", "c"]
+
+
+@pytest.mark.skipif(
+    os.environ.get("RUN_DB_TESTS") != "1",
+    reason="opt-in: start the local database (pnpm db:start), then set RUN_DB_TESTS=1",
+)
+def test_a_new_model_embeds_old_jobs_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    """9.1: jobs of another model are embedded again, and not matched until then."""
+    from sqlalchemy import text
+
+    from lynx_ai.db import get_engine
+
+    get_engine.cache_clear()
+    engine = get_engine()
+    model = embedding_settings().model
+    old = "[" + ",".join(["0.01"] * 768) + "]"
+    asked: list[str | None] = []
+
+    def fake(texts, _type, _http=None, _key=None, titles=None):
+        asked.extend(titles or [])
+        return [[0.02] * 768 for _ in texts]
+
+    def models() -> dict[str, str | None]:
+        with engine.connect() as conn:
+            found = conn.execute(
+                text(
+                    "select external_id, embedding_model from public.jobs"
+                    " where external_id like 'model-test-%'"
+                )
+            )
+            return {row[0]: row[1] for row in found}
+
+    def matched() -> set[str]:
+        profile = Profile(user_id="x", countries=["ZZ"])
+        return {j["title"] for j in matching.Matcher(engine).nearest_jobs(profile, old)}
+
+    try:
+        with engine.begin() as conn:
+            for name, made_by in (("old", None), ("other", "google:other"), ("new", model)):
+                conn.execute(
+                    text(
+                        "insert into public.jobs (source_id, external_id, url, title, dedupe_key,"
+                        " country, first_seen_at, embedding, embedding_model) values ('hyperlynx',"
+                        " :id, '/x', :id, :id, 'ZZ', now() + interval '1 day',"
+                        " cast(:e as extensions.halfvec), :model)"
+                    ),
+                    {"id": f"model-test-{name}", "e": old, "model": made_by},
+                )
+        assert matched() == {"model-test-new"}
+        monkeypatch.setattr(embed, "embed", fake)
+        monkeypatch.setattr(embed.time, "sleep", lambda s: None)
+        assert embed.embed_jobs(engine, limit=2) == 2  # newest first: ours
+        assert sorted(asked, key=str) == ["model-test-old", "model-test-other"]
+        assert set(models().values()) == {model}
+        assert matched() == {"model-test-old", "model-test-other", "model-test-new"}
+    finally:
+        with engine.begin() as conn:
+            conn.execute(text("delete from public.jobs where external_id like 'model-test-%'"))

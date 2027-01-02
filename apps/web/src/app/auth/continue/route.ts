@@ -4,6 +4,7 @@ import { apiFetchAsUser } from "@/lib/api/server"
 import { safeNext } from "@/lib/auth/redirect"
 import { isAppRole, ROLE_HOME, ROLE_LOGIN, type AppRole } from "@/lib/auth/roles"
 import { getSessionUser } from "@/lib/auth/session"
+import { CAME_FROM_COOKIE } from "@/lib/customers/came-from"
 import { createClient } from "@/lib/supabase/server"
 
 /**
@@ -59,5 +60,17 @@ export async function GET(request: NextRequest) {
   const next = safeNext(searchParams.get("next"), home)
   // Only follow ?next= inside the user's own area (or public pages).
   const target = next.startsWith(home) || !/^\/(app|recruiter|admin)(\/|$)/.test(next) ? next : home
-  return go(target)
+  const response = go(target)
+  // The channel whose short link brought them (9.2), kept with the account now.
+  const cameFrom = role === "candidate" ? request.cookies.get(CAME_FROM_COOKIE)?.value : undefined
+  if (cameFrom) {
+    const saved = await apiFetchAsUser("/me/source", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug: cameFrom }),
+      signal: AbortSignal.timeout(3000),
+    }).catch(() => null)
+    if (saved && saved.status < 500) response.cookies.delete(CAME_FROM_COOKIE)
+  }
+  return response
 }

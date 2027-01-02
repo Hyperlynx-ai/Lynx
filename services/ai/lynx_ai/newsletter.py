@@ -255,7 +255,7 @@ class Written:
 
 async def write_issue(source: Source) -> Written:
     """The opening and the tip of one issue, checked, with one more try."""
-    agent, given = make_agent(TASK, Draft, think_briefly=True), newsletter_input(source)
+    agent, given = make_agent(TASK, Draft), newsletter_input(source)
     written = Written()
     request = given
     for _ in range(2):

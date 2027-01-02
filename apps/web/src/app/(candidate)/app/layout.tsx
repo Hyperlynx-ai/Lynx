@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/app-shell"
 import { LynxLauncher } from "@/components/lynx/lynx-launcher"
 import { requireRole } from "@/lib/auth/require-role"
+import { getMemberships } from "@/lib/customers/api"
 
 const nav = [
   { href: "/app", label: "Home" },
@@ -14,12 +15,18 @@ const nav = [
 
 /** Candidate area: only signed-in candidates get past this layout. */
 export default async function CandidateLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireRole("candidate", "/app")
+  const [user, memberships] = await Promise.all([
+    requireRole("candidate", "/app"),
+    getMemberships(),
+  ])
+  const [home, ...rest] = nav
+  const program = { href: "/app/program", label: "Core Program" }
   return (
     <AppShell
       area="candidate"
       homeHref="/app"
-      nav={nav}
+      // Only customers have a programme to see.
+      nav={memberships.length ? [home!, program, ...rest] : nav}
       notificationsHref="/app/notifications"
       user={{ name: user.fullName ?? "", email: user.email }}
     >

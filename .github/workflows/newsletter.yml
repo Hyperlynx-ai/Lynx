@@ -7,8 +7,8 @@
 # there are several runs. One that has nothing left to write ends at once.
 #
 # Repository secrets: SUPABASE_ACCESS_TOKEN, SUPABASE_PROD_DB_PASSWORD,
-#   SUPABASE_STAGING_DB_PASSWORD, NVIDIA_API_KEY and GOOGLE_API_KEY (fallback
-#   models). Variables: SUPABASE_PROD_PROJECT_REF, SUPABASE_STAGING_PROJECT_REF.
+#   SUPABASE_STAGING_DB_PASSWORD and GOOGLE_API_KEY (the paid key, policy AI-02).
+#   Variables: SUPABASE_PROD_PROJECT_REF, SUPABASE_STAGING_PROJECT_REF.
 name: Newsletter
 
 on:
@@ -57,6 +57,5 @@ jobs:
       - name: Write this week's issues
         working-directory: services/ai
         env:
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
         run: uv run --no-dev python -m lynx_ai.newsletter --minutes 25

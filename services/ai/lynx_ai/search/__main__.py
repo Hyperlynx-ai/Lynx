@@ -4,14 +4,15 @@
     python -m lynx_ai.search index --all        # every visible candidate, and delete
                                                 # searches over 30 days old (daily)
 
-Needs DATABASE_URL and NVIDIA_API_KEY. Prints counts only (workflow logs are public).
+Needs DATABASE_URL and the embedding provider's key (config/models.yaml).
+Prints counts only (workflow logs are public).
 """
 
 import argparse
-import os
 import sys
 
 from ..db import get_engine
+from ..embeddings import embedding_key, key_name
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -29,9 +30,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.all:
         deleted = CandidateIndexer(get_engine()).forget_old_searches()
         print(f"Deleted {deleted} recruiter searches over 30 days old.")
-    if not os.environ.get("NVIDIA_API_KEY"):
+    if not embedding_key():
         # Not set up yet (repository secret): skip rather than fail the workflow.
-        print("Skipped index: NVIDIA_API_KEY is not set.")
+        print(f"Skipped index: {key_name()} is not set.")
         return 0
     indexer = CandidateIndexer(get_engine())
     s = indexer.run(requested_only=args.requested, budget_s=args.minutes * 60)

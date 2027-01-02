@@ -83,7 +83,7 @@ stay active). Expired jobs are deleted 30 days later (space, KL-06).
 
 **Matching (3.7):** everything runs in the jobs workflow (Python, as the
 database owner); the deployed services only read `job_matches`.
-- Embeddings: NVIDIA `nemotron-3.5-embed-1b` (multilingual), 768
+- Embeddings (since 2027-01 Google's `gemini-embedding-2`, chunk 9.1): NVIDIA `nemotron-3.5-embed-1b` (multilingual), 768
   dimensions, stored as `halfvec(768)` (half the space; about 1.5 KB a
   job). Jobs are embedded after each ingestion (`embed`), newest first,
   within a time budget; candidate profiles (onboarding answers, matching

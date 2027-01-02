@@ -1,3 +1,5 @@
+import { cn } from "@lynx/ui/lib/utils"
+
 import { BrandLink } from "@/components/brand-link"
 import { AppNavLink } from "@/components/app-nav-link"
 import { NotificationBell } from "@/components/notifications/notification-bell"
@@ -35,7 +37,7 @@ export function AppShell({
           <BrandLink href={homeHref} tag={area} />
           <nav
             aria-label={`${area} navigation`}
-            className="order-3 -mx-6 flex w-[calc(100%+3rem)] [scrollbar-width:none] gap-gap-md overflow-x-auto px-6 whitespace-nowrap md:order-none md:mx-0 md:w-auto md:overflow-visible md:px-0"
+            className="order-3 -mx-6 flex w-[calc(100%+3rem)] [scrollbar-width:none] gap-gap-md overflow-x-auto px-6 whitespace-nowrap md:mx-0 md:w-full md:px-0 xl:order-none xl:w-auto xl:overflow-visible"
           >
             {nav.map((item) => (
               <AppNavLink key={item.href} href={item.href} exact={item.href === homeHref}>
@@ -46,7 +48,11 @@ export function AppShell({
           <div className="flex items-center gap-gap-sm md:gap-gap-md">
             {notificationsHref ? <NotificationBell href={notificationsHref} /> : null}
             <span
-              className="hidden max-w-60 truncate text-small text-text-secondary sm:inline"
+              className={cn(
+                "hidden max-w-60 truncate text-small text-text-secondary sm:inline",
+                // A long menu needs the room to stay on one line.
+                nav.length > 7 && "xl:hidden 2xl:inline"
+              )}
               title={user.email}
             >
               {user.name || user.email}

@@ -16,7 +16,8 @@ test.describe("candidate CV", () => {
 
     await page.goto("/app/cv")
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Your CV")
-    await expect(page.getByText("Demo: please use the sample CV")).toBeVisible()
+    // Customers upload their own CV: the demo is over (KL-05).
+    await expect(page.getByText("Demo: please use the sample CV")).toHaveCount(0)
 
     const sample = await page.request.get("/samples/hyperlynx-sample-cv.pdf")
     expect(sample.ok()).toBe(true)

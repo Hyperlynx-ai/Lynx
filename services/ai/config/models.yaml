@@ -14,126 +14,140 @@
 #   LYNX_MODEL_<TASK>="primary-model,fallback-1,fallback-2"
 
 tasks:
-  # Primary: MiniMax M3.1 Flash on NVIDIA NIM (cv_parse sample: score 1.0 in
-  # 9 s). Then GLM 5.3 Flash (NIM), then Gemini. The free Gemini key allows
-  # only 20 requests a day per model and is often overloaded (KL-17, KL-20).
+  # Everything runs on the owner's paid Google key (GOOGLE_API_KEY) since chunk
+  # 9.1 (ADR 0017): customer data never goes to a free tier (AI-02).
+  #
+  # Two kinds of task:
+  # - writing, reading CVs and facts, interviews and the chat: Gemini 3.8 Flash,
+  #   then Gemini Helium (same price), then Flash-Lite;
+  # - sorting jobs and candidates, often and for everyone: Gemini 3.5 Flash-Lite,
+  #   a fifth of the input price and a third of the output price.
+  #
   # timeout_s: a model slower than this is abandoned for the next one.
-  # "compat:" models get a PDF's text, not the file (scanned PDFs: KL-22).
+  # thinking: how long a model may think before it answers (minimal, low,
+  #   medium, high). Thinking is billed as output. Left out: the model's default.
+  # Google reads PDFs as files, scanned ones too; "compat:" models get the text.
 
   # Smoke test of the AI chain (POST /v1/ping).
   ping:
-    model: compat:nvidia/minimaxai/minimax-m3.1-flash
+    model: google:gemini-3.5-flash-lite
     timeout_s: 15
     fallbacks:
-      - compat:nvidia/z-ai/glm-5.3-flash
-      - google:gemini-3.6-flash
-      - google:gemini-3.5-flash-lite
+      - google:gemini-3.8-flash
 
   # CV file -> structured CV (POST /v1/cv/parse).
   cv_parse:
-    model: compat:nvidia/minimaxai/minimax-m3.1-flash
+    model: google:gemini-3.8-flash
     timeout_s: 45
+    thinking: low
     fallbacks:
-      - compat:nvidia/z-ai/glm-5.3-flash
-      - google:gemini-3.6-flash
+      - google:gemini-helium
       - google:gemini-3.5-flash-lite
 
   # One CV section + instruction -> edited section (POST /v1/cv/edit).
   cv_edit:
-    model: compat:nvidia/minimaxai/minimax-m3.1-flash
+    model: google:gemini-3.8-flash
     timeout_s: 30
+    thinking: low
     fallbacks:
-      - compat:nvidia/z-ai/glm-5.3-flash
-      - google:gemini-3.6-flash
+      - google:gemini-helium
       - google:gemini-3.5-flash-lite
 
   # Free text from "Tell Lynx more" -> facts (POST /v1/facts/extract).
+  # On the eval Flash-Lite missed a fact and mislabelled another (0.92, before
+  # 0.98), and the CVs and roadmaps are built on these.
   facts_extract:
-    model: compat:nvidia/minimaxai/minimax-m3.1-flash
+    model: google:gemini-3.8-flash
     timeout_s: 25
+    thinking: low
     fallbacks:
-      - compat:nvidia/z-ai/glm-5.3-flash
-      - google:gemini-3.6-flash
+      - google:gemini-helium
+      - google:gemini-3.5-flash-lite
+
+  # A Core customer's CV, LinkedIn profile and three job postings -> their
+  # intake form filled in, and questions for what is missing (chunk 9.3,
+  # POST /v1/intake/read). Once per customer; they wait for it on the page.
+  intake_read:
+    model: google:gemini-3.8-flash
+    timeout_s: 60
+    thinking: low
+    fallbacks:
+      - google:gemini-helium
       - google:gemini-3.5-flash-lite
 
   # A recruiter's job details + notes -> a job description draft (chunk 4.2,
   # POST /v1/jobs/draft). No candidate data.
   job_draft:
-    model: compat:nvidia/minimaxai/minimax-m3.1-flash
+    model: google:gemini-3.8-flash
     timeout_s: 40
+    thinking: low
     fallbacks:
-      - compat:nvidia/z-ai/glm-5.3-flash
-      - google:gemini-3.6-flash
+      - google:gemini-helium
       - google:gemini-3.5-flash-lite
 
   # A candidate's top 30 jobs -> fit and a one-line reason (chunk 3.7).
-  # Runs in the jobs workflow (GitHub Actions), not behind an endpoint.
+  # Runs daily for every candidate in the jobs workflow (GitHub Actions), not
+  # behind an endpoint.
   job_rerank:
-    model: compat:nvidia/minimaxai/minimax-m3.1-flash
-    timeout_s: 120
+    model: google:gemini-3.5-flash-lite
+    timeout_s: 60
     fallbacks:
-      - compat:nvidia/z-ai/glm-5.3-flash
-      - google:gemini-3.6-flash
-      - google:gemini-3.5-flash-lite
+      - google:gemini-3.8-flash
 
   # A recruiter's top 20 search results -> fit and a one-line reason (chunk
   # 6.2, POST /v1/search/rerank). The search documents carry no names or
   # contact details. Runs after the first ranking is on screen: the recruiter
   # sees results at once and Lynx's order lands when this returns.
   candidate_rerank:
-    model: compat:nvidia/minimaxai/minimax-m3.1-flash
-    timeout_s: 120
+    model: google:gemini-3.5-flash-lite
+    timeout_s: 60
     fallbacks:
-      - google:gemini-3.6-flash
-      - google:gemini-3.5-flash-lite
+      - google:gemini-3.8-flash
 
   # The questions for one interview from the candidate's profile and CV
   # (chunk 5.3, POST /v1/interviews/plan). apps/api calls it once when Lynx
   # starts an interview, and the plan is needed about two minutes later; the
-  # agent stops waiting after 120 s and uses its own questions. Measured
-  # 2026-12-07 (one plan, about 650 output tokens): MiniMax ~52 s, Gemini
-  # Flash ~16 s; GLM 5.3 Flash didn't answer within 200 s, so it is left out.
+  # agent stops waiting after 120 s and uses its own questions.
   interview_plan:
-    model: compat:nvidia/minimaxai/minimax-m3.1-flash
-    timeout_s: 60
+    model: google:gemini-3.8-flash
+    timeout_s: 50
+    thinking: low
     fallbacks:
-      - google:gemini-3.6-flash
+      - google:gemini-helium
+      - google:gemini-3.5-flash-lite
 
   # Lynx's scorecard for one interview (chunk 5.4, POST /v1/interviews/score):
   # five skills of the track rated 1-5 with quotes, and coaching per question.
   # apps/api calls it when the candidate opens an ended interview, who waits on
-  # a "Scoring" screen; a scorecard is about 1,000 output tokens, so MiniMax
-  # gets 120 s before Gemini Flash takes over.
+  # a "Scoring" screen.
   interview_score:
-    model: compat:nvidia/minimaxai/minimax-m3.1-flash
-    timeout_s: 120
+    model: google:gemini-3.8-flash
+    timeout_s: 90
+    thinking: medium
     fallbacks:
-      - google:gemini-3.6-flash
+      - google:gemini-helium
+      - google:gemini-3.5-flash-lite
 
-  # Lynx's chat (chunk 7.1, ADR 0015, owner 2026-12-11), POST /v1/lynx/chat:
-  # a streamed reply to a candidate, with their profile and facts. GLM first:
-  # measured 2026-12-11 with a realistic context and a tool, GLM 5.3 Flash
-  # started answering in 2-5 s and MiniMax in 3-15 s, and MiniMax was
-  # rate-limited (429). A model that hasn't started within timeout_s, or
-  # stalls that long, is abandoned for the next one before any text is shown.
+  # Lynx's chat (chunk 7.1, ADR 0015), POST /v1/lynx/chat: a streamed reply to
+  # a candidate, with their profile and facts. A model that hasn't started
+  # within timeout_s, or stalls that long, is abandoned for the next one before
+  # any text is shown.
   lynx_chat:
-    model: compat:nvidia/z-ai/glm-5.3-flash
-    timeout_s: 30
+    model: google:gemini-3.8-flash
+    timeout_s: 20
+    thinking: low
     fallbacks:
-      - compat:nvidia/minimaxai/minimax-m3.1-flash
-      - google:gemini-3.6-flash
+      - google:gemini-helium
       - google:gemini-3.5-flash-lite
 
   # The opening and the tip of a candidate's weekly newsletter (chunk 8.3, ADR
-  # 0016): the models of lynx_chat (owner, 2026-12-12). Runs overnight in
-  # GitHub Actions (lynx_ai/newsletter.py), so each model gets more time: on
-  # 2026-12-27 GLM took 20-50 s for a draft, or didn't answer at all.
+  # 0016). Runs overnight in GitHub Actions (lynx_ai/newsletter.py).
   newsletter:
-    model: compat:nvidia/z-ai/glm-5.3-flash
-    timeout_s: 90
+    model: google:gemini-3.8-flash
+    timeout_s: 60
+    thinking: low
     fallbacks:
-      - compat:nvidia/minimaxai/minimax-m3.1-flash
-      - google:gemini-3.6-flash
+      - google:gemini-helium
       - google:gemini-3.5-flash-lite
 
   # Lynx's interviewer (Phase 5, ADR 0013). Read by services/interview-agent,
@@ -161,17 +175,47 @@ tasks:
     model: livekit:fishaudio/s3-pro
     voice: fa4c9eb3dccc4806b382b40d61c6b10a
 
+# The model that turns jobs, profiles, CVs and searches into vectors
+# (lynx_ai/embeddings.py). "google:<model>" or "compat:<provider>/<model>".
+#
+# dimensions: 768, the size of the database columns.
+# similarity: the model's own scale: how similar unrelated jobs are to a profile,
+#   and from where a job clearly suits someone. Measured on 75 real job ads on
+#   2027-01-02 (evals/embeddings.py --scale): unrelated ones had a median of 0.58,
+#   clearly suitable ones 0.67 to 0.70.
+#
+# To change it: set the model, run evals/embeddings.py with and without --scale,
+# set the scale, give the jobs workflow and lynx-ai the provider's key, merge, then start the
+# "Jobs ingestion" workflow. Vectors of different models can't be compared, so it
+# embeds every job, profile and CV again; until it is done, matches are thin and
+# recruiter search ranks badly.
+#
+# gemini-embedding-001 isn't supported: it is asked in another way, and it
+# shuts down in May 2028.
+embeddings:
+  model: google:gemini-embedding-2
+  dimensions: 768
+  similarity:
+    unrelated: 0.58
+    similar: 0.72
+
 # OpenAI-compatible endpoints, used as "compat:<name>/<model>".
 # Example (uncomment and set the key to use it):
 #   qwen:
 #     base_url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1
 #     api_key_env: QWEN_API_KEY
 providers:
-  # NVIDIA NIM (build.nvidia.com): OpenAI-compatible; key in NVIDIA_API_KEY.
+  # NVIDIA NIM (build.nvidia.com): free access, so synthetic data only (AI-02).
+  # Not used by any task since 9.1; kept for comparing models in the evals.
   nvidia:
     base_url: https://integrate.api.nvidia.com/v1
     api_key_env: NVIDIA_API_KEY
 
 # US dollars per million tokens, for cost estimates in ai_calls. Check the
-# provider's current price list when adding a model.
-prices: {}
+# provider's current price list when adding a model. Thinking counts as output.
+# Google, paid tier, checked 2027-01-02: https://ai.google.dev/gemini-api/docs/pricing
+prices:
+  google:gemini-3.8-flash: { input_per_mtok: 1.50, output_per_mtok: 7.50 }
+  google:gemini-helium: { input_per_mtok: 1.50, output_per_mtok: 7.50 }
+  google:gemini-3.5-flash-lite: { input_per_mtok: 0.30, output_per_mtok: 2.50 }
+  google:gemini-embedding-2: { input_per_mtok: 0.20, output_per_mtok: 0 }
