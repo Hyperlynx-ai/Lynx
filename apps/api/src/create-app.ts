@@ -82,6 +82,9 @@ import {
 } from "./modules/candidate-profiles/store.js"
 import { createSupabasePostingStore, type PostingStore } from "./modules/postings/store.js"
 import { healthRoutes } from "./modules/health/routes.js"
+import { adminIntakeRoutes } from "./modules/intake/admin-routes.js"
+import { intakeRoutes } from "./modules/intake/routes.js"
+import { createSupabaseIntakeStore, type IntakeStore } from "./modules/intake/store.js"
 import { candidateArea } from "./modules/lynx/candidate.js"
 import { recruiterArea } from "./modules/lynx/recruiter.js"
 import { lynxRoutes } from "./modules/lynx/routes.js"
@@ -149,6 +152,8 @@ export type AppDeps = {
   sendEmail?: SendEmail
   /** Customers of the Academy and partners' lists (admin client; routes check for an admin). */
   customerStore?: CustomerStore
+  /** Intake forms (admin client; routes pass the signed-in user or check for an admin). */
+  intakeStore?: IntakeStore
   /** Reads partners' Google Sheets. */
   sheets?: SheetsReader
 }
@@ -180,6 +185,7 @@ function defaultDeps(env: Env): AppDeps {
     emailStore: supabaseAdmin ? createSupabaseEmailStore(supabaseAdmin) : undefined,
     sendEmail: env.RESEND_API_KEY ? createResendSender(env.RESEND_API_KEY) : undefined,
     customerStore: supabaseAdmin ? createSupabaseCustomerStore(supabaseAdmin) : undefined,
+    intakeStore: supabaseAdmin ? createSupabaseIntakeStore(supabaseAdmin) : undefined,
     sheets: createSheetsReader(env.GOOGLE_SHEETS_KEY) ?? createOpenSheetsReader(),
     liveKit:
       env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET
@@ -249,6 +255,7 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     emailStore,
     sendEmail,
     customerStore,
+    intakeStore,
     sheets,
   } = deps ?? defaultDeps(env)
 
@@ -327,6 +334,7 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     lynxStore,
     emailStore,
     customerStore,
+    intakeStore,
   })
   await app.register(emailRoutes, {
     requireUser,
@@ -345,10 +353,13 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     linkSecret: env.EMAIL_LINK_SECRET,
     cronSecret: env.CRON_SECRET,
   })
+  await app.register(intakeRoutes, { requireUser, requireCandidate, intakeStore, aiClient })
+  await app.register(adminIntakeRoutes, { requireUser, requireAdmin, intakeStore, customerStore })
   await app.register(adminCustomerRoutes, {
     requireUser,
     requireAdmin,
     customerStore,
+    intakeStore,
     sheets,
     linkSecret: env.EMAIL_LINK_SECRET,
     webUrl: webUrl(env),

@@ -13,6 +13,8 @@ import {
   SourceKind,
   SourceSlug,
 } from "../../shared/customers.js"
+import { expectedDelivery, IntakeStage, stageOf } from "../../shared/intake.js"
+import type { IntakeStore } from "../intake/store.js"
 import { signCustomerLink } from "./links.js"
 import { readPhone, readRows } from "./rows.js"
 import { readSheetList } from "./service.js"
@@ -42,6 +44,14 @@ const Customer = z.object({
   linkSharedAt: z.string().nullable(),
   joinedAt: z.string().nullable(),
   addedAt: z.string(),
+  /** Their form, from the moment they start it. */
+  intake: z
+    .object({
+      stage: IntakeStage,
+      /** As it stands today; null until the form is sent. */
+      deliveryAt: z.string().nullable(),
+    })
+    .nullable(),
 })
 
 const Source = z.object({
@@ -102,6 +112,7 @@ type AdminCustomerRoutesOptions = {
   requireUser: preHandlerHookHandler
   requireAdmin: preHandlerHookHandler
   customerStore: CustomerStore | undefined
+  intakeStore: IntakeStore | undefined
   sheets: SheetsReader | undefined
   linkSecret: string | undefined
   webUrl: string
@@ -110,7 +121,7 @@ type AdminCustomerRoutesOptions = {
 /** The Hyperlynx team's customers, partner lists and sources (chunk 9.2). */
 export const adminCustomerRoutes: FastifyPluginAsyncZod<AdminCustomerRoutesOptions> = async (
   app,
-  { requireUser, requireAdmin, customerStore: store, sheets, linkSecret, webUrl }
+  { requireUser, requireAdmin, customerStore: store, intakeStore, sheets, linkSecret, webUrl }
 ) => {
   const preHandler = [requireUser, requireAdmin]
   const doc = { tags: ["admin"], security: [{ bearer: [] }] }
@@ -149,6 +160,14 @@ export const adminCustomerRoutes: FastifyPluginAsyncZod<AdminCustomerRoutesOptio
     linkSharedAt: row.link_shared_at,
     joinedAt: row.joined_at,
     addedAt: row.created_at,
+    intake: row.intake && {
+      stage: stageOf({ status: row.intake.status, pausedAt: row.intake.paused_at }),
+      deliveryAt:
+        expectedDelivery({
+          dueAt: row.intake.due_at,
+          pausedAt: row.intake.paused_at,
+        })?.toISOString() ?? null,
+    },
   })
 
   app.get(
@@ -255,6 +274,8 @@ export const adminCustomerRoutes: FastifyPluginAsyncZod<AdminCustomerRoutesOptio
       if (!store) return reply.code(503).send(unavailable)
       const { id, action } = request.params
       const row = await store.customer(id)
+      // Erasing a customer deletes their form; the file it points to goes with it.
+      const profile = action === "erase" ? (await intakeStore?.get(id))?.linkedin_path : null
       const done =
         row &&
         (await {
@@ -265,6 +286,7 @@ export const adminCustomerRoutes: FastifyPluginAsyncZod<AdminCustomerRoutesOptio
         }[action]())
       const after = done ? await store.customer(id) : null
       if (!after) return reply.code(404).send({ error: "not_found" })
+      if (profile) await intakeStore!.removeFile(profile)
       return { customer: toCustomer(after) }
     }
   )

@@ -314,11 +314,23 @@ export function applyReading(
 }
 
 /** Where a customer stands, for them and for the team. */
-export type IntakeStage = "form" | "waiting" | "working"
+export const IntakeStage = z.enum(["form", "waiting", "working"])
+export type IntakeStage = z.infer<typeof IntakeStage>
 
-export function stageOf(intake: { status: "draft" | "submitted"; openQuestions: number }) {
-  if (intake.status === "draft") return "form" as const
-  return intake.openQuestions > 0 ? ("waiting" as const) : ("working" as const)
+/** What the team's pages call each stage. */
+export const INTAKE_STAGES: Record<IntakeStage, string> = {
+  form: "Filling in the form",
+  waiting: "Waiting for an answer",
+  working: "In progress",
+}
+
+/** The database stops the clock exactly while a question is open. */
+export function stageOf(intake: {
+  status: "draft" | "submitted"
+  pausedAt: string | null
+}): IntakeStage {
+  if (intake.status === "draft") return "form"
+  return intake.pausedAt ? "waiting" : "working"
 }
 
 /** The delivery date as it stands now: while we wait, it moves with every day. */

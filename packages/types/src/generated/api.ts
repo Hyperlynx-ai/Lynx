@@ -2868,6 +2868,7 @@ export interface paths {
                                 tips: unknown[];
                             };
                             programmes: unknown[];
+                            intakeForms: unknown[];
                             cameFrom: string | null;
                         };
                     };
@@ -3949,6 +3950,2186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/programmes/{programme}/intake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in customer's intake form; null until they start it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    programme: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            intake: {
+                                /** @enum {string} */
+                                stage: "form" | "waiting" | "working";
+                                answers: {
+                                    about: {
+                                        passportName: string;
+                                        nationality: string;
+                                        phone: string;
+                                        city: string;
+                                        linkedinUrl: string;
+                                        /** @enum {string|null} */
+                                        uaeStatus: "none" | "employment" | "dependent" | "visit" | "long_term" | "other" | null;
+                                        experienceYears: number | null;
+                                        noticeDays: number | null;
+                                        /** @enum {string|null} */
+                                        weeklyHours: "under_3" | "3_to_5" | "5_to_10" | "over_10" | null;
+                                        notes: string;
+                                    };
+                                    targets: {
+                                        title: string;
+                                        company: string;
+                                        link: string;
+                                        posting: string;
+                                        fit: string;
+                                    }[];
+                                    mainTarget: number;
+                                    goals: {
+                                        /** @enum {string|null} */
+                                        startWithin: "3_months" | "6_months" | "12_months" | "exploring" | null;
+                                        targetPackage: string;
+                                        currentPackage: string;
+                                        applications: number | null;
+                                        replies: number | null;
+                                        interviews: number | null;
+                                    };
+                                    jobs: {
+                                        key: string;
+                                        title: string;
+                                        company: string;
+                                        location: string;
+                                        start: string;
+                                        end: string;
+                                        scope: string;
+                                        team: string;
+                                        tools: string;
+                                        results: string;
+                                    }[];
+                                    questions: {
+                                        id: string;
+                                        question: string;
+                                        why: string;
+                                        answer: string;
+                                        skipped: boolean;
+                                    }[];
+                                };
+                                missing: {
+                                    /** @enum {string} */
+                                    step: "documents" | "about" | "targets" | "jobs" | "questions" | "send";
+                                    field: string;
+                                    text: string;
+                                }[];
+                                cv: {
+                                    id: string;
+                                    fileName: string;
+                                } | null;
+                                linkedin: {
+                                    fileName: string;
+                                    looksRight: boolean;
+                                } | null;
+                                toRead: boolean;
+                                mayContact: boolean;
+                                submittedAt: string | null;
+                                deliveryAt: string | null;
+                                questions: {
+                                    id: string;
+                                    question: string;
+                                    askedAt: string;
+                                    answer: string | null;
+                                    answeredAt: string | null;
+                                }[];
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            missing?: {
+                                /** @enum {string} */
+                                step: "documents" | "about" | "targets" | "jobs" | "questions" | "send";
+                                field: string;
+                                text: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Starts the form with the customer's consents (policy PRIV-03) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    programme: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        processing: true;
+                        mayContact: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            intake: {
+                                /** @enum {string} */
+                                stage: "form" | "waiting" | "working";
+                                answers: {
+                                    about: {
+                                        passportName: string;
+                                        nationality: string;
+                                        phone: string;
+                                        city: string;
+                                        linkedinUrl: string;
+                                        /** @enum {string|null} */
+                                        uaeStatus: "none" | "employment" | "dependent" | "visit" | "long_term" | "other" | null;
+                                        experienceYears: number | null;
+                                        noticeDays: number | null;
+                                        /** @enum {string|null} */
+                                        weeklyHours: "under_3" | "3_to_5" | "5_to_10" | "over_10" | null;
+                                        notes: string;
+                                    };
+                                    targets: {
+                                        title: string;
+                                        company: string;
+                                        link: string;
+                                        posting: string;
+                                        fit: string;
+                                    }[];
+                                    mainTarget: number;
+                                    goals: {
+                                        /** @enum {string|null} */
+                                        startWithin: "3_months" | "6_months" | "12_months" | "exploring" | null;
+                                        targetPackage: string;
+                                        currentPackage: string;
+                                        applications: number | null;
+                                        replies: number | null;
+                                        interviews: number | null;
+                                    };
+                                    jobs: {
+                                        key: string;
+                                        title: string;
+                                        company: string;
+                                        location: string;
+                                        start: string;
+                                        end: string;
+                                        scope: string;
+                                        team: string;
+                                        tools: string;
+                                        results: string;
+                                    }[];
+                                    questions: {
+                                        id: string;
+                                        question: string;
+                                        why: string;
+                                        answer: string;
+                                        skipped: boolean;
+                                    }[];
+                                };
+                                missing: {
+                                    /** @enum {string} */
+                                    step: "documents" | "about" | "targets" | "jobs" | "questions" | "send";
+                                    field: string;
+                                    text: string;
+                                }[];
+                                cv: {
+                                    id: string;
+                                    fileName: string;
+                                } | null;
+                                linkedin: {
+                                    fileName: string;
+                                    looksRight: boolean;
+                                } | null;
+                                toRead: boolean;
+                                mayContact: boolean;
+                                submittedAt: string | null;
+                                deliveryAt: string | null;
+                                questions: {
+                                    id: string;
+                                    question: string;
+                                    askedAt: string;
+                                    answer: string | null;
+                                    answeredAt: string | null;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            missing?: {
+                                /** @enum {string} */
+                                step: "documents" | "about" | "targets" | "jobs" | "questions" | "send";
+                                field: string;
+                                text: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Saves the parts of the form that changed, while the customer types */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    programme: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        about?: {
+                            passportName: string;
+                            nationality: string;
+                            phone: string;
+                            city: string;
+                            linkedinUrl: string;
+                            /** @enum {string|null} */
+                            uaeStatus: "none" | "employment" | "dependent" | "visit" | "long_term" | "other" | null;
+                            experienceYears: number | null;
+                            noticeDays: number | null;
+                            /** @enum {string|null} */
+                            weeklyHours: "under_3" | "3_to_5" | "5_to_10" | "over_10" | null;
+                            notes: string;
+                        };
+                        targets?: {
+                            title: string;
+                            company: string;
+                            link: string;
+                            posting: string;
+                            fit: string;
+                        }[];
+                        mainTarget?: number;
+                        goals?: {
+                            /** @enum {string|null} */
+                            startWithin: "3_months" | "6_months" | "12_months" | "exploring" | null;
+                            targetPackage: string;
+                            currentPackage: string;
+                            applications: number | null;
+                            replies: number | null;
+                            interviews: number | null;
+                        };
+                        jobs?: {
+                            key: string;
+                            title: string;
+                            company: string;
+                            location: string;
+                            start: string;
+                            end: string;
+                            scope: string;
+                            team: string;
+                            tools: string;
+                            results: string;
+                        }[];
+                        questions?: {
+                            id: string;
+                            answer: string;
+                            skipped: boolean;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            intake: {
+                                /** @enum {string} */
+                                stage: "form" | "waiting" | "working";
+                                answers: {
+                                    about: {
+                                        passportName: string;
+                                        nationality: string;
+                                        phone: string;
+                                        city: string;
+                                        linkedinUrl: string;
+                                        /** @enum {string|null} */
+                                        uaeStatus: "none" | "employment" | "dependent" | "visit" | "long_term" | "other" | null;
+                                        experienceYears: number | null;
+                                        noticeDays: number | null;
+                                        /** @enum {string|null} */
+                                        weeklyHours: "under_3" | "3_to_5" | "5_to_10" | "over_10" | null;
+                                        notes: string;
+                                    };
+                                    targets: {
+                                        title: string;
+                                        company: string;
+                                        link: string;
+                                        posting: string;
+                                        fit: string;
+                                    }[];
+                                    mainTarget: number;
+                                    goals: {
+                                        /** @enum {string|null} */
+                                        startWithin: "3_months" | "6_months" | "12_months" | "exploring" | null;
+                                        targetPackage: string;
+                                        currentPackage: string;
+                                        applications: number | null;
+                                        replies: number | null;
+                                        interviews: number | null;
+                                    };
+                                    jobs: {
+                                        key: string;
+                                        title: string;
+                                        company: string;
+                                        location: string;
+                                        start: string;
+                                        end: string;
+                                        scope: string;
+                                        team: string;
+                                        tools: string;
+                                        results: string;
+                                    }[];
+                                    questions: {
+                                        id: string;
+                                        question: string;
+                                        why: string;
+                                        answer: string;
+                                        skipped: boolean;
+                                    }[];
+                                };
+                                missing: {
+                                    /** @enum {string} */
+                                    step: "documents" | "about" | "targets" | "jobs" | "questions" | "send";
+                                    field: string;
+                                    text: string;
+                                }[];
+                                cv: {
+                                    id: string;
+                                    fileName: string;
+                                } | null;
+                                linkedin: {
+                                    fileName: string;
+                                    looksRight: boolean;
+                                } | null;
+                                toRead: boolean;
+                                mayContact: boolean;
+                                submittedAt: string | null;
+                                deliveryAt: string | null;
+                                questions: {
+                                    id: string;
+                                    question: string;
+                                    askedAt: string;
+                                    answer: string | null;
+                                    answeredAt: string | null;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            missing?: {
+                                /** @enum {string} */
+                                step: "documents" | "about" | "targets" | "jobs" | "questions" | "send";
+                                field: string;
+                                text: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/me/programmes/{programme}/intake/linkedin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The PDF of their LinkedIn profile, which the browser has uploaded; Lynx reads it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    programme: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        path: string;
+                        fileName: string;
+                        sizeBytes: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            intake: {
+                                /** @enum {string} */
+                                stage: "form" | "waiting" | "working";
+                                answers: {
+                                    about: {
+                                        passportName: string;
+                                        nationality: string;
+                                        phone: string;
+                                        city: string;
+                                        linkedinUrl: string;
+                                        /** @enum {string|null} */
+                                        uaeStatus: "none" | "employment" | "dependent" | "visit" | "long_term" | "other" | null;
+                                        experienceYears: number | null;
+                                        noticeDays: number | null;
+                                        /** @enum {string|null} */
+                                        weeklyHours: "under_3" | "3_to_5" | "5_to_10" | "over_10" | null;
+                                        notes: string;
+                                    };
+                                    targets: {
+                                        title: string;
+                                        company: string;
+                                        link: string;
+                                        posting: string;
+                                        fit: string;
+                                    }[];
+                                    mainTarget: number;
+                                    goals: {
+                                        /** @enum {string|null} */
+                                        startWithin: "3_months" | "6_months" | "12_months" | "exploring" | null;
+                                        targetPackage: string;
+                                        currentPackage: string;
+                                        applications: number | null;
+                                        replies: number | null;
+                                        interviews: number | null;
+                                    };
+                                    jobs: {
+                                        key: string;
+                                        title: string;
+                                        company: string;
+                                        location: string;
+                                        start: string;
+                                        end: string;
+                                        scope: string;
+                                        team: string;
+                                        tools: string;
+                                        results: string;
+                                    }[];
+                                    questions: {
+                                        id: string;
+                                        question: string;
+                                        why: string;
+                                        answer: string;
+                                        skipped: boolean;
+                                    }[];
+                                };
+                                missing: {
+                                    /** @enum {string} */
+                                    step: "documents" | "about" | "targets" | "jobs" | "questions" | "send";
+                                    field: string;
+                                    text: string;
+                                }[];
+                                cv: {
+                                    id: string;
+                                    fileName: string;
+                                } | null;
+                                linkedin: {
+                                    fileName: string;
+                                    looksRight: boolean;
+                                } | null;
+                                toRead: boolean;
+                                mayContact: boolean;
+                                submittedAt: string | null;
+                                deliveryAt: string | null;
+                                questions: {
+                                    id: string;
+                                    question: string;
+                                    askedAt: string;
+                                    answer: string | null;
+                                    answeredAt: string | null;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            missing?: {
+                                /** @enum {string} */
+                                step: "documents" | "about" | "targets" | "jobs" | "questions" | "send";
+                                field: string;
+                                text: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/programmes/{programme}/intake/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lynx reads the CV, the LinkedIn profile and the job postings into the form */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    programme: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @default false */
+                        withoutLynx?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            intake: {
+                                /** @enum {string} */
+                                stage: "form" | "waiting" | "working";
+                                answers: {
+                                    about: {
+                                        passportName: string;
+                                        nationality: string;
+                                        phone: string;
+                                        city: string;
+                                        linkedinUrl: string;
+                                        /** @enum {string|null} */
+                                        uaeStatus: "none" | "employment" | "dependent" | "visit" | "long_term" | "other" | null;
+                                        experienceYears: number | null;
+                                        noticeDays: number | null;
+                                        /** @enum {string|null} */
+                                        weeklyHours: "under_3" | "3_to_5" | "5_to_10" | "over_10" | null;
+                                        notes: string;
+                                    };
+                                    targets: {
+                                        title: string;
+                                        company: string;
+                                        link: string;
+                                        posting: string;
+                                        fit: string;
+                                    }[];
+                                    mainTarget: number;
+                                    goals: {
+                                        /** @enum {string|null} */
+                                        startWithin: "3_months" | "6_months" | "12_months" | "exploring" | null;
+                                        targetPackage: string;
+                                        currentPackage: string;
+                                        applications: number | null;
+                                        replies: number | null;
+                                        interviews: number | null;
+                                    };
+                                    jobs: {
+                                        key: string;
+                                        title: string;
+                                        company: string;
+                                        location: string;
+                                        start: string;
+                                        end: string;
+                                        scope: string;
+                                        team: string;
+                                        tools: string;
+                                        results: string;
+                                    }[];
+                                    questions: {
+                                        id: string;
+                                        question: string;
+                                        why: string;
+                                        answer: string;
+                                        skipped: boolean;
+                                    }[];
+                                };
+                                missing: {
+                                    /** @enum {string} */
+                                    step: "documents" | "about" | "targets" | "jobs" | "questions" | "send";
+                                    field: string;
+                                    text: string;
+                                }[];
+                                cv: {
+                                    id: string;
+                                    fileName: string;
+                                } | null;
+                                linkedin: {
+                                    fileName: string;
+                                    looksRight: boolean;
+                                } | null;
+                                toRead: boolean;
+                                mayContact: boolean;
+                                submittedAt: string | null;
+                                deliveryAt: string | null;
+                                questions: {
+                                    id: string;
+                                    question: string;
+                                    askedAt: string;
+                                    answer: string | null;
+                                    answeredAt: string | null;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            missing?: {
+                                /** @enum {string} */
+                                step: "documents" | "about" | "targets" | "jobs" | "questions" | "send";
+                                field: string;
+                                text: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/programmes/{programme}/intake/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sends the complete form: the 14 days start */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    programme: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            intake: {
+                                /** @enum {string} */
+                                stage: "form" | "waiting" | "working";
+                                answers: {
+                                    about: {
+                                        passportName: string;
+                                        nationality: string;
+                                        phone: string;
+                                        city: string;
+                                        linkedinUrl: string;
+                                        /** @enum {string|null} */
+                                        uaeStatus: "none" | "employment" | "dependent" | "visit" | "long_term" | "other" | null;
+                                        experienceYears: number | null;
+                                        noticeDays: number | null;
+                                        /** @enum {string|null} */
+                                        weeklyHours: "under_3" | "3_to_5" | "5_to_10" | "over_10" | null;
+                                        notes: string;
+                                    };
+                                    targets: {
+                                        title: string;
+                                        company: string;
+                                        link: string;
+                                        posting: string;
+                                        fit: string;
+                                    }[];
+                                    mainTarget: number;
+                                    goals: {
+                                        /** @enum {string|null} */
+                                        startWithin: "3_months" | "6_months" | "12_months" | "exploring" | null;
+                                        targetPackage: string;
+                                        currentPackage: string;
+                                        applications: number | null;
+                                        replies: number | null;
+                                        interviews: number | null;
+                                    };
+                                    jobs: {
+                                        key: string;
+                                        title: string;
+                                        company: string;
+                                        location: string;
+                                        start: string;
+                                        end: string;
+                                        scope: string;
+                                        team: string;
+                                        tools: string;
+                                        results: string;
+                                    }[];
+                                    questions: {
+                                        id: string;
+                                        question: string;
+                                        why: string;
+                                        answer: string;
+                                        skipped: boolean;
+                                    }[];
+                                };
+                                missing: {
+                                    /** @enum {string} */
+                                    step: "documents" | "about" | "targets" | "jobs" | "questions" | "send";
+                                    field: string;
+                                    text: string;
+                                }[];
+                                cv: {
+                                    id: string;
+                                    fileName: string;
+                                } | null;
+                                linkedin: {
+                                    fileName: string;
+                                    looksRight: boolean;
+                                } | null;
+                                toRead: boolean;
+                                mayContact: boolean;
+                                submittedAt: string | null;
+                                deliveryAt: string | null;
+                                questions: {
+                                    id: string;
+                                    question: string;
+                                    askedAt: string;
+                                    answer: string | null;
+                                    answeredAt: string | null;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            missing?: {
+                                /** @enum {string} */
+                                step: "documents" | "about" | "targets" | "jobs" | "questions" | "send";
+                                field: string;
+                                text: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/programmes/{programme}/intake/may-contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Whether we may write to them about other services */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    programme: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        mayContact: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            intake: {
+                                /** @enum {string} */
+                                stage: "form" | "waiting" | "working";
+                                answers: {
+                                    about: {
+                                        passportName: string;
+                                        nationality: string;
+                                        phone: string;
+                                        city: string;
+                                        linkedinUrl: string;
+                                        /** @enum {string|null} */
+                                        uaeStatus: "none" | "employment" | "dependent" | "visit" | "long_term" | "other" | null;
+                                        experienceYears: number | null;
+                                        noticeDays: number | null;
+                                        /** @enum {string|null} */
+                                        weeklyHours: "under_3" | "3_to_5" | "5_to_10" | "over_10" | null;
+                                        notes: string;
+                                    };
+                                    targets: {
+                                        title: string;
+                                        company: string;
+                                        link: string;
+                                        posting: string;
+                                        fit: string;
+                                    }[];
+                                    mainTarget: number;
+                                    goals: {
+                                        /** @enum {string|null} */
+                                        startWithin: "3_months" | "6_months" | "12_months" | "exploring" | null;
+                                        targetPackage: string;
+                                        currentPackage: string;
+                                        applications: number | null;
+                                        replies: number | null;
+                                        interviews: number | null;
+                                    };
+                                    jobs: {
+                                        key: string;
+                                        title: string;
+                                        company: string;
+                                        location: string;
+                                        start: string;
+                                        end: string;
+                                        scope: string;
+                                        team: string;
+                                        tools: string;
+                                        results: string;
+                                    }[];
+                                    questions: {
+                                        id: string;
+                                        question: string;
+                                        why: string;
+                                        answer: string;
+                                        skipped: boolean;
+                                    }[];
+                                };
+                                missing: {
+                                    /** @enum {string} */
+                                    step: "documents" | "about" | "targets" | "jobs" | "questions" | "send";
+                                    field: string;
+                                    text: string;
+                                }[];
+                                cv: {
+                                    id: string;
+                                    fileName: string;
+                                } | null;
+                                linkedin: {
+                                    fileName: string;
+                                    looksRight: boolean;
+                                } | null;
+                                toRead: boolean;
+                                mayContact: boolean;
+                                submittedAt: string | null;
+                                deliveryAt: string | null;
+                                questions: {
+                                    id: string;
+                                    question: string;
+                                    askedAt: string;
+                                    answer: string | null;
+                                    answeredAt: string | null;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            missing?: {
+                                /** @enum {string} */
+                                step: "documents" | "about" | "targets" | "jobs" | "questions" | "send";
+                                field: string;
+                                text: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/programmes/{programme}/intake/questions/{question}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answers a question of the team; with the last answer the clock goes on */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    programme: string;
+                    question: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        answer: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            intake: {
+                                /** @enum {string} */
+                                stage: "form" | "waiting" | "working";
+                                answers: {
+                                    about: {
+                                        passportName: string;
+                                        nationality: string;
+                                        phone: string;
+                                        city: string;
+                                        linkedinUrl: string;
+                                        /** @enum {string|null} */
+                                        uaeStatus: "none" | "employment" | "dependent" | "visit" | "long_term" | "other" | null;
+                                        experienceYears: number | null;
+                                        noticeDays: number | null;
+                                        /** @enum {string|null} */
+                                        weeklyHours: "under_3" | "3_to_5" | "5_to_10" | "over_10" | null;
+                                        notes: string;
+                                    };
+                                    targets: {
+                                        title: string;
+                                        company: string;
+                                        link: string;
+                                        posting: string;
+                                        fit: string;
+                                    }[];
+                                    mainTarget: number;
+                                    goals: {
+                                        /** @enum {string|null} */
+                                        startWithin: "3_months" | "6_months" | "12_months" | "exploring" | null;
+                                        targetPackage: string;
+                                        currentPackage: string;
+                                        applications: number | null;
+                                        replies: number | null;
+                                        interviews: number | null;
+                                    };
+                                    jobs: {
+                                        key: string;
+                                        title: string;
+                                        company: string;
+                                        location: string;
+                                        start: string;
+                                        end: string;
+                                        scope: string;
+                                        team: string;
+                                        tools: string;
+                                        results: string;
+                                    }[];
+                                    questions: {
+                                        id: string;
+                                        question: string;
+                                        why: string;
+                                        answer: string;
+                                        skipped: boolean;
+                                    }[];
+                                };
+                                missing: {
+                                    /** @enum {string} */
+                                    step: "documents" | "about" | "targets" | "jobs" | "questions" | "send";
+                                    field: string;
+                                    text: string;
+                                }[];
+                                cv: {
+                                    id: string;
+                                    fileName: string;
+                                } | null;
+                                linkedin: {
+                                    fileName: string;
+                                    looksRight: boolean;
+                                } | null;
+                                toRead: boolean;
+                                mayContact: boolean;
+                                submittedAt: string | null;
+                                deliveryAt: string | null;
+                                questions: {
+                                    id: string;
+                                    question: string;
+                                    askedAt: string;
+                                    answer: string | null;
+                                    answeredAt: string | null;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                            missing?: {
+                                /** @enum {string} */
+                                step: "documents" | "about" | "targets" | "jobs" | "questions" | "send";
+                                field: string;
+                                text: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/customers/{id}/intake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One customer and their intake form; null until they start it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            customer: {
+                                name: string | null;
+                                email: string | null;
+                                phone: string | null;
+                                joinedAt: string | null;
+                            };
+                            intake: {
+                                /** @enum {string} */
+                                stage: "form" | "waiting" | "working";
+                                answers: {
+                                    about: {
+                                        passportName: string;
+                                        nationality: string;
+                                        phone: string;
+                                        city: string;
+                                        linkedinUrl: string;
+                                        /** @enum {string|null} */
+                                        uaeStatus: "none" | "employment" | "dependent" | "visit" | "long_term" | "other" | null;
+                                        experienceYears: number | null;
+                                        noticeDays: number | null;
+                                        /** @enum {string|null} */
+                                        weeklyHours: "under_3" | "3_to_5" | "5_to_10" | "over_10" | null;
+                                        notes: string;
+                                    };
+                                    targets: {
+                                        title: string;
+                                        company: string;
+                                        link: string;
+                                        posting: string;
+                                        fit: string;
+                                    }[];
+                                    mainTarget: number;
+                                    goals: {
+                                        /** @enum {string|null} */
+                                        startWithin: "3_months" | "6_months" | "12_months" | "exploring" | null;
+                                        targetPackage: string;
+                                        currentPackage: string;
+                                        applications: number | null;
+                                        replies: number | null;
+                                        interviews: number | null;
+                                    };
+                                    jobs: {
+                                        key: string;
+                                        title: string;
+                                        company: string;
+                                        location: string;
+                                        start: string;
+                                        end: string;
+                                        scope: string;
+                                        team: string;
+                                        tools: string;
+                                        results: string;
+                                    }[];
+                                    questions: {
+                                        id: string;
+                                        question: string;
+                                        why: string;
+                                        answer: string;
+                                        skipped: boolean;
+                                    }[];
+                                };
+                                missing: {
+                                    /** @enum {string} */
+                                    step: "documents" | "about" | "targets" | "jobs" | "questions" | "send";
+                                    field: string;
+                                    text: string;
+                                }[];
+                                cv: {
+                                    id: string;
+                                    fileName: string;
+                                } | null;
+                                linkedin: {
+                                    fileName: string;
+                                    looksRight: boolean;
+                                } | null;
+                                toRead: boolean;
+                                mayContact: boolean;
+                                submittedAt: string | null;
+                                deliveryAt: string | null;
+                                questions: {
+                                    id: string;
+                                    question: string;
+                                    askedAt: string;
+                                    answer: string | null;
+                                    answeredAt: string | null;
+                                }[];
+                            } | null;
+                            cv: {
+                                basics: {
+                                    name: string | null;
+                                    headline: string | null;
+                                    email: string | null;
+                                    phone: string | null;
+                                    location: string | null;
+                                    links: {
+                                        label: string | null;
+                                        url: string;
+                                    }[];
+                                    summary: string | null;
+                                };
+                                experience: {
+                                    title: string | null;
+                                    company: string | null;
+                                    location: string | null;
+                                    start: string | null;
+                                    end: string | null;
+                                    highlights: string[];
+                                }[];
+                                education: {
+                                    institution: string | null;
+                                    degree: string | null;
+                                    field: string | null;
+                                    location: string | null;
+                                    start: string | null;
+                                    end: string | null;
+                                    grade: string | null;
+                                    highlights: string[];
+                                }[];
+                                projects: {
+                                    name: string | null;
+                                    url: string | null;
+                                    start: string | null;
+                                    end: string | null;
+                                    technologies: string[];
+                                    highlights: string[];
+                                }[];
+                                skills: {
+                                    name: string | null;
+                                    skills: string[];
+                                }[];
+                                certifications: {
+                                    name: string;
+                                    issuer: string | null;
+                                    date: string | null;
+                                    url: string | null;
+                                }[];
+                                languages: {
+                                    name: string;
+                                    level: string | null;
+                                }[];
+                                achievements: string[];
+                            } | null;
+                            linkedinUrl: string | null;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/customers/{id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Asks the customer something; the clock stops until they answer */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        question: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/customers/{id}/questions/{question}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Takes an unanswered question back */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    question: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/customers/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gives the form back to the customer to change; the clock stops until they send it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/customers": {
         parameters: {
             query?: never;
@@ -3994,6 +6175,11 @@ export interface paths {
                                 linkSharedAt: string | null;
                                 joinedAt: string | null;
                                 addedAt: string;
+                                intake: {
+                                    /** @enum {string} */
+                                    stage: "form" | "waiting" | "working";
+                                    deliveryAt: string | null;
+                                } | null;
                             }[];
                             total: number;
                             pageSize: number;
@@ -4125,6 +6311,11 @@ export interface paths {
                                 linkSharedAt: string | null;
                                 joinedAt: string | null;
                                 addedAt: string;
+                                intake: {
+                                    /** @enum {string} */
+                                    stage: "form" | "waiting" | "working";
+                                    deliveryAt: string | null;
+                                } | null;
                             };
                         };
                     };
@@ -4248,6 +6439,11 @@ export interface paths {
                                 linkSharedAt: string | null;
                                 joinedAt: string | null;
                                 addedAt: string;
+                                intake: {
+                                    /** @enum {string} */
+                                    stage: "form" | "waiting" | "working";
+                                    deliveryAt: string | null;
+                                } | null;
                             };
                         };
                     };
