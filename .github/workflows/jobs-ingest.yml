@@ -13,9 +13,10 @@
 #
 # Repository secrets: SUPABASE_ACCESS_TOKEN, SUPABASE_PROD_DB_PASSWORD,
 #   SUPABASE_STAGING_DB_PASSWORD, the source keys used below (a missing
-#   key only disables that source), NVIDIA_API_KEY (embeddings and the AI
-#   re-ranking) and GOOGLE_API_KEY (fallback models). Variables: SUPABASE_PROD_PROJECT_REF,
-#   SUPABASE_STAGING_PROJECT_REF.
+#   key only disables that source) and GOOGLE_API_KEY (embeddings and the AI
+#   re-ranking; the paid key, policy AI-02). Another AI provider in
+#   services/ai/config/models.yaml needs its key here too. Variables:
+#   SUPABASE_PROD_PROJECT_REF, SUPABASE_STAGING_PROJECT_REF.
 name: Jobs ingestion
 
 on:
@@ -97,7 +98,7 @@ jobs:
         if: github.event_name != 'pull_request'
         working-directory: services/ai
         env:
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
         run: uv run python -m lynx_ai.jobs embed --minutes 25
 
       # Runs even if embedding failed: jobs and profiles embedded earlier can still
@@ -108,7 +109,6 @@ jobs:
         env:
           SCHEDULE: ${{ github.event.schedule }}
           SOURCES: ${{ inputs.sources }}
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
         run: |
           # The daily run and full manual runs re-rank everyone; the others only
@@ -128,7 +128,7 @@ jobs:
         env:
           SCHEDULE: ${{ github.event.schedule }}
           SOURCES: ${{ inputs.sources }}
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
         run: |
           if [ "$SCHEDULE" = "30 1 * * *" ] || { [ -z "$SCHEDULE" ] && [ -z "$SOURCES" ]; }; then
             uv run python -m lynx_ai.search index --all
