@@ -67,6 +67,17 @@ tasks:
       - google:gemini-helium
       - google:gemini-3.5-flash-lite
 
+  # A Core customer's CV, LinkedIn profile and three job postings -> their
+  # intake form filled in, and questions for what is missing (chunk 9.3,
+  # POST /v1/intake/read). Once per customer; they wait for it on the page.
+  intake_read:
+    model: google:gemini-3.8-flash
+    timeout_s: 60
+    thinking: low
+    fallbacks:
+      - google:gemini-helium
+      - google:gemini-3.5-flash-lite
+
   # A recruiter's job details + notes -> a job description draft (chunk 4.2,
   # POST /v1/jobs/draft). No candidate data.
   job_draft:
