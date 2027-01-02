@@ -1,8 +1,9 @@
+import { toCells } from "@lynx/shared/customers"
 import { describe, expect, it } from "vitest"
 
 import { isRobot } from "./came-from"
 import { linksCsv } from "./links-csv"
-import { readListFile, toCells } from "./read-file"
+import { readListFile } from "./read-file"
 
 describe("linksCsv", () => {
   it("keeps names in any script, quotes what needs it, and runs no formulas", () => {

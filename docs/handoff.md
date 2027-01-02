@@ -4,7 +4,7 @@ Read this first if you are an agent (or a teammate) picking up the work. It
 summarises the state of the project, what comes next, how we work, and the
 traps we already fell into. Everything else lives in the repository:
 `AGENTS.md` (rules for every agent), `docs/roadmap.md` (all phases and
-chunks), `docs/known-limitations.md` (KL-01…KL-98), `docs/decisions/`
+chunks), `docs/known-limitations.md` (KL-01…KL-99), `docs/decisions/`
 (ADRs 0001–0017), `docs/policies/`, `infra/README.md` (accounts, projects,
 environment variables, workflows, Vercel quirks).
 
@@ -271,7 +271,7 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   Program, run on the website from the form to the results. Read
   [ADR 0017](decisions/0017-core-program.md) first, then the chunks in the
   roadmap. 9.1 (the paid Google key) and 9.2 (customers, partner lists,
-  personal links) are in review. 9.2 in short: `apps/api/src/modules/customers`
+  personal links) are merged. 9.2 in short: `apps/api/src/modules/customers`
   (`rows.ts` cleans a partner's rows, `sheets.ts` reads Google Sheets,
   `links.ts` signs personal links), `public.customer_rows_import()` decides who
   is new, `/admin/customers` shows it, `/join/<token>` opens a place and

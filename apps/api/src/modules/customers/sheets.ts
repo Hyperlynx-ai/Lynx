@@ -1,12 +1,15 @@
 import { importPKCS8, SignJWT } from "jose"
+import readExcel from "read-excel-file/node"
 import { z } from "zod"
 
-import { ListCell, MAX_LIST_ROWS } from "../../shared/customers.js"
+import { ListCell, MAX_LIST_ROWS, toCells } from "../../shared/customers.js"
 
 /**
- * Reads partners' Google Sheets with a read-only service account (ADR 0017).
- * The partner shares the sheet with the account's address; it never has to be
- * public, and we can't change it.
+ * Reads partners' Google Sheets (ADR 0017), and can't change them.
+ *
+ * With a service account the partner shares the sheet with the account's
+ * address and it stays private. Without one we can only read a sheet that opens
+ * for anyone who has its link; the admin page says what that means.
  */
 
 export type SheetErrorCode =
@@ -19,8 +22,8 @@ export class SheetError extends Error {
 }
 
 export type SheetsReader = {
-  /** The address a partner shares the sheet with. */
-  account: string
+  /** The address a partner shares the sheet with; null: only open sheets can be read. */
+  account: string | null
   /** The sheet's name, and the first rows of each of its tabs. */
   look(sheetId: string): Promise<{ title: string; tabs: { name: string; rows: ListCell[][] }[] }>
   /** All rows of a tab, the header row first. */
@@ -145,6 +148,69 @@ export function createSheetsReader(keyFile: string | undefined): SheetsReader | 
     },
     async read(sheetId, tab) {
       const [rows = []] = await values(sheetId, [range(tab, MAX_LIST_ROWS + 2)])
+      if (rows.length > MAX_LIST_ROWS + 1) throw new SheetError("too_many_rows")
+      return rows
+    },
+  }
+}
+
+/** Far more than 5,000 rows of contact details. */
+const MAX_FILE = 10 * 1024 * 1024
+
+/** The whole sheet as an Excel file, which keeps its tabs and its numbers intact. */
+async function openFile(sheetId: string): Promise<{ title: string; file: Buffer }> {
+  const res = await fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/export?format=xlsx`, {
+    signal: AbortSignal.timeout(TIMEOUT),
+  })
+  if (res.status === 404 || res.status === 410) throw new SheetError("not_found")
+  if (res.status === 401 || res.status === 403) throw new SheetError("not_shared")
+  if (!res.ok || !res.body) throw new SheetError("sheets_unavailable")
+  // A private sheet sends us to Google's sign-in page instead.
+  if (!res.headers.get("content-type")?.includes("spreadsheetml")) {
+    throw new SheetError("not_shared")
+  }
+  const parts: Uint8Array[] = []
+  let size = 0
+  for await (const part of res.body) {
+    size += part.byteLength
+    if (size > MAX_FILE) throw new SheetError("too_many_rows")
+    parts.push(part)
+  }
+  const name = /filename\*=UTF-8''([^;]+)/i.exec(res.headers.get("content-disposition") ?? "")?.[1]
+  return {
+    title: name ? decodeURIComponent(name).replace(/\.xlsx$/i, "") : "Google Sheet",
+    file: Buffer.concat(parts),
+  }
+}
+
+/** Reads sheets that open for anyone who has the link. */
+export function createOpenSheetsReader(): SheetsReader {
+  async function open(sheetId: string) {
+    try {
+      const { title, file } = await openFile(sheetId)
+      const tabs = (await readExcel(file)).map(({ sheet, data }) => ({
+        name: sheet,
+        rows: data.map(toCells),
+      }))
+      return { title, tabs }
+    } catch (error) {
+      if (error instanceof SheetError) throw error
+      // No connection, too slow, or a file we can't read.
+      throw new SheetError("sheets_unavailable")
+    }
+  }
+  return {
+    account: null,
+    async look(sheetId) {
+      const { title, tabs } = await open(sheetId)
+      return {
+        title,
+        tabs: tabs.slice(0, 20).map(({ name, rows }) => ({ name, rows: rows.slice(0, 4) })),
+      }
+    },
+    async read(sheetId, tab) {
+      const rows = (await open(sheetId)).tabs.find(({ name }) => name === tab)?.rows
+      if (!rows) throw new SheetError("tab_missing")
       if (rows.length > MAX_LIST_ROWS + 1) throw new SheetError("too_many_rows")
       return rows
     },

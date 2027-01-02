@@ -62,7 +62,9 @@ nobody pays to apply for a job.
 - A **source** is a partner company or a channel (Instagram, Facebook,
   WhatsApp, LinkedIn, other). Every customer has exactly one, kept for good.
 - **Partners:** the website reads a shared Google Sheet every hour with a
-  read-only service account; the sheet is never public. Any partner can also
+  read-only service account, so that the sheet never has to be public. Until
+  that account exists, the website reads a sheet that opens for anyone with its
+  link, and warns the admin about it (KL-99). Any partner can also
   send an Excel or CSV file: an admin uploads it and matches its columns once.
   A list is linked to one product, so a list of webinar buyers can never open
   Core.

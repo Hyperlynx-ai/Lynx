@@ -1,17 +1,6 @@
-import type { ListCell } from "@lynx/shared/customers"
+import { type ListCell, toCells } from "@lynx/shared/customers"
 
 export type FileSheet = { name: string; rows: ListCell[][] }
-
-/** Cells as our API takes them; a date keeps the time it shows in the file. */
-export function toCells(row: unknown[]): ListCell[] {
-  return row.map((value) => {
-    if (value instanceof Date) {
-      return Number.isNaN(value.getTime()) ? null : value.toISOString().slice(0, 19)
-    }
-    if (typeof value === "number" || typeof value === "boolean") return value
-    return value === null || value === undefined ? null : String(value).slice(0, 2000)
-  })
-}
 
 /**
  * Reads a partner's Excel or CSV file in the browser, so that only the columns

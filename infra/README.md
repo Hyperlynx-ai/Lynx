@@ -163,8 +163,13 @@ a Google Sheet, which `.github/workflows/customers.yml` has read by calling
 `POST /cron/customers` (set to every hour; GitHub really runs it every few hours,
 KL-91), or an Excel or CSV file. Nothing about a customer is ever in a log.
 
-To read Google Sheets, the API needs a **service account**: a Google identity
-without a person, which can only read what is shared with it.
+Without further setup the API reads a sheet that opens for **anyone with the
+link** (KL-99). Whoever has that link sees every customer's contact details, so
+never put it in this repository, an issue or a pull request, and move to the
+service account soon.
+
+With a **service account**, a Google identity without a person which can only
+read what is shared with it, the sheet stays private:
 
 1. In [Google Cloud](https://console.cloud.google.com/), in the project of the
    Gemini key: "APIs & Services" > "Library" > **Google Sheets API** > "Enable".
@@ -181,7 +186,9 @@ without a person, which can only read what is shared with it.
    shares the sheet with it as a **viewer**; the sheet itself stays private.
    (If the owner's organisation blocks sharing outside it, their admin has to
    allow this address.)
-6. Add the partner under "Sources", then the sheet under "Partner lists".
+6. Add the partner under "Sources", then the sheet under "Partner lists". A sheet
+   that is already there keeps working: once it is shared with the account, set
+   its general access back to "Restricted".
 
 A personal link (`/join/…`) is signed with `EMAIL_LINK_SECRET`. Until the website
 can email customers, an admin downloads the links and sends them by hand.

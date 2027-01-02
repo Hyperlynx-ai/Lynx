@@ -44,7 +44,7 @@ const people = (n: number) => `${number(n)} ${n === 1 ? "customer" : "customers"
 /** Adds a partner's list: open it, match its columns, see what would happen, say yes. */
 export function AddList({ sources, programmes, sheetsAccount }: Props) {
   const partners = sources.filter((s) => s.kind === "partner" && s.isActive)
-  const [kind, setKind] = useState<ListKind>(sheetsAccount ? "google_sheet" : "upload")
+  const [kind, setKind] = useState<ListKind>("google_sheet")
   const [sourceId, setSourceId] = useState(partners.length === 1 ? partners[0]!.id : "")
   const [programmeId, setProgrammeId] = useState(programmes[0]?.id ?? "")
   const [url, setUrl] = useState("")
@@ -238,23 +238,27 @@ export function AddList({ sources, programmes, sheetsAccount }: Props) {
             onChange={(e) => openFile(e.target.files?.[0])}
           />
         </Field>
-      ) : !sheetsAccount ? (
-        <Notice title="Google Sheets isn't set up yet">
-          {customerError("sheets_not_configured")}
-        </Notice>
       ) : (
         <form onSubmit={openSheet} className="flex flex-col gap-gap-md">
-          <div className="flex flex-col gap-2">
-            <p className="text-body text-text-secondary">
-              Ask the sheet&apos;s owner to share it with this address as a viewer:
-            </p>
-            <div className="flex flex-col items-start gap-gap-sm bg-neutral-tint p-3 md:flex-row md:items-center md:justify-between">
-              <code className="font-mono text-mono [overflow-wrap:anywhere] text-text-primary">
-                {sheetsAccount}
-              </code>
-              <CopyButton text={sheetsAccount} label="Copy address" />
+          {sheetsAccount ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-body text-text-secondary">
+                Ask the sheet&apos;s owner to share it with this address as a viewer:
+              </p>
+              <div className="flex flex-col items-start gap-gap-sm bg-neutral-tint p-3 md:flex-row md:items-center md:justify-between">
+                <code className="font-mono text-mono [overflow-wrap:anywhere] text-text-primary">
+                  {sheetsAccount}
+                </code>
+                <CopyButton text={sheetsAccount} label="Copy address" />
+              </div>
             </div>
-          </div>
+          ) : (
+            <Notice title="Only sheets that open for anyone with the link">
+              Our Google account isn&apos;t set up yet, so the sheet&apos;s owner has to choose
+              &quot;Anyone with the link&quot; as a viewer. Everyone who gets that link can then see
+              the customers&apos; contact details, so don&apos;t pass it on.
+            </Notice>
+          )}
           <div className="flex flex-col gap-gap-sm md:flex-row md:items-end">
             <Field htmlFor="list-url" label="Link to the sheet" className="flex-1">
               <Input

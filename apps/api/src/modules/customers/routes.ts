@@ -172,7 +172,7 @@ export const customerRoutes: FastifyPluginAsyncZod<CustomerRoutesOptions> = asyn
         summary: "Every hour (GitHub Actions): reads the partners' Google Sheets",
         response: {
           200: z.object({
-            /** False until the service account's key is set: nothing was read. */
+            /** False when this API can't read sheets: nothing was read. */
             configured: z.boolean(),
             lists: z.number(),
             failed: z.number(),

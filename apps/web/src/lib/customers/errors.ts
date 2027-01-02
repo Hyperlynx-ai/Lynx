@@ -2,7 +2,8 @@
 const ERRORS: Record<string, string> = {
   not_a_sheet_link:
     "That isn't a link to a Google Sheet. Copy it from the address bar while the sheet is open.",
-  not_shared: "We aren't allowed to read this sheet. Ask its owner to share it with our address.",
+  not_shared:
+    "We aren't allowed to read this sheet. Ask its owner to share it as described above the link.",
   not_found: "We couldn't find it. Reload the page and check the link.",
   tab_missing: "That tab is no longer in the sheet. Ask the partner whether it was renamed.",
   columns_changed:

@@ -3,8 +3,9 @@
 # PROTECTED AREA. Logs are public: the API answers with counts only.
 #
 # Repository secret: CRON_SECRET, the same value as in the lynx-api Vercel
-# project. Without it the job says so and stops. Nothing is read until
-# GOOGLE_SHEETS_KEY is set there (infra/README.md, "Customer lists").
+# project. Without it the job says so and stops. Without GOOGLE_SHEETS_KEY
+# there, only sheets open to anyone with the link are read (infra/README.md,
+# "Customer lists").
 name: Customer lists
 
 on:
