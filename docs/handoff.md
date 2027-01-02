@@ -267,7 +267,10 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
 - **Phase 8, emails: built and merged** (#115, #122, #123, #124); login emails
   wait in #125. Sending to everyone waits for the email domain. See "Phase 8"
   below.
-- **Phase 9, the Academy: started** (2026-12-31).
+- **Phase 9, the Academy: new plan** (2027-01-02), not built yet: the Core
+  Program, run on the website from the form to the results. Read
+  [ADR 0017](decisions/0017-core-program.md) first, then the chunks in the
+  roadmap. Start with 9.1.
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
   (the owner tested the flow on production).
 - **Phase 4 — recruiter onboarding, jobs and applications**
