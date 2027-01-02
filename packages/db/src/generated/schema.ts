@@ -358,27 +358,6 @@ export const cvVersions = pgTable("cv_versions", {
 	check("cv_versions_version_check", sql`version >= 1`),
 ]);
 
-export const consents = pgTable("consents", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "consents_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	userId: uuid("user_id").default(sql`auth.uid()`).notNull(),
-	kind: text().notNull(),
-	granted: boolean().notNull(),
-	textVersion: text("text_version").notNull(),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-}, (table) => [
-	index("consents_user_kind_time").using("btree", table.userId.asc().nullsLast().op("text_ops"), table.kind.asc().nullsLast().op("text_ops"), table.createdAt.desc().nullsFirst().op("text_ops")),
-	foreignKey({
-			columns: [table.userId],
-			foreignColumns: [users.id],
-			name: "consents_user_id_fkey"
-		}).onDelete("cascade"),
-	pgPolicy("consents: read own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
-	pgPolicy("consents: add own", { as: "permissive", for: "insert", to: ["authenticated"] }),
-	check("consents_kind_check", sql`kind = ANY (ARRAY['recruiter_visibility'::text, 'recruiter_contact'::text, 'job_alerts'::text, 'newsletter'::text, 'interview'::text, 'interview_recording'::text, 'interview_proctoring'::text, 'interview_share_results'::text, 'interview_share_recording'::text, 'application_updates'::text, 'job_invites'::text, 'applicant_digest'::text, 'review_digest'::text])`),
-	check("consents_text_version_check", sql`char_length(text_version) <= 32`),
-]);
-
 export const lynxFacts = pgTable("lynx_facts", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	userId: uuid("user_id").default(sql`auth.uid()`).notNull(),
@@ -452,6 +431,27 @@ export const candidates = pgTable("candidates", {
 	check("candidates_phone_check", sql`char_length(phone) <= 20`),
 	check("candidates_target_roles_check", sql`cardinality(target_roles) <= 5`),
 	check("candidates_visa_status_check", sql`visa_status = ANY (ARRAY['needs_sponsorship'::text, 'has_permit'::text, 'citizen'::text, 'not_sure'::text])`),
+]);
+
+export const consents = pgTable("consents", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "consents_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	userId: uuid("user_id").default(sql`auth.uid()`).notNull(),
+	kind: text().notNull(),
+	granted: boolean().notNull(),
+	textVersion: text("text_version").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("consents_user_kind_time").using("btree", table.userId.asc().nullsLast().op("text_ops"), table.kind.asc().nullsLast().op("text_ops"), table.createdAt.desc().nullsFirst().op("text_ops")),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [users.id],
+			name: "consents_user_id_fkey"
+		}).onDelete("cascade"),
+	pgPolicy("consents: read own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
+	pgPolicy("consents: add own", { as: "permissive", for: "insert", to: ["authenticated"] }),
+	check("consents_kind_check", sql`kind = ANY (ARRAY['recruiter_visibility'::text, 'recruiter_contact'::text, 'job_alerts'::text, 'newsletter'::text, 'interview'::text, 'interview_recording'::text, 'interview_proctoring'::text, 'interview_share_results'::text, 'interview_share_recording'::text, 'application_updates'::text, 'job_invites'::text, 'applicant_digest'::text, 'review_digest'::text, 'programme_processing'::text, 'offers_contact'::text])`),
+	check("consents_text_version_check", sql`char_length(text_version) <= 32`),
 ]);
 
 export const atsCompanies = pgTable("ats_companies", {
@@ -759,6 +759,80 @@ export const jobPostings = pgTable("job_postings", {
 	check("job_postings_title_check", sql`(char_length(title) >= 1) AND (char_length(title) <= 200)`),
 ]);
 
+export const intakes = pgTable("intakes", {
+	enrolmentId: uuid("enrolment_id").primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	status: text().default('draft').notNull(),
+	answers: jsonb().notNull(),
+	linkedinPath: text("linkedin_path"),
+	linkedinName: text("linkedin_name"),
+	linkedinData: jsonb("linkedin_data"),
+	readFrom: text("read_from"),
+	cvVersionId: uuid("cv_version_id"),
+	cvData: jsonb("cv_data"),
+	consentedAt: timestamp("consented_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	mayContact: boolean("may_contact").default(false).notNull(),
+	submittedAt: timestamp("submitted_at", { withTimezone: true, mode: 'string' }),
+	startedAt: timestamp("started_at", { withTimezone: true, mode: 'string' }),
+	dueAt: timestamp("due_at", { withTimezone: true, mode: 'string' }),
+	pausedAt: timestamp("paused_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("intakes_due").using("btree", table.dueAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = 'submitted'::text)`),
+	index("intakes_user").using("btree", table.userId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.cvVersionId],
+			foreignColumns: [cvVersions.id],
+			name: "intakes_cv_version_id_fkey"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.enrolmentId],
+			foreignColumns: [enrolments.id],
+			name: "intakes_enrolment_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [users.id],
+			name: "intakes_user_id_fkey"
+		}).onDelete("cascade"),
+	check("intakes_answers_check", sql`(jsonb_typeof(answers) = 'object'::text) AND (pg_column_size(answers) <= 524288)`),
+	check("intakes_check", sql`linkedin_path ~~ ((user_id)::text || '/%'::text)`),
+	check("intakes_clock", sql`((started_at IS NULL) = (due_at IS NULL)) AND ((paused_at IS NULL) OR (started_at IS NOT NULL))`),
+	check("intakes_cv_data_check", sql`jsonb_typeof(cv_data) = 'object'::text`),
+	check("intakes_linkedin", sql`(linkedin_path IS NULL) = (linkedin_name IS NULL)`),
+	check("intakes_linkedin_data_check", sql`jsonb_typeof(linkedin_data) = 'object'::text`),
+	check("intakes_linkedin_name_check", sql`(char_length(linkedin_name) >= 1) AND (char_length(linkedin_name) <= 255)`),
+	check("intakes_read_from_check", sql`char_length(read_from) <= 400`),
+	check("intakes_sent", sql`(status = 'draft'::text) OR ((submitted_at IS NOT NULL) AND (cv_data IS NOT NULL) AND (linkedin_path IS NOT NULL) AND (started_at IS NOT NULL))`),
+	check("intakes_status_check", sql`status = ANY (ARRAY['draft'::text, 'submitted'::text])`),
+]);
+
+export const intakeQuestions = pgTable("intake_questions", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	enrolmentId: uuid("enrolment_id").notNull(),
+	question: text().notNull(),
+	askedBy: uuid("asked_by"),
+	askedAt: timestamp("asked_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	answer: text(),
+	answeredAt: timestamp("answered_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	index("intake_questions_enrolment").using("btree", table.enrolmentId.asc().nullsLast().op("timestamptz_ops"), table.askedAt.asc().nullsLast().op("timestamptz_ops")),
+	foreignKey({
+			columns: [table.askedBy],
+			foreignColumns: [users.id],
+			name: "intake_questions_asked_by_fkey"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.enrolmentId],
+			foreignColumns: [intakes.enrolmentId],
+			name: "intake_questions_enrolment_id_fkey"
+		}).onDelete("cascade"),
+	check("intake_questions_answer_check", sql`(char_length(TRIM(BOTH FROM answer)) >= 1) AND (char_length(TRIM(BOTH FROM answer)) <= 3000)`),
+	check("intake_questions_answered", sql`(answer IS NULL) = (answered_at IS NULL)`),
+	check("intake_questions_question_check", sql`(char_length(TRIM(BOTH FROM question)) >= 3) AND (char_length(TRIM(BOTH FROM question)) <= 1000)`),
+]);
+
 export const candidateProfileViews = pgTable("candidate_profile_views", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "candidate_profile_views_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
@@ -1045,7 +1119,7 @@ export const notifications = pgTable("notifications", {
 	pgPolicy("notifications: mark own as read", { as: "permissive", for: "update", to: ["authenticated"] }),
 	check("notifications_body_check", sql`char_length(body) <= 500`),
 	check("notifications_href_check", sql`(href ~ '^/[A-Za-z0-9/_?=&.#-]*$'::text) AND (char_length(href) <= 300)`),
-	check("notifications_kind_check", sql`kind = ANY (ARRAY['application_status'::text, 'new_application'::text, 'company_approved'::text, 'company_rejected'::text, 'colleague_joined'::text, 'job_invite'::text, 'interview_reviewed'::text])`),
+	check("notifications_kind_check", sql`kind = ANY (ARRAY['application_status'::text, 'new_application'::text, 'company_approved'::text, 'company_rejected'::text, 'colleague_joined'::text, 'job_invite'::text, 'interview_reviewed'::text, 'programme_question'::text])`),
 	check("notifications_title_check", sql`(char_length(title) >= 1) AND (char_length(title) <= 300)`),
 ]);
 

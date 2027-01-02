@@ -11,7 +11,7 @@ import type { LinkRow } from "@/lib/customers/links-csv"
 export type Result<T = unknown> = { ok: true; data: T } | { ok: false; error: string }
 
 async function call<T>(
-  method: "GET" | "POST" | "PATCH",
+  method: "GET" | "POST" | "PATCH" | "DELETE",
   path: string,
   body?: unknown
 ): Promise<Result<T>> {
@@ -26,7 +26,7 @@ async function call<T>(
 }
 
 /** The same, for what changes something the admin pages show. */
-async function change<T>(method: "POST" | "PATCH", path: string, body?: unknown) {
+async function change<T>(method: "POST" | "PATCH" | "DELETE", path: string, body?: unknown) {
   const result = await call<T>(method, path, body)
   if (result.ok) revalidatePath("/admin/customers", "layout")
   return result
@@ -49,6 +49,19 @@ export async function addCustomer(customer: {
   note: string
 }) {
   return change("POST", "/admin/customers", customer)
+}
+
+/** The customer's intake form (9.3). */
+export async function askCustomer(customer: string, question: string) {
+  return change("POST", `/admin/customers/${id(customer)}/questions`, { question })
+}
+
+export async function takeQuestionBack(customer: string, question: string) {
+  return change("DELETE", `/admin/customers/${id(customer)}/questions/${id(question)}`)
+}
+
+export async function reopenIntake(customer: string) {
+  return change("POST", `/admin/customers/${id(customer)}/reopen`)
 }
 
 export async function linkShared(ids: string[]) {

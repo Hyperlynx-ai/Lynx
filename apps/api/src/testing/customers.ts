@@ -42,6 +42,7 @@ export function memoryCustomers() {
       ...{ id: uuid(), programme_id: "core-dubai", source_id: PARTNER, status: "open" as const },
       ...{ name: null, email: null, phone: null, payment_ref: null, paid_at: null, note: null },
       ...{ link_version: 1, link_shared_at: null, joined_at: null, created_at: now() },
+      intake: null,
       user_id: null,
       ...c,
     }

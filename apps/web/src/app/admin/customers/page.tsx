@@ -14,6 +14,7 @@ import { EmptyState } from "@lynx/ui/components/states"
 import { AddCustomer } from "@/components/admin/customers/add-customer"
 import { CustomerActions } from "@/components/admin/customers/customer-actions"
 import { DownloadLinks } from "@/components/admin/customers/download-links"
+import { IntakeBadge, isLate } from "@/components/admin/customers/stage"
 import { CustomerTabs } from "@/components/admin/customers/tabs"
 import { load, type Customer, type CustomersPage, type Sources } from "@/lib/customers/api"
 
@@ -33,8 +34,16 @@ function Stage({ customer }: { customer: Customer }) {
   if (customer.status === "joined") {
     return (
       <>
-        <Badge tone="accent">Joined</Badge>
-        {customer.joinedAt ? <When iso={customer.joinedAt} /> : null}
+        <IntakeBadge stage={customer.intake?.stage ?? null} late={isLate(customer.intake)} />
+        {customer.intake?.deliveryAt ? (
+          <span className="text-small whitespace-nowrap text-text-secondary">
+            Due <When iso={customer.intake.deliveryAt} />
+          </span>
+        ) : customer.joinedAt ? (
+          <span className="text-small whitespace-nowrap text-text-secondary">
+            Joined <When iso={customer.joinedAt} />
+          </span>
+        ) : null}
       </>
     )
   }
@@ -196,7 +205,12 @@ export default async function AdminCustomersPage({ searchParams }: Props) {
                     >
                       <td className="max-w-80 min-w-56 px-4 py-3">
                         <p className="text-body [overflow-wrap:anywhere] text-text-primary">
-                          {c.name ?? c.email ?? "Details deleted"}
+                          <Link
+                            href={`/admin/customers/${c.id}`}
+                            className="underline-offset-4 hover:underline"
+                          >
+                            {c.name ?? c.email ?? "Details deleted"}
+                          </Link>
                         </p>
                         {[c.name ? c.email : null, c.phone, c.note]
                           .filter(Boolean)

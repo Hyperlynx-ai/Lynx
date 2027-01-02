@@ -4,7 +4,7 @@ Read this first if you are an agent (or a teammate) picking up the work. It
 summarises the state of the project, what comes next, how we work, and the
 traps we already fell into. Everything else lives in the repository:
 `AGENTS.md` (rules for every agent), `docs/roadmap.md` (all phases and
-chunks), `docs/known-limitations.md` (KL-01…KL-99), `docs/decisions/`
+chunks), `docs/known-limitations.md` (KL-01…KL-104), `docs/decisions/`
 (ADRs 0001–0017), `docs/policies/`, `infra/README.md` (accounts, projects,
 environment variables, workflows, Vercel quirks).
 
@@ -63,7 +63,7 @@ Inngest (ADR 0011).
   added, what was checked. End with the Claude Code line. Commits end with
   a `Co-Authored-By:` line for the agent.
 - **Log every limitation** you can't resolve now in
-  `docs/known-limitations.md` (next free number: **KL-99**) in the same PR.
+  `docs/known-limitations.md` (next free number: **KL-105**) in the same PR.
 - Update `docs/roadmap.md` chunk status (In review / Done) in each PR.
 - **Never edit a migration that was applied** (even locally merged ones):
   add a new one. `node scripts/check-migrations.mjs origin/main` checks it.
@@ -172,7 +172,7 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
 - `services/ai` — FastAPI + Pydantic AI. Tasks: `ping`, `cv_parse`,
   `facts_extract`, `cv_edit`, `job_rerank`, `job_draft`,
   `candidate_rerank`, `candidate_query`, `interview_plan`,
-  `interview_score`, `lynx_chat` (both chats, streamed) (models in
+  `interview_score`, `intake_read`, `lynx_chat` (both chats, streamed) (models in
   `config/models.yaml`, prompts in `prompts/`, evals in `evals/`).
   The **jobs engine** (`lynx_ai/jobs/`, ADR 0011) runs as a CLI in GitHub
   Actions, not on Vercel: `python -m lynx_ai.jobs run|embed|match|check`.
@@ -267,7 +267,7 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
 - **Phase 8, emails: built and merged** (#115, #122, #123, #124); login emails
   wait in #125. Sending to everyone waits for the email domain. See "Phase 8"
   below.
-- **Phase 9, the Academy: new plan** (2027-01-02), not built yet: the Core
+- **Phase 9, the Academy: new plan** (2027-01-02), being built: the Core
   Program, run on the website from the form to the results. Read
   [ADR 0017](decisions/0017-core-program.md) first, then the chunks in the
   roadmap. 9.1 (the paid Google key) and 9.2 (customers, partner lists,
@@ -277,6 +277,12 @@ taste-skill, impeccable and Emil Kowalski's skills; the owner approved:
   is new, `/admin/customers` shows it, `/join/<token>` opens a place and
   `/go/<slug>` is a channel's short link. Real customers are private: never in
   the repository, a log, a prompt or staging.
+  9.3 (the intake form) in short: `packages/shared/src/intake.ts` holds the
+  form, what is missing and the stages; `apps/api/src/modules/intake` saves it;
+  `services/ai/lynx_ai/intake.py` fills it in from the CV and LinkedIn PDF; the
+  14-day clock runs in database triggers (`intakes`, `intake_questions`), so
+  never write `due_at` or `paused_at` from code. Customers use `/app/program`,
+  the team `/admin/customers/<id>`. Next is 9.4, the results.
 - Phase 4 decisions: [ADR 0012](decisions/0012-recruiters-jobs-applications.md)
   (the owner tested the flow on production).
 - **Phase 4 — recruiter onboarding, jobs and applications**
@@ -378,7 +384,7 @@ are committed in `evals/results/`. On Gemini (2027-01-02): cv_parse 1.0,
 facts_extract 0.979, cv_edit 1.0, job_rerank 1.0, candidate_rerank 1.0,
 embeddings 0.965, job_draft 1.0 (drafting and, from 7.4, rewriting),
 lynx_chat 1.0, lynx_grounding 0.957, lynx_tone 0.989, lynx_recruiter 0.989,
-newsletter 1.0, interview_plan 1.0, interview_score 1.0 (15-20 s a
+newsletter 1.0, intake_read 1.0, interview_plan 1.0, interview_score 1.0 (15-20 s a
 scorecard). Run one after any prompt or model change
 and commit the result; on the paid key, four at a time is fine. A new AI
 task (for example Phase 4's job-description drafting) needs its prompt file,
@@ -466,7 +472,9 @@ admin). Local data: about 12,000 company-board jobs with embeddings.
 - **Long calls are not server actions:** Next.js runs a page's server
   actions one at a time, so a minute-long action (Lynx's re-rank) made
   every other action on the page wait. Call long work through a route
-  handler with `fetch` (`/recruiter/search/rerank`).
+  handler with `fetch` (`/recruiter/search/rerank`, and the intake form's
+  saving under `/app/program/form/[part]`). A server action that revalidates
+  also reloads the page somebody is typing in.
 - **Profile links are never prefetched** (`prefetch={false}`): opening a
   candidate's profile is logged and counted.
 - **After a migration, run `pnpm db:pull`** (policy DB-07) and commit the

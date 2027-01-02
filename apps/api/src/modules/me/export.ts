@@ -12,6 +12,7 @@ import { emailChoices } from "../emails/service.js"
 import type { EmailStore } from "../emails/store.js"
 import { toFact } from "../facts/routes.js"
 import type { FactStore } from "../facts/store.js"
+import type { IntakeStore } from "../intake/store.js"
 import type { LynxStore } from "../lynx/store.js"
 
 const ErrorResponse = z.object({ error: z.string() })
@@ -40,6 +41,8 @@ const ExportResponse = z.object({
   }),
   /** Their places in the Academy's programmes, and the channel they came through. */
   programmes: z.array(z.unknown()),
+  /** Their intake forms, with what Lynx read in their LinkedIn profile. */
+  intakeForms: z.array(z.unknown()),
   cameFrom: z.string().nullable(),
 })
 
@@ -53,6 +56,7 @@ type ExportOptions = {
   lynxStore: LynxStore | undefined
   emailStore: EmailStore | undefined
   customerStore: CustomerStore | undefined
+  intakeStore: IntakeStore | undefined
 }
 
 /**
@@ -75,7 +79,7 @@ export const exportRoutes: FastifyPluginAsyncZod<ExportOptions> = async (app, op
       const cvs = options.cvStoreFor(request)
       const candidates = options.candidateStoreFor(request)
       const facts = options.factStoreFor(request)
-      const { lynxStore, emailStore, customerStore } = options
+      const { lynxStore, emailStore, customerStore, intakeStore } = options
       if (
         !cvs ||
         !candidates ||
@@ -83,7 +87,8 @@ export const exportRoutes: FastifyPluginAsyncZod<ExportOptions> = async (app, op
         !options.supabaseAdmin ||
         !lynxStore ||
         !emailStore ||
-        !customerStore
+        !customerStore ||
+        !intakeStore
       ) {
         return reply.code(503).send({ error: "database_not_configured" })
       }
@@ -99,6 +104,7 @@ export const exportRoutes: FastifyPluginAsyncZod<ExportOptions> = async (app, op
         sent,
         content,
         customer,
+        forms,
       ] = await Promise.all([
         options.supabaseAdmin
           .from("profiles")
@@ -114,6 +120,7 @@ export const exportRoutes: FastifyPluginAsyncZod<ExportOptions> = async (app, op
         emailStore.sentTo(user.id),
         emailStore.emailedContent(user.id),
         customerStore.exportFor(user.id),
+        intakeStore.exportFor(user.id),
       ])
       if (profile.error) throw profile.error
 
@@ -193,6 +200,23 @@ export const exportRoutes: FastifyPluginAsyncZod<ExportOptions> = async (app, op
           paidAt: place.paid_at,
           note: place.note,
           joinedAt: place.joined_at,
+        })),
+        intakeForms: forms.map((form) => ({
+          status: form.status,
+          answers: form.answers,
+          linkedinFile: form.linkedin_name,
+          linkedinProfile: form.linkedin_data,
+          cvSent: form.cv_data,
+          mayContact: form.may_contact,
+          consentedAt: form.consented_at,
+          submittedAt: form.submitted_at,
+          dueAt: form.due_at,
+          questions: form.questions.map((q) => ({
+            question: q.question,
+            askedAt: q.asked_at,
+            answer: q.answer,
+            answeredAt: q.answered_at,
+          })),
         })),
         cameFrom: customer.cameFrom,
       }

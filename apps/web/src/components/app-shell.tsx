@@ -1,3 +1,5 @@
+import { cn } from "@lynx/ui/lib/utils"
+
 import { BrandLink } from "@/components/brand-link"
 import { AppNavLink } from "@/components/app-nav-link"
 import { NotificationBell } from "@/components/notifications/notification-bell"
@@ -46,7 +48,11 @@ export function AppShell({
           <div className="flex items-center gap-gap-sm md:gap-gap-md">
             {notificationsHref ? <NotificationBell href={notificationsHref} /> : null}
             <span
-              className="hidden max-w-60 truncate text-small text-text-secondary sm:inline"
+              className={cn(
+                "hidden max-w-60 truncate text-small text-text-secondary sm:inline",
+                // A long menu needs the room to stay on one line.
+                nav.length > 7 && "xl:hidden 2xl:inline"
+              )}
               title={user.email}
             >
               {user.name || user.email}

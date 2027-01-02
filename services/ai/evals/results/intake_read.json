@@ -1,0 +1,33 @@
+{
+  "date": "2027-01-02",
+  "configured": "google:gemini-3.8-flash",
+  "average_overall": 1.0,
+  "pass_mark": 0.85,
+  "failed_cases": [],
+  "cases": {
+    "accountant": {
+      "facts": 1.0,
+      "left_empty": 1.0,
+      "gaps": 1.0,
+      "honest": 1.0,
+      "questions_ok": 1.0,
+      "overall": 1.0
+    },
+    "nurse": {
+      "facts": 1.0,
+      "left_empty": 1.0,
+      "gaps": 1.0,
+      "honest": 1.0,
+      "questions_ok": 1.0,
+      "overall": 1.0
+    },
+    "graduate": {
+      "facts": 1.0,
+      "left_empty": 1.0,
+      "gaps": 1.0,
+      "honest": 1.0,
+      "questions_ok": 1.0,
+      "overall": 1.0
+    }
+  }
+}

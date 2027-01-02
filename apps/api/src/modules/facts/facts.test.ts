@@ -14,6 +14,7 @@ import {
   usage,
 } from "../../testing/helpers.js"
 import { memoryCustomers } from "../../testing/customers.js"
+import { memoryIntakes } from "../../testing/intake.js"
 import { memoryEmails } from "../../testing/emails.js"
 import { memoryLynx } from "../../testing/lynx.js"
 import { AiError, type AiClient } from "../ai/client.js"
@@ -53,6 +54,7 @@ async function setup(ai = fakeAi()) {
     lynxStore: memoryLynx().store,
     emailStore: memoryEmails().store,
     customerStore: memoryCustomers().store,
+    intakeStore: memoryIntakes().store,
   })
   return { app, cvs, facts, ai }
 }

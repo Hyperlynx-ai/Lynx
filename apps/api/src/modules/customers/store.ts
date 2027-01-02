@@ -62,6 +62,8 @@ export type CustomerRow = {
   link_shared_at: string | null
   joined_at: string | null
   created_at: string
+  /** Their intake form (9.3), once they have started it. */
+  intake: { status: "draft" | "submitted"; due_at: string | null; paused_at: string | null } | null
 }
 
 export type NewCustomer = Pick<
@@ -180,7 +182,8 @@ const LIST_COLUMNS =
   " last_read_at, last_status, last_error"
 const CUSTOMER_COLUMNS =
   "id, programme_id, source_id, status, name, email, phone, payment_ref, paid_at, note," +
-  " link_version, link_shared_at, joined_at, created_at"
+  " link_version, link_shared_at, joined_at, created_at," +
+  " intake:intakes (status, due_at, paused_at)"
 /** PostgREST answers at most this many rows at once. */
 const PAGE = 1000
 
