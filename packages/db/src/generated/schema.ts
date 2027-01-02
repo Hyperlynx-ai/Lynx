@@ -314,10 +314,10 @@ export const cvs = pgTable("cvs", {
 			name: "cvs_user_id_fkey"
 		}).onDelete("cascade"),
 	unique("cvs_storage_path_key").on(table.storagePath),
-	pgPolicy("cvs: candidates read own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
-	pgPolicy("cvs: candidates add own", { as: "permissive", for: "insert", to: ["authenticated"] }),
-	pgPolicy("cvs: candidates update own", { as: "permissive", for: "update", to: ["authenticated"] }),
+	pgPolicy("cvs: candidates add own", { as: "permissive", for: "insert", to: ["authenticated"], withCheck: sql`((user_id = ( SELECT auth.uid() AS uid)) AND (( SELECT my_role() AS my_role) = 'candidate'::app_role))`  }),
 	pgPolicy("cvs: candidates delete own", { as: "permissive", for: "delete", to: ["authenticated"] }),
+	pgPolicy("cvs: candidates read own", { as: "permissive", for: "select", to: ["authenticated"] }),
+	pgPolicy("cvs: candidates update own", { as: "permissive", for: "update", to: ["authenticated"] }),
 	check("cvs_file_name_check", sql`(char_length(file_name) >= 1) AND (char_length(file_name) <= 255)`),
 	check("cvs_media_type_check", sql`media_type = ANY (ARRAY['application/pdf'::text, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'::text])`),
 	check("cvs_path_in_own_folder", sql`storage_path ~~ ((user_id)::text || '/%'::text)`),
@@ -349,9 +349,9 @@ export const cvVersions = pgTable("cv_versions", {
 			name: "cv_versions_user_id_fkey"
 		}).onDelete("cascade"),
 	unique("cv_versions_cv_id_version_key").on(table.cvId, table.version),
-	pgPolicy("cv_versions: candidates read own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
-	pgPolicy("cv_versions: candidates add own", { as: "permissive", for: "insert", to: ["authenticated"] }),
+	pgPolicy("cv_versions: candidates add own", { as: "permissive", for: "insert", to: ["authenticated"], withCheck: sql`(user_id = ( SELECT auth.uid() AS uid))`  }),
 	pgPolicy("cv_versions: candidates delete own", { as: "permissive", for: "delete", to: ["authenticated"] }),
+	pgPolicy("cv_versions: candidates read own", { as: "permissive", for: "select", to: ["authenticated"] }),
 	check("cv_versions_data_check", sql`(jsonb_typeof(data) = 'object'::text) AND (pg_column_size(data) <= 262144)`),
 	check("cv_versions_label_check", sql`char_length(label) <= 120`),
 	check("cv_versions_source_check", sql`source = ANY (ARRAY['parsed'::text, 'ai_edit'::text, 'candidate_edit'::text, 'tailored'::text])`),
@@ -380,10 +380,10 @@ export const lynxFacts = pgTable("lynx_facts", {
 			foreignColumns: [users.id],
 			name: "lynx_facts_user_id_fkey"
 		}).onDelete("cascade"),
-	pgPolicy("lynx_facts: read own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
-	pgPolicy("lynx_facts: add own", { as: "permissive", for: "insert", to: ["authenticated"] }),
-	pgPolicy("lynx_facts: edit own", { as: "permissive", for: "update", to: ["authenticated"] }),
+	pgPolicy("lynx_facts: add own", { as: "permissive", for: "insert", to: ["authenticated"], withCheck: sql`((user_id = ( SELECT auth.uid() AS uid)) AND (( SELECT my_role() AS my_role) = 'candidate'::app_role))`  }),
 	pgPolicy("lynx_facts: delete own", { as: "permissive", for: "delete", to: ["authenticated"] }),
+	pgPolicy("lynx_facts: edit own", { as: "permissive", for: "update", to: ["authenticated"] }),
+	pgPolicy("lynx_facts: read own", { as: "permissive", for: "select", to: ["authenticated"] }),
 	check("lynx_facts_category_check", sql`category = ANY (ARRAY['summary'::text, 'experience'::text, 'education'::text, 'skill'::text, 'project'::text, 'certification'::text, 'language'::text, 'achievement'::text, 'preference'::text, 'goal'::text, 'personal'::text, 'other'::text])`),
 	check("lynx_facts_cv_source", sql`(source = 'cv'::text) = (cv_version_id IS NOT NULL)`),
 	check("lynx_facts_source_check", sql`source = ANY (ARRAY['cv'::text, 'interview'::text, 'chat'::text, 'candidate'::text])`),
@@ -420,8 +420,8 @@ export const candidates = pgTable("candidates", {
 			foreignColumns: [users.id],
 			name: "candidates_user_id_fkey"
 		}).onDelete("cascade"),
-	pgPolicy("candidates: read own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
-	pgPolicy("candidates: add own", { as: "permissive", for: "insert", to: ["authenticated"] }),
+	pgPolicy("candidates: add own", { as: "permissive", for: "insert", to: ["authenticated"], withCheck: sql`((user_id = ( SELECT auth.uid() AS uid)) AND (( SELECT my_role() AS my_role) = 'candidate'::app_role))`  }),
+	pgPolicy("candidates: read own", { as: "permissive", for: "select", to: ["authenticated"] }),
 	pgPolicy("candidates: update own", { as: "permissive", for: "update", to: ["authenticated"] }),
 	check("candidates_countries_check", sql`(cardinality(countries) <= 10) AND (countries <@ ARRAY['AE'::text, 'SA'::text, 'QA'::text, 'OM'::text, 'KW'::text, 'BH'::text, 'DE'::text, 'NL'::text, 'IE'::text, 'GB'::text, 'FR'::text, 'BE'::text, 'LU'::text, 'AT'::text, 'CH'::text, 'PL'::text, 'CZ'::text, 'SE'::text, 'FI'::text, 'DK'::text, 'NO'::text, 'IT'::text, 'ES'::text, 'PT'::text, 'EE'::text, 'MT'::text, 'CY'::text, 'SG'::text, 'MY'::text, 'JP'::text, 'AU'::text, 'NZ'::text, 'CA'::text, 'US'::text, 'IN'::text])`),
 	check("candidates_current_location_check", sql`char_length(current_location) <= 120`),
@@ -448,8 +448,8 @@ export const consents = pgTable("consents", {
 			foreignColumns: [users.id],
 			name: "consents_user_id_fkey"
 		}).onDelete("cascade"),
-	pgPolicy("consents: read own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
-	pgPolicy("consents: add own", { as: "permissive", for: "insert", to: ["authenticated"] }),
+	pgPolicy("consents: add own", { as: "permissive", for: "insert", to: ["authenticated"], withCheck: sql`(user_id = ( SELECT auth.uid() AS uid))`  }),
+	pgPolicy("consents: read own", { as: "permissive", for: "select", to: ["authenticated"] }),
 	check("consents_kind_check", sql`kind = ANY (ARRAY['recruiter_visibility'::text, 'recruiter_contact'::text, 'job_alerts'::text, 'newsletter'::text, 'interview'::text, 'interview_recording'::text, 'interview_proctoring'::text, 'interview_share_results'::text, 'interview_share_recording'::text, 'application_updates'::text, 'job_invites'::text, 'applicant_digest'::text, 'review_digest'::text, 'programme_processing'::text, 'offers_contact'::text])`),
 	check("consents_text_version_check", sql`char_length(text_version) <= 32`),
 ]);
@@ -604,6 +604,55 @@ export const candidateMatchState = pgTable("candidate_match_state", {
 		}).onDelete("cascade"),
 	pgPolicy("candidate_match_state: candidates read their own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
 	check("candidate_match_state_last_error_check", sql`char_length(last_error) <= 300`),
+]);
+
+export const deliverables = pgTable("deliverables", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	enrolmentId: uuid("enrolment_id").notNull(),
+	kind: text().notNull(),
+	target: smallint().default(0).notNull(),
+	failures: smallint().default(0).notNull(),
+	failedAt: timestamp("failed_at", { withTimezone: true, mode: 'string' }),
+	againAt: timestamp("again_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.enrolmentId],
+			foreignColumns: [intakes.enrolmentId],
+			name: "deliverables_enrolment_id_fkey"
+		}).onDelete("cascade"),
+	unique("deliverables_one_each").on(table.enrolmentId, table.kind, table.target),
+	check("deliverables_failures_check", sql`failures >= 0`),
+	check("deliverables_kind_check", sql`kind = ANY (ARRAY['cv'::text, 'linkedin'::text, 'roadmap'::text])`),
+	check("deliverables_target", sql`CHECK (
+CASE
+    WHEN (kind = 'cv'::text) THEN ((target >= 1) AND (target <= 3))
+    ELSE (target = 0)
+END)`),
+]);
+
+export const deliverableVersions = pgTable("deliverable_versions", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	deliverableId: uuid("deliverable_id").notNull(),
+	version: integer().notNull(),
+	author: text().default('lynx').notNull(),
+	data: jsonb().notNull(),
+	checks: jsonb().default([]).notNull(),
+	openChecks: integer("open_checks").default(0).notNull(),
+	factsAt: timestamp("facts_at", { withTimezone: true, mode: 'string' }).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.deliverableId],
+			foreignColumns: [deliverables.id],
+			name: "deliverable_versions_deliverable_id_fkey"
+		}).onDelete("cascade"),
+	unique("deliverable_versions_number").on(table.deliverableId, table.version),
+	check("deliverable_versions_author_check", sql`author = ANY (ARRAY['lynx'::text, 'team'::text])`),
+	check("deliverable_versions_checks_check", sql`(jsonb_typeof(checks) = 'array'::text) AND (pg_column_size(checks) <= 1048576)`),
+	check("deliverable_versions_data_check", sql`(jsonb_typeof(data) = 'object'::text) AND (pg_column_size(data) <= 524288)`),
+	check("deliverable_versions_open_checks_check", sql`open_checks >= 0`),
+	check("deliverable_versions_version_check", sql`version > 0`),
 ]);
 
 export const companies = pgTable("companies", {
@@ -1093,8 +1142,10 @@ export const applications = pgTable("applications", {
 			name: "applications_posting_id_fkey"
 		}).onDelete("cascade"),
 	unique("applications_posting_id_candidate_id_key").on(table.postingId, table.candidateId),
-	pgPolicy("applications: candidates read their own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(candidate_id = ( SELECT auth.uid() AS uid))` }),
-	pgPolicy("applications: approved companies read theirs", { as: "permissive", for: "select", to: ["authenticated"] }),
+	pgPolicy("applications: approved companies read theirs", { as: "permissive", for: "select", to: ["authenticated"], using: sql`((company_id = ( SELECT my_company_id() AS my_company_id)) AND (EXISTS ( SELECT 1
+   FROM companies c
+  WHERE ((c.id = applications.company_id) AND (c.status = 'approved'::text)))))` }),
+	pgPolicy("applications: candidates read their own", { as: "permissive", for: "select", to: ["authenticated"] }),
 	check("applications_answers_check", sql`(jsonb_typeof(answers) = 'array'::text) AND (jsonb_array_length(answers) <= 3)`),
 	check("applications_note_check", sql`char_length(note) <= 1000`),
 	check("applications_stage_check", sql`stage = ANY (ARRAY['new'::text, 'shortlisted'::text, 'rejected'::text, 'hired'::text])`),
@@ -1117,8 +1168,8 @@ export const notifications = pgTable("notifications", {
 			foreignColumns: [users.id],
 			name: "notifications_user_id_fkey"
 		}).onDelete("cascade"),
-	pgPolicy("notifications: read own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
-	pgPolicy("notifications: mark own as read", { as: "permissive", for: "update", to: ["authenticated"] }),
+	pgPolicy("notifications: mark own as read", { as: "permissive", for: "update", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))`, withCheck: sql`(user_id = ( SELECT auth.uid() AS uid))`  }),
+	pgPolicy("notifications: read own", { as: "permissive", for: "select", to: ["authenticated"] }),
 	check("notifications_body_check", sql`char_length(body) <= 500`),
 	check("notifications_href_check", sql`(href ~ '^/[A-Za-z0-9/_?=&.#-]*$'::text) AND (char_length(href) <= 300)`),
 	check("notifications_kind_check", sql`kind = ANY (ARRAY['application_status'::text, 'new_application'::text, 'company_approved'::text, 'company_rejected'::text, 'colleague_joined'::text, 'job_invite'::text, 'interview_reviewed'::text, 'programme_question'::text])`),
@@ -1303,9 +1354,9 @@ export const jobSaves = pgTable("job_saves", {
 			name: "job_saves_user_id_fkey"
 		}).onDelete("cascade"),
 	primaryKey({ columns: [table.userId, table.jobId], name: "job_saves_pkey"}),
-	pgPolicy("job_saves: candidates read their own", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
-	pgPolicy("job_saves: candidates add their own", { as: "permissive", for: "insert", to: ["authenticated"] }),
+	pgPolicy("job_saves: candidates add their own", { as: "permissive", for: "insert", to: ["authenticated"], withCheck: sql`((user_id = ( SELECT auth.uid() AS uid)) AND (( SELECT my_role() AS my_role) = 'candidate'::app_role))`  }),
 	pgPolicy("job_saves: candidates change their own", { as: "permissive", for: "update", to: ["authenticated"] }),
+	pgPolicy("job_saves: candidates read their own", { as: "permissive", for: "select", to: ["authenticated"] }),
 	pgPolicy("job_saves: candidates remove their own", { as: "permissive", for: "delete", to: ["authenticated"] }),
 	check("job_saves_state_check", sql`state = ANY (ARRAY['saved'::text, 'hidden'::text])`),
 ]);
