@@ -18,6 +18,8 @@ const ERRORS: Record<string, string> = {
   phone_unreadable: "Write the phone number with its country code, like +971 50 123 4567.",
   name_taken: "There is already a source with this name.",
   slug_taken: "Another channel uses this short link.",
+  form_not_sent: "The customer hasn't sent the form, so they can still change it themselves.",
+  question_closed: "This question was answered or taken back already. Reload the page.",
   links_not_configured: "Personal links aren't set up yet (EMAIL_LINK_SECRET is missing).",
 }
 
