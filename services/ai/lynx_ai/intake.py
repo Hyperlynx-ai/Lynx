@@ -90,8 +90,15 @@ _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
 
 def numbers(text: str) -> set[str]:
-    """The numbers in a text, however they are punctuated ("1,200" is "1200")."""
-    return {re.sub(r"[.,]", "", n) for n in _NUMBER.findall(text)}
+    """The numbers in a text, however they are punctuated: "1,200" and "1,20,000" are
+    1200 and 120000, and "5.5" is not 55."""
+    found: set[str] = set()
+    for number in _NUMBER.findall(text):
+        *groups, last = re.split(r"[.,]", number)
+        if groups and len(last) != 3:
+            last = f".{last}".rstrip("0").rstrip(".")
+        found.add("".join(groups) + last)
+    return found
 
 
 def supported(text: str | None, source: set[str]) -> str:

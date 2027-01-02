@@ -13,6 +13,7 @@ from fastapi import HTTPException, status
 from pydantic import BaseModel
 from pydantic_ai import Agent
 from pydantic_ai.models.openai import OpenAIChatModelSettings
+from sqlalchemy import Engine, text
 
 from .prompts import load_prompt
 from .registry import get_registry
@@ -66,6 +67,35 @@ class Usage(BaseModel):
     output_tokens: int
     latency_ms: int
     cost_usd: float | None
+
+
+def log_calls(engine: Engine, user_id: str, usages: list[Usage], failed: str | None = None) -> None:
+    """Notes the AI calls of a nightly job in ai_calls, without what was said (policy
+    AI-07). `failed`: the task that gave no answer. Calls through apps/api are noted there.
+    """
+    rows = [{**u.model_dump(), "user_id": user_id, "status": "ok", "code": None} for u in usages]
+    if failed:
+        unknown = ("model", "input_tokens", "output_tokens", "latency_ms", "cost_usd")
+        rows.append(
+            {
+                **{column: None for column in unknown},
+                "task": failed,
+                "user_id": user_id,
+                "status": "error",
+                "code": "ai_failed",
+            }
+        )
+    if not rows:
+        return
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "insert into public.ai_calls (user_id, task, model, status, input_tokens,"
+                " output_tokens, latency_ms, cost_usd, error_code) values (:user_id, :task,"
+                " :model, :status, :input_tokens, :output_tokens, :latency_ms, :cost_usd, :code)"
+            ),
+            rows,
+        )
 
 
 def make_agent[T](task: str, output_type: type[T], prompt: str | None = None) -> Agent[None, T]:

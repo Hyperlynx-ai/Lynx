@@ -16,6 +16,7 @@ from lynx_ai.intake import (
     fill,
     get_intake_read_agent,
     intake_input,
+    numbers,
     supported,
 )
 
@@ -114,3 +115,8 @@ def test_intake_read_answers_with_jobs_questions_and_usage(
     assert res.json()["questions"][0]["question"] == "Have you filed VAT in the UAE?"
     assert res.json()["usage"]["task"] == "intake_read"
     assert "Asha" not in seen[0]
+
+
+def test_numbers_keep_their_decimals() -> None:
+    assert numbers("1,200 or 1200, INR 1,20,000, 1.200") == {"1200", "120000"}
+    assert numbers("5.5% is not 55%, 5.50 is 5.5, 4.0 is 4") == {"5.5", "55", "4"}

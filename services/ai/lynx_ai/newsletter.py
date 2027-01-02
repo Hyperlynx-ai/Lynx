@@ -34,7 +34,7 @@ from sqlalchemy import Engine, text
 from .db import get_engine
 from .jobs.countries import COUNTRY_NAMES
 from .jobs.matching import Matcher, Profile
-from .tasks import Usage, make_agent, run_task
+from .tasks import Usage, log_calls, make_agent, run_task
 
 TASK = "newsletter"
 JOBS_PER_ISSUE = 5
@@ -352,34 +352,7 @@ class Writer:
         )
 
     def log(self, user_id: str, usages: list[Usage], failed: bool) -> None:
-        """Every AI call is noted, without what was said (policy AI-07)."""
-        rows = [
-            {**u.model_dump(), "user_id": user_id, "status": "ok", "code": None} for u in usages
-        ]
-        if failed:
-            empty = {k: None for k in ("model", "input_tokens", "output_tokens", "cost_usd")}
-            rows.append(
-                {
-                    **empty,
-                    "latency_ms": None,
-                    "task": TASK,
-                    "user_id": user_id,
-                    "status": "error",
-                    "code": "ai_failed",
-                }
-            )
-        if not rows:
-            return
-        with self.engine.begin() as conn:
-            conn.execute(
-                text(
-                    "insert into public.ai_calls (user_id, task, model, status, input_tokens,"
-                    " output_tokens, latency_ms, cost_usd, error_code) values (:user_id, :task,"
-                    " :model, :status, :input_tokens, :output_tokens, :latency_ms, :cost_usd,"
-                    " :code)"
-                ),
-                rows,
-            )
+        log_calls(self.engine, user_id, usages, TASK if failed else None)
 
     def add(self, user_id: str, issue: date, source: Source, draft: Draft) -> bool:
         data = {
