@@ -192,3 +192,22 @@ def test_one_candidate_does_not_stop_the_others(monkeypatch: pytest.MonkeyPatch)
     # Out of time: nothing is started.
     late = asyncio.run(writer.write_all(people, date(2026, 12, 29), -1))
     assert late == Summary(due=6)
+
+
+def test_it_runs_with_the_key_of_the_provider_we_use(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    issue = ["--issue", "2026-12-29"]
+    assert newsletter.main(issue) == 0
+    assert "Skipped" in capsys.readouterr().out
+
+    class OneIssue:
+        def __init__(self, engine: object) -> None: ...
+        def run(self, issue: date, budget_s: float, tests: bool = False) -> Summary:
+            return Summary(due=1, written=1)
+
+    monkeypatch.setenv("GOOGLE_API_KEY", "test")
+    monkeypatch.setattr(newsletter, "get_engine", lambda: None)
+    monkeypatch.setattr(newsletter, "Writer", OneIssue)
+    assert newsletter.main(issue) == 0
+    assert "1 of 1 written" in capsys.readouterr().out

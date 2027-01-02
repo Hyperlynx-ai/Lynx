@@ -446,9 +446,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tests", action="store_true", help="also write for test addresses")
     args = parser.parse_args(argv)
 
-    if not os.environ.get("NVIDIA_API_KEY"):
+    if not os.environ.get("GOOGLE_API_KEY"):
         # Not set up yet (repository secret): skip rather than fail the workflow.
-        print("Skipped: NVIDIA_API_KEY is not set.")
+        print("Skipped: GOOGLE_API_KEY is not set.")
         return 0
     issue = args.issue or current_issue(datetime.now(UTC))
     if issue is None:
