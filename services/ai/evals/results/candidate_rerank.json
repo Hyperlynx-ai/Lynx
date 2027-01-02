@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-08",
-  "configured": "compat:nvidia/minimaxai/minimax-m3.1-flash",
+  "date": "2027-01-02",
+  "configured": "google:gemini-3.5-flash-lite",
   "average_overall": 1.0,
   "pass_mark": 0.85,
   "failed_cases": [],

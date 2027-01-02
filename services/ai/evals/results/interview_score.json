@@ -1,33 +1,33 @@
 {
-  "date": "2026-12-08",
-  "configured": "compat:nvidia/minimaxai/minimax-m3.1-flash",
+  "date": "2027-01-02",
+  "configured": "google:gemini-3.8-flash",
   "average_overall": 1.0,
   "pass_mark": 0.85,
   "failed_cases": [],
   "answered_by": [
     {
-      "model": "minimaxai/minimax-m3.1-flash",
-      "seconds": 72.8
+      "model": "gemini-3.8-flash",
+      "seconds": 17.8
     },
     {
-      "model": "minimaxai/minimax-m3.1-flash",
-      "seconds": 74.6
+      "model": "gemini-3.8-flash",
+      "seconds": 13.1
     },
     {
-      "model": "minimaxai/minimax-m3.1-flash",
-      "seconds": 48.0
+      "model": "gemini-3.8-flash",
+      "seconds": 23.0
     },
     {
-      "model": "minimaxai/minimax-m3.1-flash",
-      "seconds": 71.9
+      "model": "gemini-3.8-flash",
+      "seconds": 15.7
     },
     {
-      "model": "minimaxai/minimax-m3.1-flash",
-      "seconds": 81.4
+      "model": "gemini-3.8-flash",
+      "seconds": 16.1
     },
     {
-      "model": "minimaxai/minimax-m3.1-flash",
-      "seconds": 66.4
+      "model": "gemini-3.8-flash",
+      "seconds": 4.3
     }
   ],
   "cases": {
@@ -38,7 +38,7 @@
       "evidence": 1.0,
       "concise": 1.0,
       "fair": 1.0,
-      "lynx_score": 96,
+      "lynx_score": 100,
       "overall": 1.0
     },
     "strong-for-the-job": {
@@ -78,7 +78,7 @@
       "evidence": 1.0,
       "concise": 1.0,
       "fair": 1.0,
-      "lynx_score": 44,
+      "lynx_score": 40,
       "overall": 1.0
     },
     "too-short": {

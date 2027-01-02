@@ -78,7 +78,9 @@ details and live keys follow when direct sales start.
 **AI provider:** the owner's paid Google key. No customer data goes to a free
 tier (AI-02), so the free NVIDIA models stop being used for it. Every model,
 embeddings included, is chosen in `models.yaml`, so that changing the provider
-is a change in one file.
+is a change in one file. Chunk 9.1 chose Gemini 3.8 Flash for writing, reading
+and the chat, Gemini 3.5 Flash-Lite for sorting jobs and candidates, and
+`gemini-embedding-2`.
 
 **Emails** wait for the domain (ADR 0016). Until then the admin page shows each
 customer's personal link, to copy and send by hand.

@@ -41,6 +41,22 @@ def is_transient(error: BaseException) -> bool:
     return match is None or float(match.group(1)) <= MAX_RETRY_DELAY_SECONDS
 
 
+def model_settings(task: str) -> OpenAIChatModelSettings:
+    """The task's time limit and thinking level, as every provider reads them."""
+    chosen = get_registry().resolve(task)
+    settings: OpenAIChatModelSettings = {}
+    if chosen.timeout_s:
+        settings["timeout"] = chosen.timeout_s
+    if chosen.thinking:
+        settings["thinking"] = chosen.thinking
+        # OpenAI-compatible endpoints (GLM, MiniMax) know it by this name; "minimal"
+        # isn't a level of theirs. Google ignores it.
+        settings["openai_reasoning_effort"] = (
+            "low" if chosen.thinking == "minimal" else chosen.thinking
+        )
+    return settings
+
+
 class Usage(BaseModel):
     """What a call cost. Never contains personal data."""
 
@@ -52,25 +68,15 @@ class Usage(BaseModel):
     cost_usd: float | None
 
 
-def make_agent[T](
-    task: str, output_type: type[T], prompt: str | None = None, think_briefly: bool = False
-) -> Agent[None, T]:
+def make_agent[T](task: str, output_type: type[T], prompt: str | None = None) -> Agent[None, T]:
     """An agent for `task` with its model from models.yaml and its prompt file.
 
-    `prompt` names another file, for a second way of doing the same task.
-    `think_briefly` keeps the thinking of GLM and MiniMax, which they can't skip,
-    to a few sentences (Gemini ignores it)."""
-    timeout = get_registry().resolve(task).timeout_s
-    settings: OpenAIChatModelSettings = {}
-    if timeout:
-        settings["timeout"] = timeout
-    if think_briefly:
-        settings["openai_reasoning_effort"] = "low"
+    `prompt` names another file, for a second way of doing the same task."""
     return Agent(
         get_registry().build(task),
         output_type=output_type,
         instructions=load_prompt(prompt or task),
-        model_settings=settings or None,
+        model_settings=model_settings(task) or None,
     )
 
 

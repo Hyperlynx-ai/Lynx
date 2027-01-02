@@ -37,8 +37,7 @@ DNS), so new DNS records (e.g. for email sending) are added there.
 |---|---|---|---|
 | `lynx-web`, `lynx-api` | `ENABLE_EXPERIMENTAL_COREPACK=1` | all | lets Vercel use pnpm 12 from `packageManager` |
 | `lynx-api`, `lynx-ai` | `AI_SERVICE_TOKEN` | production, preview (different values) | shared secret for API → AI calls |
-| `lynx-ai` | `NVIDIA_API_KEY` | production, preview | NVIDIA NIM, the primary AI provider (MiniMax M3.1 Flash); test data only (AI-02) |
-| `lynx-ai` | `GOOGLE_API_KEY` | production, preview | Gemini, fallback models (policy AI-02: test data only for now) |
+| `lynx-ai` | `GOOGLE_API_KEY` | production, preview | the paid Google key, for every AI task (see AI provider below) |
 | `lynx-api` | `SUPABASE_URL` | production (lynx-prod), preview (lynx-staging) | Supabase project URL |
 | `lynx-api` | `SUPABASE_SECRET_KEY` | production, preview (per project) | server-only; bypasses row-level security |
 | `lynx-api` | `SUPABASE_PUBLISHABLE_KEY` | production, preview (per project) | for queries made as the signed-in user (CVs and other candidate data) |
@@ -81,10 +80,9 @@ the Supabase Management API (`scripts/ci/supabase-db-url.py`).
 Repository secrets it reads (set with `gh secret set NAME --repo
 Hyperlynx-ai/Lynx`, which prompts for the value): `SUPABASE_ACCESS_TOKEN`,
 `SUPABASE_PROD_DB_PASSWORD`, `SUPABASE_STAGING_DB_PASSWORD` (already set),
-`CURATED_SHEET_ID`, `REED_API_KEY`, `NVIDIA_API_KEY` (job and profile
-embeddings, AI re-ranking) and `GOOGLE_API_KEY` (fallback models). A missing
-source key only fails that source; without `NVIDIA_API_KEY` the embed and
-match steps are skipped.
+`CURATED_SHEET_ID`, `REED_API_KEY` and `GOOGLE_API_KEY` (embeddings and AI
+re-ranking). A missing source key only fails that source; without the AI key
+the embed, match and index steps are skipped.
 
 `GITHUB_DISPATCH_TOKEN` (Vercel, `lynx-api`, Production and Preview): a
 fine-grained personal access token with access to `Hyperlynx-ai/Lynx` only
@@ -211,6 +209,26 @@ pnpm admin:set-role <email> <candidate|recruiter|admin> --env production --yes
 Hosted environments use the owner's Supabase CLI login (`pnpm supabase
 login`) to fetch the secret key; it is never printed or saved. The account
 must exist first (sign up on the site).
+
+## AI provider (Google, chunk 9.1)
+
+Every AI task and the embeddings use the owner's **paid** Google key
+(`GOOGLE_API_KEY`). On a paid key Google doesn't use what we send to improve
+its products; on a free one it may (policy AI-02). A key is paid when its
+project in Google AI Studio has billing switched on. Set a monthly spending
+limit there too.
+
+The key lives in four places: Vercel `lynx-ai` (production and preview, then
+redeploy), the repository secret (`gh secret set GOOGLE_API_KEY --repo
+Hyperlynx-ai/Lynx`), LiveKit (`lk agent update-secrets`) and
+`services/ai/.env.local` on a developer's computer.
+
+**Changing the model or provider:** edit `services/ai/config/models.yaml`, run
+`pnpm shared:sync`, run the evals of the tasks that changed, and give the new
+provider's key to `lynx-ai` and to the workflows that use it
+(`jobs-ingest.yml`, `newsletter.yml`). Changing the **embedding** model also
+needs its scale and a run of the "Jobs ingestion" workflow after the merge; the
+steps are in `models.yaml`.
 
 ## LiveKit Cloud (interviews, Phase 5, ADR 0013)
 

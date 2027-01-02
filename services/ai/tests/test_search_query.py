@@ -134,13 +134,13 @@ def test_search_query_limits_the_query(client: TestClient, auth_headers: dict[st
 async def test_embedder_returns_none_without_a_key_or_on_errors(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    assert await QueryEmbedder()("nurse") is None  # no NVIDIA_API_KEY in tests
+    assert await QueryEmbedder()("nurse") is None  # no GOOGLE_API_KEY in tests
 
-    monkeypatch.setenv("NVIDIA_API_KEY", "test-key")
+    monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
     seen: list[dict] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
-        seen.append({"auth": request.headers["Authorization"], "body": request.read()})
+        seen.append({"auth": request.headers["x-goog-api-key"], "body": request.read()})
         return httpx.Response(503)
 
     real_client = httpx.AsyncClient
@@ -150,10 +150,11 @@ async def test_embedder_returns_none_without_a_key_or_on_errors(
         lambda **kw: real_client(transport=httpx.MockTransport(handler), **kw),
     )
     assert await QueryEmbedder()("nurse") is None
-    assert b'"input_type":"query"' in seen[0]["body"]
+    assert seen[0]["auth"] == "test-key"
+    assert b"task: search result | query: nurse" in seen[0]["body"]
 
     def good(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json={"data": [{"index": 0, "embedding": [0.5] * 768}]})
+        return httpx.Response(200, json={"embeddings": [{"values": [0.5] * 768}]})
 
     monkeypatch.setattr(
         query_module.httpx,

@@ -231,7 +231,6 @@ def test_an_embedding_outage_keeps_the_requests(monkeypatch: pytest.MonkeyPatch)
 def test_the_command_skips_without_the_embedding_key(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
     assert cli.main(["index", "--requested"]) == 0
     assert "Skipped index" in capsys.readouterr().out
 
@@ -241,7 +240,6 @@ def test_the_daily_run_deletes_old_searches_first(
 ) -> None:
     from lynx_ai.search import indexer
 
-    monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
     monkeypatch.setattr(cli, "get_engine", lambda: None)
     monkeypatch.setattr(indexer.CandidateIndexer, "forget_old_searches", lambda self: 3)
     assert cli.main(["index", "--all"]) == 0

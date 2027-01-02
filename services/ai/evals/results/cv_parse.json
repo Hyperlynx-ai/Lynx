@@ -1,6 +1,6 @@
 {
-  "date": "2026-11-25",
-  "configured": "compat:nvidia/minimaxai/minimax-m3.1-flash",
+  "date": "2027-01-02",
+  "configured": "google:gemini-3.8-flash",
   "average_overall": 1.0,
   "pass_mark": 0.9,
   "failed_cases": [],
@@ -17,10 +17,10 @@
         "achievements": 1.0,
         "overall": 1.0
       },
-      "model": "minimaxai/minimax-m3.1-flash",
-      "input_tokens": 2533,
-      "output_tokens": 784,
-      "duration_s": 14.5
+      "model": "gemini-3.8-flash",
+      "input_tokens": 1934,
+      "output_tokens": 634,
+      "duration_s": 6.4
     },
     "meera-nair-docx": {
       "scores": {
@@ -34,10 +34,10 @@
         "achievements": 1.0,
         "overall": 1.0
       },
-      "model": "minimaxai/minimax-m3.1-flash",
-      "input_tokens": 2483,
-      "output_tokens": 728,
-      "duration_s": 8.3
+      "model": "gemini-3.8-flash",
+      "input_tokens": 1766,
+      "output_tokens": 598,
+      "duration_s": 6.8
     },
     "rohan-verma-pdf": {
       "scores": {
@@ -51,10 +51,10 @@
         "achievements": 1.0,
         "overall": 1.0
       },
-      "model": "minimaxai/minimax-m3.1-flash",
-      "input_tokens": 2458,
-      "output_tokens": 693,
-      "duration_s": 13.0
+      "model": "gemini-3.8-flash",
+      "input_tokens": 1934,
+      "output_tokens": 557,
+      "duration_s": 5.9
     }
   }
 }

@@ -342,6 +342,7 @@ export const jobs = pgTable("jobs", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	embedding: halfvec("embedding", { dimensions: 768 }),
+	embeddingModel: text("embedding_model"),
 }, (table) => [
 	index("jobs_country").using("btree", table.country.asc().nullsLast().op("text_ops")).where(sql`(status = 'active'::text)`),
 	index("jobs_dedupe").using("btree", table.dedupeKey.asc().nullsLast().op("text_ops")).where(sql`(duplicate_of IS NULL)`),
@@ -364,6 +365,7 @@ export const jobs = pgTable("jobs", {
 	check("jobs_country_check", sql`country ~ '^[A-Z]{2}$'::text`),
 	check("jobs_dedupe_key_check", sql`char_length(dedupe_key) <= 64`),
 	check("jobs_description_check", sql`char_length(description) <= 20000`),
+	check("jobs_embedding_model_check", sql`char_length(embedding_model) <= 100`),
 	check("jobs_employment_type_check", sql`employment_type = ANY (ARRAY['full_time'::text, 'part_time'::text, 'contract'::text, 'internship'::text, 'scholarship'::text, 'fellowship'::text, 'temporary'::text])`),
 	check("jobs_external_id_check", sql`char_length(external_id) <= 300`),
 	check("jobs_field_check", sql`field = ANY (ARRAY['cybersecurity'::text, 'software'::text, 'data_ai'::text, 'cloud_devops'::text, 'product_project'::text, 'marketing'::text, 'sales'::text, 'finance'::text, 'hr'::text, 'operations'::text, 'design'::text, 'core_engineering'::text, 'healthcare'::text, 'customer_support'::text, 'hospitality'::text, 'education'::text, 'other'::text])`),
