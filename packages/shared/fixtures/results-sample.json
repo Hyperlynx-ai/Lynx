@@ -1,0 +1,89 @@
+{
+  "missing": ["UAE VAT returns", "Oracle NetSuite"],
+  "linkedin": {
+    "target": "Senior Accountant",
+    "headline": {
+      "now": "Looking for new opportunities",
+      "suggested": "Accountant | Supplier payments in SAP | Looking for senior accountant roles in Dubai",
+      "why": "Recruiters see what you do before they open your profile."
+    },
+    "about": {
+      "now": null,
+      "suggested": "I look after supplier payments in a trading company.\n\nI am looking for a role in Dubai.",
+      "why": "The first line says what you do."
+    },
+    "jobs": [
+      {
+        "title": "Accountant",
+        "company": "Sample Traders",
+        "now": null,
+        "suggested": "I run the weekly supplier payments.",
+        "why": "The job has no text yet."
+      }
+    ],
+    "skills": { "first": ["SAP"], "add": ["Bank reconciliation"], "remove": ["Microsoft Word"] },
+    "fixes": [
+      {
+        "where": "Sample Traders, dates",
+        "change": "Change the start from Sep 2022 to Mar 2022.",
+        "why": "Your CV says March."
+      }
+    ],
+    "featured": ["Your new CV as a PDF"],
+    "posts": [
+      {
+        "idea": "How you moved supplier payments to one day a week.",
+        "opening": "We used to pay suppliers whenever somebody asked."
+      }
+    ]
+  },
+  "roadmap": {
+    "target": "Senior Accountant",
+    "hours": "3 to 5",
+    "standing": "You have five years in accounting. UAE VAT is new to you.",
+    "roles": [
+      {
+        "title": "Accounts Payable Lead",
+        "fit": "now",
+        "why": "You run the supplier payments today."
+      },
+      { "title": "Senior Accountant", "fit": "stretch", "why": "The posting asks for VAT returns." }
+    ],
+    "gaps": [{ "gap": "UAE VAT returns", "action": "Take a short course on UAE VAT.", "week": 6 }],
+    "weeks": [
+      {
+        "week": 1,
+        "focus": "Your profile",
+        "tasks": ["Put the new headline on LinkedIn.", "Read your three CVs."]
+      },
+      {
+        "week": 2,
+        "focus": "First applications",
+        "tasks": ["Apply to 3 jobs.", "List 10 trading companies."]
+      }
+    ],
+    "checkpoints": [
+      {
+        "week": 4,
+        "good": "You have sent 9 applications.",
+        "otherwise": "Ask in the weekly group session."
+      }
+    ]
+  },
+  "checks": [
+    {
+      "where": "Headline",
+      "text": "Accountant, supplier payments",
+      "verdict": "backed",
+      "evidence": ["Job 1: Accountant, Sample Traders, Pune, Mar 2022 to Present"],
+      "note": null
+    },
+    {
+      "where": "Summary",
+      "text": "Prepares UAE VAT returns.",
+      "verdict": "open",
+      "evidence": [],
+      "note": "No line says so; they told us they only know Indian GST."
+    }
+  ]
+}
