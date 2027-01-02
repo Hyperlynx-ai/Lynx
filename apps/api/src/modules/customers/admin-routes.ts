@@ -593,7 +593,7 @@ export const adminCustomerRoutes: FastifyPluginAsyncZod<AdminCustomerRoutesOptio
       const list = (await store.lists()).find((l) => l.id === request.params.id)
       if (list?.kind !== "google_sheet") return reply.code(404).send({ error: "not_found" })
       const result = await readSheetList(store, sheets, list, request.log)
-      if (!result.ok) return reply.code(502).send({ error: result.error })
+      if ("error" in result) return reply.code(502).send({ error: result.error })
       return { counts: result.counts }
     }
   )

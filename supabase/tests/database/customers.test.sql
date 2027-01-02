@@ -19,6 +19,12 @@ language sql as $$
       "sheet_tab": "Payments", "columns": {"email": "Email"}}',
     p_rows, p_dry);
 $$;
+-- Only this test's rows: the local database may hold others.
+create function pg_temp.list_rows() returns setof public.customer_list_rows
+language sql as $$
+  select r.* from public.customer_list_rows r join public.customer_lists l on l.id = r.list_id
+  where l.source_id = 'cc000000-0000-0000-0000-0000000000a1';
+$$;
 create function pg_temp.place(p_email text) returns public.enrolments
 language sql as $$ select * from public.enrolments where email = p_email; $$;
 
@@ -35,7 +41,8 @@ create temp table rows_1 as select '[
 select is(pg_temp.import((select rows from rows_1), true),
   '{"added": 2, "updated": 0, "unchanged": 0, "duplicates": 1, "problems": 1, "missing": 0}',
   'a preview counts what would happen');
-select is((select count(*) from public.customer_lists where sheet_tab = 'Payments'), 0::bigint,
+select is((select count(*) from public.customer_lists
+    where source_id = 'cc000000-0000-0000-0000-0000000000a1'), 0::bigint,
   'a preview keeps nothing');
 select is(pg_temp.import((select rows from rows_1)) - 'list',
   '{"added": 2, "updated": 0, "unchanged": 0, "duplicates": 1, "problems": 1, "missing": 0}',
@@ -43,18 +50,19 @@ select is(pg_temp.import((select rows from rows_1)) - 'list',
 select is((pg_temp.place('asha@example.test')).source_id,
   'cc000000-0000-0000-0000-0000000000a1'::uuid, 'the customer has the partner as source');
 select is(
-  (select enrolment_id from public.customer_list_rows where row_key = 'pay_3'),
+  (select enrolment_id from pg_temp.list_rows() where row_key = 'pay_3'),
   (pg_temp.place('asha@example.test')).id, 'the second payment points to the first place');
-select is((select details ->> 'name' from public.customer_list_rows where row_key = 'line:5'),
+select is((select details ->> 'name' from pg_temp.list_rows() where row_key = 'line:5'),
   'No Address', 'a bad row keeps what it said');
-select is((select details from public.customer_list_rows where row_key = 'pay_1'), null,
+select is((select details from pg_temp.list_rows() where row_key = 'pay_1'), null,
   'a good row keeps no second copy');
 
-update public.customer_list_rows set dismissed_at = now() where row_key in ('pay_3', 'line:5');
+update public.customer_list_rows set dismissed_at = now() where row_key in ('pay_3', 'line:5')
+  and list_id in (select list_id from pg_temp.list_rows());
 select is(pg_temp.import((select rows from rows_1)) - 'list',
   '{"added": 0, "updated": 0, "unchanged": 2, "duplicates": 1, "problems": 1, "missing": 0}',
   'reading the same sheet again adds nobody');
-select is((select count(*) from public.customer_list_rows where dismissed_at is not null),
+select is((select count(*) from pg_temp.list_rows() where dismissed_at is not null),
   2::bigint, 'rows an admin has seen stay seen');
 
 -- The partner corrects Ben and the bad row, and Asha's row disappears.
@@ -66,9 +74,9 @@ select is(pg_temp.import('[
   '{"added": 1, "updated": 1, "unchanged": 0, "duplicates": 0, "problems": 0, "missing": 1}',
   'corrections are followed and missing rows noticed');
 select is((pg_temp.place('ben.roy@example.test')).payment_ref, 'pay_2', 'Ben has the new address');
-select is((select count(*) from public.customer_list_rows where status in ('problem', 'duplicate')),
+select is((select count(*) from pg_temp.list_rows() where status in ('problem', 'duplicate')),
   0::bigint, 'problems that left the sheet are gone');
-select isnt((select missing_since from public.customer_list_rows where row_key = 'pay_1'), null,
+select isnt((select missing_since from pg_temp.list_rows() where row_key = 'pay_1'), null,
   'the missing customer is marked');
 select is((pg_temp.place('asha@example.test')).status, 'open', 'but keeps the place');
 
@@ -79,7 +87,8 @@ select lives_ok($$
       "kind": "upload", "name": "Files", "columns": {"email": "Mail"}}',
     '[{"key": "pay_1", "line": 2, "email": "asha@example.test", "payment_ref": "pay_1"}]', false)
   from generate_series(1, 2)$$, 'two files of a partner');
-select is((select count(*) from public.customer_lists where kind = 'upload'), 1::bigint,
+select is((select count(*) from public.customer_lists where kind = 'upload'
+    and source_id = 'cc000000-0000-0000-0000-0000000000a1'), 1::bigint,
   'become one list');
 select is((select count(*) from public.enrolments where programme_id = 'core-dubai'
     and payment_ref = 'pay_1'), 1::bigint, 'and a customer from the sheet isn''t added again');
@@ -101,15 +110,17 @@ select is(public.enrolment_join((pg_temp.place('ben.roy@example.test')).id, 1,
   'cc000000-0000-0000-0000-000000000002'), 'ended', 'a cancelled place can''t be opened');
 
 -- Channels.
-select is(public.source_visit('instagram'), true, 'a channel link exists');
-select is(public.source_visit('instagram'), true, 'and is counted again');
+insert into public.customer_sources (kind, name, slug)
+  values ('channel', 'Sample Channel', 'sample-channel');
+select is(public.source_visit('sample-channel'), true, 'a channel link exists');
+select is(public.source_visit('sample-channel'), true, 'and is counted again');
 select is(public.source_visit('nowhere'), false, 'an unknown link doesn''t');
 insert into public.account_sources (user_id, source_id)
   select 'cc000000-0000-0000-0000-000000000001', id from public.customer_sources
-  where slug = 'instagram';
+  where slug = 'sample-channel';
 select results_eq(
   $$select t.visits, t.accounts from public.customer_source_totals() t
-    join public.customer_sources s on s.id = t.source_id where s.slug = 'instagram'$$,
+    join public.customer_sources s on s.id = t.source_id where s.slug = 'sample-channel'$$,
   $$values (2, 1)$$, 'visits and accounts per channel');
 select results_eq(
   $$select open, joined, cancelled from public.customer_source_totals()
@@ -130,7 +141,7 @@ update public.enrolments set email = null where email = 'found@example.test';
 select is((select count(*) from public.customer_list_rows r join asha on r.enrolment_id = asha.id
     where r.status = 'removed' and r.details is null), 3::bigint,
   'all her rows, in both lists, are emptied');
-select is((select status from public.customer_list_rows where row_key = 'pay_4'), 'removed',
+select is((select status from pg_temp.list_rows() where row_key = 'pay_4'), 'removed',
   'erasing a customer marks the row');
 select is(pg_temp.import((select rows from rows_1)) - 'list' -> 'added', '0',
   'the next read brings nobody back');
