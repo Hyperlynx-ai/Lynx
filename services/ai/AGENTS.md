@@ -35,6 +35,10 @@ lynx_ai/
                       from the candidate's profile and CV, three difficulty levels)
   interview_score.py  /v1/interviews/score (interview_score: the scorecard, five
                       skills per track 1-5 with quotes; code checks the quotes)
+  results/            what Core customers get (ADR 0017): three CVs, the LinkedIn
+                      document, the roadmap, and the fact check of each sentence;
+                      `python -m lynx_ai.results` (GitHub Actions runs it at night).
+                      documents.py is mirrored in packages/shared/src/results.ts
   cv.py               CvData, the structured CV (mirror: packages/shared/src/cv.ts)
   files.py            download from signed Storage URLs, DOCX/PDF to text
   tasks.py            make_agent / run_task: model + prompt + usage report
@@ -88,4 +92,8 @@ tests/                pytest tests (never call real providers)
   `lynx_tools.py` or its models): run all three Lynx evals (`lynx_recruiter`
   for `prompts/lynx_recruiter.md` and `lynx_recruiter.py`), before and after,
   and run Prettier on their results (`pnpm format`) before committing.
+- Changing the Core results (`prompts/core_*.md`, `prompts/fact_check.md`,
+  `results/` or their models): run `evals.fact_check` and `evals.core_results`.
+  What the model may know about a customer is decided in `results/facts.py`:
+  never their name, contact details, nationality, visa status, pay or notes.
 - No personal data in logs, fixtures or eval sets.
