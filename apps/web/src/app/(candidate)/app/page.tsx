@@ -3,10 +3,12 @@ import { redirect } from "next/navigation"
 
 import { COUNTRIES } from "@lynx/shared/candidate"
 import { Headline } from "@lynx/ui/components/headline"
+import { Notice } from "@lynx/ui/components/notice"
 
 import { HomeTile } from "@/components/home-tile"
 import { getSessionUser } from "@/lib/auth/session"
 import { getCandidate, isOnboarded } from "@/lib/candidate/api"
+import { getMemberships } from "@/lib/customers/api"
 import { listCvs } from "@/lib/cv/api"
 import { getOpportunities } from "@/lib/opportunities/api"
 
@@ -15,7 +17,12 @@ export const metadata: Metadata = { title: "Home" }
 export default async function CandidateHome() {
   const user = await getSessionUser()
   if (user && !(await isOnboarded(user.id))) redirect("/app/onboarding")
-  const [data, cvs, feed] = await Promise.all([getCandidate(), listCvs(), getOpportunities({})])
+  const [data, cvs, feed, programmes] = await Promise.all([
+    getCandidate(),
+    listCvs(),
+    getOpportunities({}),
+    getMemberships(),
+  ])
   const top = feed.data?.items.find((item) => item.match)
   const strong = feed.data?.items.filter((item) => item.match?.label === "strong").length ?? 0
   const candidate = data?.candidate
@@ -34,6 +41,11 @@ export default async function CandidateHome() {
           title={firstName ? `Welcome, ${firstName}` : "Welcome"}
           lede="Lynx is getting to know you. Here's where things stand."
         />
+        {programmes.map((p) => (
+          <Notice key={p.id} tone="success" title={p.name}>
+            Your place is confirmed and belongs to this account.
+          </Notice>
+        ))}
       </div>
       <ul className="grid gap-4 md:grid-cols-3">
         <HomeTile
