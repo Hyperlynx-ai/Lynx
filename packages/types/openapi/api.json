@@ -15217,6 +15217,1238 @@
         }
       }
     },
+    "/admin/customers/{id}/results": {
+      "get": {
+        "summary": "Where a customer's three CVs, LinkedIn document and roadmap stand",
+        "tags": [
+          "admin"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "item": {
+                            "type": "string",
+                            "enum": [
+                              "cv-1",
+                              "cv-2",
+                              "cv-3",
+                              "linkedin",
+                              "roadmap"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "cv",
+                              "linkedin",
+                              "roadmap"
+                            ]
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "waiting",
+                              "due",
+                              "failed",
+                              "ready"
+                            ]
+                          },
+                          "draft": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "number"
+                              },
+                              "openChecks": {
+                                "type": "number"
+                              },
+                              "writtenAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "openChecks",
+                              "writtenAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "item",
+                          "kind",
+                          "role",
+                          "state",
+                          "draft"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "results"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/customers/{id}/results/{item}": {
+      "get": {
+        "summary": "The newest draft of one of them, and where each sentence comes from",
+        "tags": [
+          "admin"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cv-1",
+                "cv-2",
+                "cv-3",
+                "linkedin",
+                "roadmap"
+              ]
+            },
+            "in": "path",
+            "name": "item",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "item": {
+                          "type": "string",
+                          "enum": [
+                            "cv-1",
+                            "cv-2",
+                            "cv-3",
+                            "linkedin",
+                            "roadmap"
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "cv",
+                            "linkedin",
+                            "roadmap"
+                          ]
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "waiting",
+                            "due",
+                            "failed",
+                            "ready"
+                          ]
+                        },
+                        "draft": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "version": {
+                              "type": "number"
+                            },
+                            "openChecks": {
+                              "type": "number"
+                            },
+                            "writtenAt": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "version",
+                            "openChecks",
+                            "writtenAt"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "item",
+                        "kind",
+                        "role",
+                        "state",
+                        "draft"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "cv": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "cv": {
+                          "type": "object",
+                          "properties": {
+                            "basics": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "maxLength": 5000
+                                },
+                                "headline": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "maxLength": 5000
+                                },
+                                "email": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "maxLength": 5000
+                                },
+                                "phone": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "maxLength": 5000
+                                },
+                                "location": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "maxLength": 5000
+                                },
+                                "links": {
+                                  "maxItems": 100,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "label": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "maxLength": 5000
+                                      },
+                                      "url": {
+                                        "type": "string",
+                                        "maxLength": 5000
+                                      }
+                                    },
+                                    "required": [
+                                      "label",
+                                      "url"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "summary": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "maxLength": 5000
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "headline",
+                                "email",
+                                "phone",
+                                "location",
+                                "links",
+                                "summary"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "experience": {
+                              "maxItems": 100,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "title": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "company": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "location": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "start": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "end": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "highlights": {
+                                    "maxItems": 100,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "maxLength": 5000
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "title",
+                                  "company",
+                                  "location",
+                                  "start",
+                                  "end",
+                                  "highlights"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "education": {
+                              "maxItems": 100,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "institution": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "degree": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "field": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "location": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "start": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "end": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "grade": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "highlights": {
+                                    "maxItems": 100,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "maxLength": 5000
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "institution",
+                                  "degree",
+                                  "field",
+                                  "location",
+                                  "start",
+                                  "end",
+                                  "grade",
+                                  "highlights"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "projects": {
+                              "maxItems": 100,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "url": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "start": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "end": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "technologies": {
+                                    "maxItems": 100,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "maxLength": 5000
+                                    }
+                                  },
+                                  "highlights": {
+                                    "maxItems": 100,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "maxLength": 5000
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "url",
+                                  "start",
+                                  "end",
+                                  "technologies",
+                                  "highlights"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "skills": {
+                              "maxItems": 100,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "skills": {
+                                    "maxItems": 100,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "maxLength": 5000
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "skills"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "certifications": {
+                              "maxItems": 100,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "issuer": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "date": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "url": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "issuer",
+                                  "date",
+                                  "url"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "languages": {
+                              "maxItems": 100,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  },
+                                  "level": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "maxLength": 5000
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "level"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "achievements": {
+                              "maxItems": 100,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 5000
+                              }
+                            }
+                          },
+                          "required": [
+                            "basics",
+                            "experience",
+                            "education",
+                            "projects",
+                            "skills",
+                            "certifications",
+                            "languages",
+                            "achievements"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "missing": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "cv",
+                        "missing"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "linkedin": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "target": {
+                          "type": "string"
+                        },
+                        "headline": {
+                          "type": "object",
+                          "properties": {
+                            "now": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "suggested": {
+                              "type": "string"
+                            },
+                            "why": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "now",
+                            "suggested",
+                            "why"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "about": {
+                          "type": "object",
+                          "properties": {
+                            "now": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "suggested": {
+                              "type": "string"
+                            },
+                            "why": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "now",
+                            "suggested",
+                            "why"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "jobs": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "now": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "suggested": {
+                                "type": "string"
+                              },
+                              "why": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "company": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "now",
+                              "suggested",
+                              "why",
+                              "title",
+                              "company"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "skills": {
+                          "type": "object",
+                          "properties": {
+                            "first": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "add": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "remove": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "first",
+                            "add",
+                            "remove"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "fixes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "where": {
+                                "type": "string"
+                              },
+                              "change": {
+                                "type": "string"
+                              },
+                              "why": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "where",
+                              "change",
+                              "why"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "featured": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "posts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "idea": {
+                                "type": "string"
+                              },
+                              "opening": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "idea",
+                              "opening"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "target",
+                        "headline",
+                        "about",
+                        "jobs",
+                        "skills",
+                        "fixes",
+                        "featured",
+                        "posts"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "roadmap": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "target": {
+                          "type": "string"
+                        },
+                        "hours": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "standing": {
+                          "type": "string"
+                        },
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": "string"
+                              },
+                              "fit": {
+                                "type": "string",
+                                "enum": [
+                                  "now",
+                                  "stretch"
+                                ]
+                              },
+                              "why": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "fit",
+                              "why"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "gaps": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "gap": {
+                                "type": "string"
+                              },
+                              "action": {
+                                "type": "string"
+                              },
+                              "week": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 13
+                              }
+                            },
+                            "required": [
+                              "gap",
+                              "action",
+                              "week"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "weeks": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "week": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 13
+                              },
+                              "focus": {
+                                "type": "string"
+                              },
+                              "tasks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "week",
+                              "focus",
+                              "tasks"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "checkpoints": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "week": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 13
+                              },
+                              "good": {
+                                "type": "string"
+                              },
+                              "otherwise": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "week",
+                              "good",
+                              "otherwise"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "target",
+                        "hours",
+                        "standing",
+                        "roles",
+                        "gaps",
+                        "weeks",
+                        "checkpoints"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "checks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "where": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "verdict": {
+                            "type": "string",
+                            "enum": [
+                              "backed",
+                              "advice",
+                              "open"
+                            ]
+                          },
+                          "evidence": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "note": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "where",
+                          "text",
+                          "verdict",
+                          "evidence",
+                          "note"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "result",
+                    "cv",
+                    "linkedin",
+                    "roadmap",
+                    "checks"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/customers/{id}/results/{item}/again": {
+      "post": {
+        "summary": "Asks Lynx for a new draft; it is written on the next nightly run",
+        "tags": [
+          "admin"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cv-1",
+                "cv-2",
+                "cv-3",
+                "linkedin",
+                "roadmap"
+              ]
+            },
+            "in": "path",
+            "name": "item",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/customers": {
       "get": {
         "summary": "Customers, newest first, with their source, stage and personal link",

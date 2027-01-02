@@ -6139,6 +6139,414 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/customers/{id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where a customer's three CVs, LinkedIn document and roadmap stand */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: {
+                                /** @enum {string} */
+                                item: "cv-1" | "cv-2" | "cv-3" | "linkedin" | "roadmap";
+                                /** @enum {string} */
+                                kind: "cv" | "linkedin" | "roadmap";
+                                role: string;
+                                /** @enum {string} */
+                                state: "waiting" | "due" | "failed" | "ready";
+                                draft: {
+                                    version: number;
+                                    openChecks: number;
+                                    writtenAt: string;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/customers/{id}/results/{item}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The newest draft of one of them, and where each sentence comes from */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    item: "cv-1" | "cv-2" | "cv-3" | "linkedin" | "roadmap";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            result: {
+                                /** @enum {string} */
+                                item: "cv-1" | "cv-2" | "cv-3" | "linkedin" | "roadmap";
+                                /** @enum {string} */
+                                kind: "cv" | "linkedin" | "roadmap";
+                                role: string;
+                                /** @enum {string} */
+                                state: "waiting" | "due" | "failed" | "ready";
+                                draft: {
+                                    version: number;
+                                    openChecks: number;
+                                    writtenAt: string;
+                                } | null;
+                            };
+                            cv: {
+                                cv: {
+                                    basics: {
+                                        name: string | null;
+                                        headline: string | null;
+                                        email: string | null;
+                                        phone: string | null;
+                                        location: string | null;
+                                        links: {
+                                            label: string | null;
+                                            url: string;
+                                        }[];
+                                        summary: string | null;
+                                    };
+                                    experience: {
+                                        title: string | null;
+                                        company: string | null;
+                                        location: string | null;
+                                        start: string | null;
+                                        end: string | null;
+                                        highlights: string[];
+                                    }[];
+                                    education: {
+                                        institution: string | null;
+                                        degree: string | null;
+                                        field: string | null;
+                                        location: string | null;
+                                        start: string | null;
+                                        end: string | null;
+                                        grade: string | null;
+                                        highlights: string[];
+                                    }[];
+                                    projects: {
+                                        name: string | null;
+                                        url: string | null;
+                                        start: string | null;
+                                        end: string | null;
+                                        technologies: string[];
+                                        highlights: string[];
+                                    }[];
+                                    skills: {
+                                        name: string | null;
+                                        skills: string[];
+                                    }[];
+                                    certifications: {
+                                        name: string;
+                                        issuer: string | null;
+                                        date: string | null;
+                                        url: string | null;
+                                    }[];
+                                    languages: {
+                                        name: string;
+                                        level: string | null;
+                                    }[];
+                                    achievements: string[];
+                                };
+                                missing: string[];
+                            } | null;
+                            linkedin: {
+                                target: string;
+                                headline: {
+                                    now: string | null;
+                                    suggested: string;
+                                    why: string;
+                                };
+                                about: {
+                                    now: string | null;
+                                    suggested: string;
+                                    why: string;
+                                };
+                                jobs: {
+                                    now: string | null;
+                                    suggested: string;
+                                    why: string;
+                                    title: string;
+                                    company: string;
+                                }[];
+                                skills: {
+                                    first: string[];
+                                    add: string[];
+                                    remove: string[];
+                                };
+                                fixes: {
+                                    where: string;
+                                    change: string;
+                                    why: string;
+                                }[];
+                                featured: string[];
+                                posts: {
+                                    idea: string;
+                                    opening: string;
+                                }[];
+                            } | null;
+                            roadmap: {
+                                target: string;
+                                hours: string | null;
+                                standing: string;
+                                roles: {
+                                    title: string;
+                                    /** @enum {string} */
+                                    fit: "now" | "stretch";
+                                    why: string;
+                                }[];
+                                gaps: {
+                                    gap: string;
+                                    action: string;
+                                    week: number;
+                                }[];
+                                weeks: {
+                                    week: number;
+                                    focus: string;
+                                    tasks: string[];
+                                }[];
+                                checkpoints: {
+                                    week: number;
+                                    good: string;
+                                    otherwise: string;
+                                }[];
+                            } | null;
+                            checks: {
+                                where: string;
+                                text: string;
+                                /** @enum {string} */
+                                verdict: "backed" | "advice" | "open";
+                                evidence: string[];
+                                note: string | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/customers/{id}/results/{item}/again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Asks Lynx for a new draft; it is written on the next nightly run */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    item: "cv-1" | "cv-2" | "cv-3" | "linkedin" | "roadmap";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/customers": {
         parameters: {
             query?: never;

@@ -86,6 +86,8 @@ import { adminIntakeRoutes } from "./modules/intake/admin-routes.js"
 import { intakeRoutes } from "./modules/intake/routes.js"
 import { createSupabaseIntakeStore, type IntakeStore } from "./modules/intake/store.js"
 import { candidateArea } from "./modules/lynx/candidate.js"
+import { adminResultRoutes } from "./modules/results/admin-routes.js"
+import { createSupabaseResultStore, type ResultStore } from "./modules/results/store.js"
 import { recruiterArea } from "./modules/lynx/recruiter.js"
 import { lynxRoutes } from "./modules/lynx/routes.js"
 import { createSupabaseLynxStore, type LynxStore } from "./modules/lynx/store.js"
@@ -154,6 +156,8 @@ export type AppDeps = {
   customerStore?: CustomerStore
   /** Intake forms (admin client; routes pass the signed-in user or check for an admin). */
   intakeStore?: IntakeStore
+  /** Drafts of customers' results (admin client; routes check for an admin). */
+  resultStore?: ResultStore
   /** Reads partners' Google Sheets. */
   sheets?: SheetsReader
 }
@@ -186,6 +190,7 @@ function defaultDeps(env: Env): AppDeps {
     sendEmail: env.RESEND_API_KEY ? createResendSender(env.RESEND_API_KEY) : undefined,
     customerStore: supabaseAdmin ? createSupabaseCustomerStore(supabaseAdmin) : undefined,
     intakeStore: supabaseAdmin ? createSupabaseIntakeStore(supabaseAdmin) : undefined,
+    resultStore: supabaseAdmin ? createSupabaseResultStore(supabaseAdmin) : undefined,
     sheets: createSheetsReader(env.GOOGLE_SHEETS_KEY) ?? createOpenSheetsReader(),
     liveKit:
       env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET
@@ -256,6 +261,7 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
     sendEmail,
     customerStore,
     intakeStore,
+    resultStore,
     sheets,
   } = deps ?? defaultDeps(env)
 
@@ -355,6 +361,7 @@ export async function configureApp(instance: FastifyInstance, env: Env, deps?: A
   })
   await app.register(intakeRoutes, { requireUser, requireCandidate, intakeStore, aiClient })
   await app.register(adminIntakeRoutes, { requireUser, requireAdmin, intakeStore, customerStore })
+  await app.register(adminResultRoutes, { requireUser, requireAdmin, resultStore, intakeStore })
   await app.register(adminCustomerRoutes, {
     requireUser,
     requireAdmin,
