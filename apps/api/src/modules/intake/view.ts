@@ -37,6 +37,7 @@ export const Intake = z.object({
   /** The documents haven't been read since they last changed. */
   toRead: z.boolean(),
   mayContact: z.boolean(),
+  savedAt: z.string(),
   submittedAt: z.string().nullable(),
   /** As it stands today: it moves while we wait for the customer. */
   deliveryAt: z.string().nullable(),
@@ -81,6 +82,7 @@ export function toIntake(
       : null,
     toRead: Boolean(cv && row.linkedin_path) && row.read_from !== documentsOf(row, cv!),
     mayContact: row.may_contact,
+    savedAt: row.updated_at,
     submittedAt: row.submitted_at,
     deliveryAt:
       expectedDelivery({ dueAt: row.due_at, pausedAt: row.paused_at })?.toISOString() ?? null,

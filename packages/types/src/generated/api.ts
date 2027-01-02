@@ -4047,6 +4047,7 @@ export interface paths {
                                 } | null;
                                 toRead: boolean;
                                 mayContact: boolean;
+                                savedAt: string;
                                 submittedAt: string | null;
                                 deliveryAt: string | null;
                                 questions: {
@@ -4244,6 +4245,7 @@ export interface paths {
                                 } | null;
                                 toRead: boolean;
                                 mayContact: boolean;
+                                savedAt: string;
                                 submittedAt: string | null;
                                 deliveryAt: string | null;
                                 questions: {
@@ -4488,6 +4490,7 @@ export interface paths {
                                 } | null;
                                 toRead: boolean;
                                 mayContact: boolean;
+                                savedAt: string;
                                 submittedAt: string | null;
                                 deliveryAt: string | null;
                                 questions: {
@@ -4695,6 +4698,7 @@ export interface paths {
                                 } | null;
                                 toRead: boolean;
                                 mayContact: boolean;
+                                savedAt: string;
                                 submittedAt: string | null;
                                 deliveryAt: string | null;
                                 questions: {
@@ -4916,6 +4920,7 @@ export interface paths {
                                 } | null;
                                 toRead: boolean;
                                 mayContact: boolean;
+                                savedAt: string;
                                 submittedAt: string | null;
                                 deliveryAt: string | null;
                                 questions: {
@@ -5119,6 +5124,7 @@ export interface paths {
                                 } | null;
                                 toRead: boolean;
                                 mayContact: boolean;
+                                savedAt: string;
                                 submittedAt: string | null;
                                 deliveryAt: string | null;
                                 questions: {
@@ -5327,6 +5333,7 @@ export interface paths {
                                 } | null;
                                 toRead: boolean;
                                 mayContact: boolean;
+                                savedAt: string;
                                 submittedAt: string | null;
                                 deliveryAt: string | null;
                                 questions: {
@@ -5538,6 +5545,7 @@ export interface paths {
                                 } | null;
                                 toRead: boolean;
                                 mayContact: boolean;
+                                savedAt: string;
                                 submittedAt: string | null;
                                 deliveryAt: string | null;
                                 questions: {
@@ -5745,6 +5753,7 @@ export interface paths {
                                 } | null;
                                 toRead: boolean;
                                 mayContact: boolean;
+                                savedAt: string;
                                 submittedAt: string | null;
                                 deliveryAt: string | null;
                                 questions: {

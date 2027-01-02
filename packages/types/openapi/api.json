@@ -8849,6 +8849,9 @@
                         "mayContact": {
                           "type": "boolean"
                         },
+                        "savedAt": {
+                          "type": "string"
+                        },
                         "submittedAt": {
                           "nullable": true,
                           "type": "string"
@@ -8899,6 +8902,7 @@
                         "linkedin",
                         "toRead",
                         "mayContact",
+                        "savedAt",
                         "submittedAt",
                         "deliveryAt",
                         "questions"
@@ -9497,6 +9501,9 @@
                         "mayContact": {
                           "type": "boolean"
                         },
+                        "savedAt": {
+                          "type": "string"
+                        },
                         "submittedAt": {
                           "nullable": true,
                           "type": "string"
@@ -9547,6 +9554,7 @@
                         "linkedin",
                         "toRead",
                         "mayContact",
+                        "savedAt",
                         "submittedAt",
                         "deliveryAt",
                         "questions"
@@ -10384,6 +10392,9 @@
                         "mayContact": {
                           "type": "boolean"
                         },
+                        "savedAt": {
+                          "type": "string"
+                        },
                         "submittedAt": {
                           "nullable": true,
                           "type": "string"
@@ -10434,6 +10445,7 @@
                         "linkedin",
                         "toRead",
                         "mayContact",
+                        "savedAt",
                         "submittedAt",
                         "deliveryAt",
                         "questions"
@@ -11041,6 +11053,9 @@
                         "mayContact": {
                           "type": "boolean"
                         },
+                        "savedAt": {
+                          "type": "string"
+                        },
                         "submittedAt": {
                           "nullable": true,
                           "type": "string"
@@ -11091,6 +11106,7 @@
                         "linkedin",
                         "toRead",
                         "mayContact",
+                        "savedAt",
                         "submittedAt",
                         "deliveryAt",
                         "questions"
@@ -11701,6 +11717,9 @@
                         "mayContact": {
                           "type": "boolean"
                         },
+                        "savedAt": {
+                          "type": "string"
+                        },
                         "submittedAt": {
                           "nullable": true,
                           "type": "string"
@@ -11751,6 +11770,7 @@
                         "linkedin",
                         "toRead",
                         "mayContact",
+                        "savedAt",
                         "submittedAt",
                         "deliveryAt",
                         "questions"
@@ -12326,6 +12346,9 @@
                         "mayContact": {
                           "type": "boolean"
                         },
+                        "savedAt": {
+                          "type": "string"
+                        },
                         "submittedAt": {
                           "nullable": true,
                           "type": "string"
@@ -12376,6 +12399,7 @@
                         "linkedin",
                         "toRead",
                         "mayContact",
+                        "savedAt",
                         "submittedAt",
                         "deliveryAt",
                         "questions"
@@ -12969,6 +12993,9 @@
                         "mayContact": {
                           "type": "boolean"
                         },
+                        "savedAt": {
+                          "type": "string"
+                        },
                         "submittedAt": {
                           "nullable": true,
                           "type": "string"
@@ -13019,6 +13046,7 @@
                         "linkedin",
                         "toRead",
                         "mayContact",
+                        "savedAt",
                         "submittedAt",
                         "deliveryAt",
                         "questions"
@@ -13624,6 +13652,9 @@
                         "mayContact": {
                           "type": "boolean"
                         },
+                        "savedAt": {
+                          "type": "string"
+                        },
                         "submittedAt": {
                           "nullable": true,
                           "type": "string"
@@ -13674,6 +13705,7 @@
                         "linkedin",
                         "toRead",
                         "mayContact",
+                        "savedAt",
                         "submittedAt",
                         "deliveryAt",
                         "questions"
@@ -14279,6 +14311,9 @@
                         "mayContact": {
                           "type": "boolean"
                         },
+                        "savedAt": {
+                          "type": "string"
+                        },
                         "submittedAt": {
                           "nullable": true,
                           "type": "string"
@@ -14329,6 +14364,7 @@
                         "linkedin",
                         "toRead",
                         "mayContact",
+                        "savedAt",
                         "submittedAt",
                         "deliveryAt",
                         "questions"

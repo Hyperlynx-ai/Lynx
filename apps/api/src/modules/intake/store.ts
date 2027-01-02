@@ -206,17 +206,30 @@ export function createSupabaseIntakeStore(db: SupabaseClient): IntakeStore {
       await consent(row.user_id, [given])
     },
     async currentCv(userId) {
-      const { data, error } = await db
+      const candidate = await db
         .from("candidates")
-        .select("version:cv_versions (id, data, cv:cvs (id, file_name))")
+        .select("matching_cv_version_id")
         .eq("user_id", userId)
         .maybeSingle()
+      if (candidate.error) throw candidate.error
+      const chosen: string | null = candidate.data?.matching_cv_version_id ?? null
+      // Nothing chosen (they deleted that CV): the newest that isn't for one job.
+      const versions = db
+        .from("cv_versions")
+        .select("id, data, cv:cvs!inner (id, file_name)")
+        .eq("user_id", userId)
+      const { data, error } = await (
+        chosen ? versions.eq("id", chosen) : versions.neq("source", "tailored")
+      )
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
       if (error) throw error
-      const version = (
-        data as unknown as {
-          version: { id: string; data: CvData; cv: { id: string; file_name: string } } | null
-        } | null
-      )?.version
+      const version = data as unknown as {
+        id: string
+        data: CvData
+        cv: { id: string; file_name: string }
+      } | null
       return version
         ? {
             cvId: version.cv.id,
